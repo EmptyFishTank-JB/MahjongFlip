@@ -6,6 +6,7 @@ extends Panel
 const PREVIEW_HEIGHT := 160.0  # about what a phone's banner takes
 const GAP := 40.0  # keeps the ad well away from things players tap
 
+static var removed := false  # the player paid for no ads
 static var preview := false  # shows an empty strip where there's no plugin
 
 var _plugin: Object
@@ -24,6 +25,8 @@ func _init() -> void:
 
 ## Room to leave for an ad this wide, with the gap. Zero when there are no ads.
 func room(width: float) -> float:
+	if removed:
+		return 0.0
 	if _plugin:
 		var scale_up := _pixels()
 		return _plugin.bannerHeight(int(width * scale_up)) / scale_up + GAP
@@ -34,7 +37,7 @@ func room(width: float) -> float:
 func place(rect: Rect2) -> void:
 	position = rect.position
 	size = rect.size
-	visible = rect.has_area() and (_plugin != null or preview)
+	visible = rect.has_area() and not removed and (_plugin != null or preview)
 	_sync()
 
 

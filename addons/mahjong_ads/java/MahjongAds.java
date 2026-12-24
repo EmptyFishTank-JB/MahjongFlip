@@ -1,6 +1,7 @@
 package com.emptyfishtank.ads;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -19,8 +20,6 @@ import org.godotengine.godot.plugin.UsedByGodot;
 /** Shows one banner ad over the strip that scripts/ads.gd keeps free. */
 public class MahjongAds extends GodotPlugin {
 	private static final String TAG = "MahjongAds";
-	// Google's test banner; replace before release.
-	private static final String UNIT = "ca-app-pub-3940256099942544/9214589741";
 
 	private FrameLayout layer;
 	private AdView banner;
@@ -40,6 +39,17 @@ public class MahjongAds extends GodotPlugin {
 		layer = new FrameLayout(activity);
 		new Thread(() -> MobileAds.initialize(activity, status -> Log.i(TAG, "ready"))).start();
 		return layer;
+	}
+
+	/** The banner's ad unit ID, which export.gd puts in the manifest. */
+	private String unit() {
+		Activity activity = getActivity();
+		try {
+			return activity.getPackageManager().getApplicationInfo(activity.getPackageName(),
+					PackageManager.GET_META_DATA).metaData.getString("com.emptyfishtank.ads.BANNER");
+		} catch (PackageManager.NameNotFoundException e) {
+			throw new IllegalStateException(e);  // can't happen: it's this app
+		}
 	}
 
 	private AdSize sizeFor(int width) {
@@ -63,7 +73,7 @@ public class MahjongAds extends GodotPlugin {
 				removeBanner();
 				bannerWidth = width;
 				banner = new AdView(getActivity());
-				banner.setAdUnitId(UNIT);
+				banner.setAdUnitId(unit());
 				banner.setAdSize(sizeFor(width));
 				banner.setAdListener(new AdListener() {
 					@Override

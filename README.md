@@ -61,9 +61,12 @@ leave out `--install-android-build-template`.
 - `scripts/table.gd`: the wood or felt table and the menu's loose tiles; `tools/bake_table.gd`
   paints its pictures into `assets/table/`
 - `scripts/flourish.gd`: sparkles for a match, petals (or the season's leaves or snow) for a win
+- `tools/bake_buttons.gd`: photographs long blank tiles for the menu buttons
 - `scripts/ads.gd`: keeps a strip free for the banner ad
-- `addons/mahjong_ads/`: our Android plugin that shows the banner, and the export step that
-  adds it. **It uses Google's test ad IDs**; replace both (`export.gd` and `MahjongAds.java`) before release
+- `scripts/store.gd`: the one-time "remove ads" purchase (Play product `remove_ads`)
+- `addons/mahjong_ads/`: our Android plugin that shows the banner and sells its removal, and the export step that
+  adds it. Debug builds show Google's test
+  ads; only release builds use the real AdMob IDs (both are in `export.gd`)
 - `tools/`: draws the tile art and bakes it into `assets/tile_faces*.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
 - `scripts/collection.gd`: a player's claimed pairs, stacked in swipeable blocks
@@ -79,7 +82,8 @@ leave out `--install-android-build-template`.
 ## Credits
 
 Tile characters use a subset of [Yuji Boku](https://github.com/Kinutafontfactory/Yuji)
-under the SIL Open Font License (`assets/fonts/OFL.txt`).
+under the SIL Open Font License (`assets/fonts/OFL.txt`). The menu's lettering (`assets/table/letters_*.ttf`) uses the same
+brush font and the clear font below.
 The clear corner numbers and season labels are drawn with a subset of
 [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) under the same licence
 (`assets/fonts/OFL-clear-numbers.txt`). The classic set's numbers and letters are drawn

@@ -10,6 +10,9 @@ const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Scores := preload("res://scripts/scores.gd")
 const Sounds := preload("res://scripts/sounds.gd")
+const Store := preload("res://scripts/store.gd")
+const BRUSH: FontFile = preload("res://assets/table/letters_brush.ttf")
+const CLEAR: FontFile = preload("res://assets/table/letters_clear.ttf")
 const Ads := preload("res://scripts/ads.gd")
 const Table := preload("res://scripts/table.gd")
 const Flourish := preload("res://scripts/flourish.gd")
@@ -74,7 +77,12 @@ var _board := Board.new()
 var _status := Label.new()
 var _picked := Label.new()
 var _chips := HBoxContainer.new()
-var _continue: Button
+var _continue := _button("Continue game", continue_game)
+var _help := _button("How to play", _show_help)
+var _remove_ads := _button("Remove ads", _show_shop)
+var _store := Store.new()
+var _restoring := false  # the player asked, so "nothing found" needs saying
+var _in_shop := false  # the "remove ads" pop-up is open
 var _overlay := ColorRect.new()
 var _card := PanelContainer.new()
 var _card_column := VBoxContainer.new()
@@ -90,12 +98,19 @@ var _overlay_buttons := GridContainer.new()
 
 func _ready() -> void:
 	add_child(_sounds)
+	Ads.removed = _stat("store", "no_ads", false)
 	_apply_settings()
 	_build_ui()
 	_board.tile_tapped.connect(_on_tile_tapped)
 	get_viewport().size_changed.connect(_on_screen_changed)
 	_on_screen_changed()
 	show_menu()
+	_store.checked.connect(_on_store_checked)
+	_store.priced.connect(func() -> void:
+		if _in_shop:
+			_show_shop())
+	_store.failed.connect(_on_store_failed)
+	_store.refresh()
 
 
 func _process(delta: float) -> void:
@@ -521,6 +536,7 @@ func show_menu() -> void:
 	_menu.show()
 	_scatter()
 	_continue.visible = FileAccess.file_exists(save_path)
+	_remove_ads.visible = _store.exists() and not Ads.removed
 
 
 ## Lays the menu's tiles around whatever it shows right now.
@@ -653,6 +669,7 @@ func _add_chip(text: String, color: Color, active: bool) -> void:
 
 func _show_overlay(title: String, text: String, buttons: Array, again := Callable()) -> void:
 	_again = again
+	_in_shop = false
 	_overlay_title.text = title
 	_overlay_text.text = text
 	_overlay_text.visible = text != ""
@@ -706,7 +723,6 @@ func _build_ui() -> void:
 	_title.add_child(_chinese)
 	_title_gap.custom_minimum_size.y = 60
 	_menu.add_child(_title_gap)
-	_continue = _button("Continue game", continue_game)
 	_menu.add_child(_continue)
 	_menu_buttons.add_theme_constant_override("h_separation", 26)
 	_menu_buttons.add_theme_constant_override("v_separation", 26)
@@ -719,7 +735,13 @@ func _build_ui() -> void:
 	for button: Button in [_button("Solo scoreboard", _show_scores), _button("Settings", _show_settings)]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		_menu_buttons.add_child(button)
-	_menu.add_child(_button("How to play", _show_help))
+	var last := HBoxContainer.new()
+	last.add_theme_constant_override("separation", 26)
+	_menu.add_child(last)
+	for button: Button in [_help, _remove_ads]:
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		last.add_child(button)
+	_style_buttons()  # now that they exist
 
 	_margin.add_child(_game)
 	_game.resized.connect(_arrange)
@@ -790,6 +812,49 @@ func _style_buttons() -> void:
 			box.border_color = Color(GOLD, 0.8)
 			box.set_border_width_all(3)
 		theme.set_stylebox(state, "Button", box)
+	for button: Button in _menu_buttons.get_children() + [_continue, _help, _remove_ads]:
+		_style_as_tile(button, Color("b3261e") if button == _continue else Color("22262a"))
+
+
+## Makes a menu button a long blank tile with carved lettering. It sinks when pressed.
+func _style_as_tile(button: Button, ink: Color) -> void:
+	var states := ["normal", "hover", "pressed"]
+	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]
+	for state: String in states:
+		button.remove_theme_stylebox_override(state)
+	for part: String in inks + ["font_shadow_color"]:
+		button.remove_theme_color_override(part)
+	button.remove_theme_font_override("font")
+	button.remove_theme_font_size_override("font_size")
+	if Table.style == "":
+		return
+	var back: String = _stat("look", "back", "Green")
+	for state: String in states:
+		var sink := 9.0 if state == "pressed" else 0.0
+		var box := StyleBoxTexture.new()
+		box.texture = load("res://assets/table/button_%s.png" % (back if BACK_COLORS.has(back) else "Green").to_lower())
+		box.texture_margin_left = 24
+		box.texture_margin_right = 24
+		box.texture_margin_top = 24
+		box.texture_margin_bottom = 56
+		box.expand_margin_top = -sink
+		box.content_margin_left = 10
+		box.content_margin_right = 10
+		box.content_margin_top = 14 + sink
+		box.content_margin_bottom = 45 - sink
+		button.add_theme_stylebox_override(state, box)
+	for part: String in inks:
+		button.add_theme_color_override(part, ink)
+	button.add_theme_color_override("font_shadow_color", Color.WHITE)
+	button.add_theme_constant_override("shadow_offset_x", 1)
+	button.add_theme_constant_override("shadow_offset_y", 2)
+	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
+	var lettering: Array = {"": [BRUSH, 0.35, 48], "simple": [CLEAR, 0.9, 48]}.get(_faces(), [ThemeDB.fallback_font, 0.7, 44])
+	var bold := FontVariation.new()
+	bold.base_font = lettering[0]
+	bold.variation_embolden = lettering[1]
+	button.add_theme_font_override("font", bold)
+	button.add_theme_font_size_override("font_size", lettering[2])
 
 
 ## A gold frame inside the pop-up's edge, with interlocking squares at the corners.
@@ -824,6 +889,53 @@ func _dodge_keyboard() -> void:
 	_overlay_center.offset_bottom = -up
 
 
+## Selling "remove ads". The note says what just happened, if anything.
+func _show_shop(note := "") -> void:
+	if Ads.removed:
+		_show_overlay("Thank you!", "The ads are gone for good.", [["Done", _overlay.hide]])
+		return
+	var text := "Pay once and every ad is gone for good. No subscription.\n\nIt belongs to your Google Play account, so it comes along to a new phone."
+	var buttons := [["Restore purchase", _restore], ["Not now", _overlay.hide]]
+	if _store.price != "":
+		buttons.push_front(["Remove ads for " + _store.price, _store.buy])
+	else:
+		text += "\n\nGoogle Play isn't offering it right now. Please try again later."
+	_show_overlay("Remove ads", text + ("\n\n" + note if note != "" else ""), buttons)
+	_in_shop = true
+
+
+func _restore() -> void:
+	_show_shop("Checking with Google Play...")
+	_restoring = true
+	_store.refresh()
+
+
+## Google's answer is the final word, but it stays saved for playing offline.
+func _on_store_checked(owned: bool) -> void:
+	var asked := _restoring
+	_restoring = false
+	if owned != Ads.removed:
+		Ads.removed = owned
+		_set_stat("store", "no_ads", owned)
+		_remove_ads.visible = _store.exists() and not owned
+		_on_screen_changed()  # hands the ad's space back
+		if _overlay.visible and _again.is_valid():
+			_again.call()
+	if _in_shop and (owned or asked):
+		_show_shop("" if owned else "This Google Play account hasn't bought it yet.")
+
+
+func _on_store_failed(why: String) -> void:
+	_restoring = false
+	var notes := {
+		"offline": "Couldn't reach Google Play. Check your connection and try again.",
+		"pending": "Your payment is still being processed. The ads go away once it's done.",
+		"error": "Google Play couldn't finish that. Please try again.",
+	}
+	if _in_shop and why in notes:
+		_show_shop(notes[why])
+
+
 func _show_help() -> void:
 	_show_overlay("How to play", HELP, [["Got it", _overlay.hide]])
 
@@ -853,7 +965,7 @@ func _on_screen_changed() -> void:
 	var base := Vector2i(1920, 1080) if wide else Vector2i(1080, 1920)
 	if get_window().content_scale_size != base:
 		get_window().content_scale_size = base
-	_menu.custom_minimum_size.x = 1200 if wide else 720
+	_menu.custom_minimum_size.x = 1290 if wide else 720
 	_menu_buttons.columns = 3 if wide else 1
 	_title.vertical = not wide
 	_title_gap.visible = not wide

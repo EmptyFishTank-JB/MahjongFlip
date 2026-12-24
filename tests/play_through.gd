@@ -186,6 +186,8 @@ func play_turns() -> void:
 	check(app._continue.visible, "saved game can be continued")
 	check_menu()
 	await shot("1b_menu_continue")
+	await check_letters()
+	await check_shop()
 	app.continue_game()
 	check(app.rules.picks == [down] and app._board.tiles[down].face_up, "continue keeps the committed pick")
 
@@ -236,7 +238,94 @@ func play_turns() -> void:
 
 
 ## The menu's loose tiles must never hide its text or buttons.
+## Stands in for Google Play.
+class FakePlay extends RefCounted:
+	signal priced(text: String)
+	signal checked(owned: bool)
+	signal failed(why: String)
+	var asked := 0
+	var buying := 0
+
+	func refresh() -> void:
+		asked += 1
+
+	func buy() -> void:
+		buying += 1
+
+
+func check_shop() -> void:
+	check(not app._remove_ads.visible, "nothing to buy without Google Play")
+	var play := FakePlay.new()
+	app._store.use(play)
+	app.show_menu()
+	check(app._remove_ads.visible, "the menu offers to remove ads")
+	for frame in 3:
+		await process_frame
+	check_menu()
+	await shot("1c_menu_shop")
+	app._remove_ads.pressed.emit()
+	check("Google Play isn't offering" in app._overlay_text.text and app._overlay_buttons.get_child_count() == 2, "shop says so when there's no price")
+	play.priced.emit("$2.99")
+	var buy: Button = app._overlay_buttons.get_child(0)
+	check(buy.text == "Remove ads for $2.99", "Google's price is on the button")
+	await shot("2e_shop")
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "shop fits the screen")
+	buy.pressed.emit()
+	check(play.buying == 1 and not app.Ads.removed, "buying asks Google, and gives nothing yet")
+	for why: Array in [["cancelled", "Pay once"], ["pending", "still being processed"], ["offline", "Couldn't reach"], ["error", "couldn't finish"]]:
+		play.failed.emit(why[0])
+		check(why[1] in app._overlay_text.text and not app.Ads.removed, "not bought: " + why[0])
+	app._overlay_buttons.get_child(1).pressed.emit()
+	check(play.asked == 1, "restore asks Google")
+	play.checked.emit(false)
+	check("hasn't bought it" in app._overlay_text.text, "restore with nothing to find says so")
+	play.checked.emit(true)
+	check(app._overlay_title.text == "Thank you!" and app._stat("store", "no_ads", false), "bought: thanked and saved")
+	app._overlay.hide()
+	app.show_menu()
+	app._place_ad()
+	for frame in 3:
+		await process_frame
+	check(not app._ads.visible and app._ads.room(500) == 0.0 and not app._remove_ads.visible, "bought: no ad, no space for it, no button")
+	check(app._menu_area.get_theme_constant("margin_top") == 0, "bought: the menu uses the space")
+	play.failed.emit("offline")
+	check(app.Ads.removed and not app._overlay.visible, "offline keeps the purchase, quietly")
+	play.checked.emit(false)
+	check(not app.Ads.removed and app._remove_ads.visible and not app._overlay.visible, "a refund brings ads back")
+	check((app._ads.room(500) > 0.0) == app.Ads.preview, "and their space")
+	check(app._ads.visible == app.Ads.preview, "and the ad itself")
+
+
+func check_letters() -> void:
+	if app.Table.style == "":
+		return
+	var before: String = app._faces()
+	for style: Array in [["", app.BRUSH], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font]]:
+		app._set_stat("look", "faces", style[0])
+		app._apply_settings()
+		var font: Font = app._help.get_theme_font("font")
+		check(font.base_font == style[1], "menu lettering matches faces: " + style[0])
+		for button: Button in app._menu_buttons.get_children() + [app._continue, app._help, app._remove_ads]:
+			for letter in button.text:
+				check(letter == " " or style[1].has_char(letter.unicode_at(0)), "has the letter " + letter)
+		for frame in 3:
+			await process_frame
+		check_menu()
+		var widths: Array = app._menu_buttons.get_children().map(func(button: Button) -> float: return button.size.x)
+		check(widths.max() - widths.min() < 3.0, "menu tiles are all the same length")
+		await shot("1d_letters_" + (style[0] if style[0] != "" else "traditional"))
+	app._set_stat("look", "faces", before)
+	app._apply_settings()
+
+
 func check_menu() -> void:
+	for button: Button in app._menu_buttons.get_children() + [app._continue, app._help, app._remove_ads]:
+		check((button.get_theme_stylebox("normal") is StyleBoxTexture) == (app.Table.style != ""), "menu: %s looks like a tile unless plain" % button.text)
+		for state: String in ["normal", "hover", "pressed"]:
+			var look: StyleBox = button.get_theme_stylebox(state)
+			check(not look is StyleBoxTexture or look.texture != null, "menu: %s has its tile picture (%s)" % [button.text, state])
+	for color: String in app.BACK_COLORS:
+		check(ResourceLoader.exists("res://assets/table/button_%s.png" % color.to_lower()), "menu tiles come in " + color)
 	var room := Rect2(Vector2.ZERO, app.size)
 	for part: Control in app._menu.get_children():
 		if part.visible:
