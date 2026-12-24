@@ -3,6 +3,7 @@ extends SceneTree
 
 const Rules := preload("res://scripts/game_rules.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
+const Collection := preload("res://scripts/collection.gd")
 
 var failures := 0
 
@@ -37,6 +38,7 @@ func _init() -> void:
 	test_invalid_picks()
 	test_match_passes_turn()
 	test_groups()
+	test_collection_order()
 	test_names()
 	test_glyphs()
 	test_full_games()
@@ -85,6 +87,7 @@ func test_match_passes_turn() -> void:
 		b = find(g, true, a, true)
 	g.pick(b)
 	g.resolve()
+	check(g.collected == [[g.kinds[a]], []], "one stack per pair, for the right player")
 	check(g.scores == [1, 0] and g.claimed_by[a] == 0 and g.claimed_by[b] == 0, "pair claimed")
 	check(g.current == 1, "no extra turn after a match")
 	check(not g.pick(a), "claimed tile can't be picked")
@@ -95,6 +98,11 @@ func test_groups() -> void:
 	check(Rules.match_group(38) == Rules.match_group(41), "seasons match")
 	check(Rules.match_group(37) != Rules.match_group(38), "flower is not a season")
 	check(Rules.match_group(0) != Rules.match_group(1), "different dots differ")
+
+
+func test_collection_order() -> void:
+	check(Collection.cell(0) == Vector2i(0, 0) and Collection.cell(9) == Vector2i(9, 0), "first row holds 10")
+	check(Collection.cell(10) == Vector2i(0, 1), "11th pair starts the second row")
 
 
 func test_names() -> void:
@@ -114,7 +122,7 @@ func test_glyphs() -> void:
 	for digit in "123456789":
 		check(font.has_char(digit.unicode_at(0)), "digit %s is in the bundled font" % digit)
 	var seen := 0
-	for path in ["tile_view", "board", "main", "game_rules"]:
+	for path in ["tile_view", "board", "main", "game_rules", "collection"]:
 		for c in FileAccess.get_file_as_string("res://scripts/%s.gd" % path):
 			if c.unicode_at(0) > 0x7F:
 				seen += 1
@@ -135,6 +143,16 @@ func test_full_games() -> void:
 		check(g.is_over(), "random game %d finishes" % s)
 		check(not -1 in g.claimed_by and g.winners().size() >= 1, "all tiles claimed")
 		check(g.current == g.turns % players, "turn order")
+		var old_save := g.to_dict()
+		old_save.erase("collected")
+		var h := Rules.new()
+		h.from_dict(old_save)
+		for p in players:
+			var now: Array = g.collected[p].map(Rules.match_group)
+			var rebuilt: Array = h.collected[p].map(Rules.match_group)
+			now.sort()
+			rebuilt.sort()
+			check(now.size() == g.scores[p] and now == rebuilt, "old saves rebuild the collection")
 
 
 func test_save_round_trip() -> void:

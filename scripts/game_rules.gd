@@ -21,6 +21,7 @@ var player_count := 1
 var current := 0
 var turns := 0  # completed turns
 var scores: Array[int] = []
+var collected: Array[Array] = []  # per player, one kind per pair, in the order claimed
 var picks: Array[int] = []
 var flipped: Array[int] = []  # picks that were face-down when picked
 
@@ -57,6 +58,7 @@ func start(players: int, rng: RandomNumberGenerator) -> void:
 	face_up.clear()
 	claimed_by.clear()
 	scores.clear()
+	collected.clear()
 	picks.clear()
 	flipped.clear()
 	for kind in KIND_COUNT:
@@ -72,6 +74,7 @@ func start(players: int, rng: RandomNumberGenerator) -> void:
 		claimed_by.append(-1)
 	for p in player_count:
 		scores.append(0)
+		collected.append([])
 
 
 ## Returns false if the tile can't be picked; nothing changes in that case.
@@ -100,6 +103,7 @@ func resolve() -> void:
 	assert(turn_complete())
 	if is_match():
 		scores[current] += 1
+		collected[current].append(kinds[picks[0]])
 		for tile in picks:
 			claimed_by[tile] = current
 	else:
@@ -137,6 +141,7 @@ func to_dict() -> Dictionary:
 		"kinds": kinds, "face_up": face_up, "claimed_by": claimed_by,
 		"player_count": player_count, "current": current, "turns": turns,
 		"scores": scores, "picks": picks, "flipped": flipped,
+		"collected": collected,
 	}
 
 
@@ -150,3 +155,22 @@ func from_dict(d: Dictionary) -> void:
 	scores.assign(d.scores)
 	picks.assign(d.picks)
 	flipped.assign(d.flipped)
+	if d.has("collected"):
+		collected.assign(d.collected)
+	else:
+		_rebuild_collected()
+
+
+## Saves from before 0.2 didn't record the order pairs were claimed in.
+func _rebuild_collected() -> void:
+	collected.clear()
+	for p in player_count:
+		var mine: Array[int] = []
+		for i in kinds.size():
+			if claimed_by[i] == p:
+				mine.append(kinds[i])
+		mine.sort()
+		var pairs := []
+		for i in range(0, mine.size(), 2):
+			pairs.append(mine[i])
+		collected.append(pairs)

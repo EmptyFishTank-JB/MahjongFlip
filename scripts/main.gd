@@ -4,6 +4,7 @@ extends Control
 const Rules := preload("res://scripts/game_rules.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
 const Board := preload("res://scripts/board.gd")
+const Collection := preload("res://scripts/collection.gd")
 const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
 const MATCH_SECONDS := 0.8
 const COLORS: Array[Color] = [Color("4aa3ff"), Color("ff6b5e"), Color("5fd38a"), Color("ffc845")]
@@ -31,13 +32,18 @@ var _resolving := false
 
 var _margin := MarginContainer.new()
 var _menu := VBoxContainer.new()
-var _game := VBoxContainer.new()
+var _menu_buttons := GridContainer.new()
+var _game := Control.new()  # parts are placed by _arrange()
+var _info := VBoxContainer.new()
+var _collections := GridContainer.new()
 var _board := Board.new()
 var _status := Label.new()
 var _picked := Label.new()
 var _chips := HBoxContainer.new()
 var _continue: Button
 var _overlay := ColorRect.new()
+var _card := PanelContainer.new()
+var _card_column := VBoxContainer.new()
 var _overlay_title := Label.new()
 var _overlay_text := Label.new()
 var _overlay_buttons := VBoxContainer.new()
@@ -46,8 +52,8 @@ var _overlay_buttons := VBoxContainer.new()
 func _ready() -> void:
 	_build_ui()
 	_board.tile_tapped.connect(_on_tile_tapped)
-	get_viewport().size_changed.connect(_apply_safe_area)
-	_apply_safe_area()
+	get_viewport().size_changed.connect(_on_screen_changed)
+	_on_screen_changed()
 	show_menu()
 
 
@@ -89,6 +95,7 @@ func _enter_game(toss: bool) -> void:
 	_overlay.hide()
 	_menu.hide()
 	_game.show()
+	_build_collections()
 	_board.setup(rules.kinds, rules.face_up, rules.claimed_by, spots, toss)
 	_refresh()
 
@@ -207,12 +214,29 @@ func _start_pressed(players: int) -> void:
 	])
 
 
+func _build_collections() -> void:
+	for old in _collections.get_children():
+		_collections.remove_child(old)
+		old.queue_free()
+	for p in rules.player_count:
+		var collection := Collection.new()
+		collection.title = "Collected" if rules.player_count == 1 else "Player %d" % (p + 1)
+		collection.color = COLORS[p]
+		collection.size_flags_horizontal = SIZE_EXPAND_FILL
+		collection.size_flags_vertical = SIZE_EXPAND_FILL
+		_collections.add_child(collection)
+	_arrange()
+
+
 func _refresh() -> void:
+	for p in rules.player_count:
+		_collections.get_child(p).show_kinds(rules.collected[p])
 	var names: Array[String] = []
 	for tile in rules.picks:
 		names.append(Rules.tile_name(rules.kinds[tile]))
 	_picked.text = "  +  ".join(names)
 	for chip in _chips.get_children():
+		_chips.remove_child(chip)  # at once, so it no longer counts towards the width
 		chip.queue_free()
 	if rules.player_count == 1:
 		var best := _best_solo()
@@ -285,16 +309,24 @@ func _build_ui() -> void:
 	_menu.add_child(spacer)
 	_continue = _button("Continue game", continue_game)
 	_menu.add_child(_continue)
+	_menu_buttons.add_theme_constant_override("h_separation", 26)
+	_menu_buttons.add_theme_constant_override("v_separation", 26)
+	_menu.add_child(_menu_buttons)
 	for players in range(1, 5):
 		var text := "Solo" if players == 1 else "%d players" % players
-		_menu.add_child(_button(text, _start_pressed.bind(players)))
+		var button := _button(text, _start_pressed.bind(players))
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		_menu_buttons.add_child(button)
 	_menu.add_child(_button("How to play", _show_help))
 
-	_game.add_theme_constant_override("separation", 14)
 	_margin.add_child(_game)
+	_game.resized.connect(_arrange)
+	_info.minimum_size_changed.connect(_arrange)
+	_info.add_theme_constant_override("separation", 10)
+	_game.add_child(_info)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 14)
-	_game.add_child(top)
+	_info.add_child(top)
 	_chips.size_flags_horizontal = SIZE_EXPAND_FILL
 	_chips.add_theme_constant_override("separation", 10)
 	var menu_button := _button("Menu", show_menu)
@@ -305,12 +337,15 @@ func _build_ui() -> void:
 	top.add_child(menu_button)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.add_theme_font_size_override("font_size", 56)
-	_game.add_child(_status)
+	_info.add_child(_status)
 	_picked.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_picked.custom_minimum_size.y = 64  # keeps the mat still while empty
-	_game.add_child(_picked)
-	_board.size_flags_vertical = SIZE_EXPAND_FILL
+	_picked.clip_text = true
+	_info.add_child(_picked)
 	_game.add_child(_board)
+	_collections.add_theme_constant_override("h_separation", 12)
+	_collections.add_theme_constant_override("v_separation", 12)
+	_game.add_child(_collections)
 
 	_overlay.color = Color(0, 0, 0, 0.75)
 	_overlay.set_anchors_preset(PRESET_FULL_RECT)
@@ -318,21 +353,15 @@ func _build_ui() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(PRESET_FULL_RECT)
 	_overlay.add_child(center)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _panel(Color("16302a"), 50))
-	card.custom_minimum_size.x = 900
-	center.add_child(card)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 34)
-	card.add_child(column)
+	center.add_child(_card)
+	_card.add_child(_card_column)
 	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_overlay_title.add_theme_font_size_override("font_size", 72)
-	column.add_child(_overlay_title)
+	_card_column.add_child(_overlay_title)
 	_overlay_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_overlay_text.add_theme_font_size_override("font_size", 40)
-	column.add_child(_overlay_text)
+	_card_column.add_child(_overlay_text)
 	_overlay_buttons.add_theme_constant_override("separation", 20)
-	column.add_child(_overlay_buttons)
+	_card_column.add_child(_overlay_buttons)
 
 
 func _show_help() -> void:
@@ -354,6 +383,54 @@ func _panel(color: Color, padding: int) -> StyleBoxFlat:
 	return box
 
 
+func _is_landscape() -> bool:
+	var window := get_window().size
+	return window.x > window.y
+
+
+func _on_screen_changed() -> void:
+	var wide := _is_landscape()
+	var base := Vector2i(1920, 1080) if wide else Vector2i(1080, 1920)
+	if get_window().content_scale_size != base:
+		get_window().content_scale_size = base
+	_menu.custom_minimum_size.x = 1000 if wide else 720
+	_menu_buttons.columns = 2 if wide else 1
+	_card.custom_minimum_size.x = 1700 if wide else 900
+	_card.add_theme_stylebox_override("panel", _panel(Color("16302a"), 34 if wide else 50))
+	_card_column.add_theme_constant_override("separation", 18 if wide else 34)
+	_overlay_text.add_theme_font_size_override("font_size", 32 if wide else 40)
+	_apply_safe_area()
+	_arrange()
+
+
+## Portrait: info, mat, collections from top to bottom.
+## Landscape: mat on the left, info and collections on the right.
+func _arrange() -> void:
+	var area := _game.size
+	var wide := _is_landscape()
+	var info_height := _info.get_combined_minimum_size().y
+	var mat := Layout.MAT + Vector2(40, 40)
+	_board.turned = wide
+	_collections.columns = 1 if rules.player_count <= 2 else 2
+	if wide:
+		var mat_width := minf(area.y * mat.y / mat.x, area.x * 0.58)
+		var left := mat_width + 20
+		_place(_board, Rect2(0, 0, mat_width, area.y))
+		_place(_info, Rect2(left, 0, area.x - left, info_height))
+		_place(_collections, Rect2(left, info_height + 12, area.x - left, area.y - info_height - 12))
+	else:
+		var spare := area.y - info_height - area.x * mat.y / mat.x - 24
+		var shelf := clampf(spare, 300, 760)
+		_place(_info, Rect2(0, 0, area.x, info_height))
+		_place(_board, Rect2(0, info_height + 12, area.x, area.y - info_height - shelf - 24))
+		_place(_collections, Rect2(0, area.y - shelf, area.x, shelf))
+
+
+func _place(part: Control, rect: Rect2) -> void:
+	part.position = rect.position
+	part.size = rect.size
+
+
 ## Keeps content clear of notches and rounded corners.
 func _apply_safe_area() -> void:
 	var insets := [0.0, 0.0, 0.0, 0.0]
@@ -365,6 +442,9 @@ func _apply_safe_area() -> void:
 			safe.position.x * to_canvas, safe.position.y * to_canvas,
 			(screen.x - safe.end.x) * to_canvas, (screen.y - safe.end.y) * to_canvas,
 		]
+		if _is_landscape():  # the camera can end up on either side
+			insets[0] = maxf(insets[0], insets[2])
+			insets[2] = insets[0]
 	var sides := ["margin_left", "margin_top", "margin_right", "margin_bottom"]
 	for i in 4:
 		_margin.add_theme_constant_override(sides[i], int(maxf(insets[i], 0.0)) + 16)

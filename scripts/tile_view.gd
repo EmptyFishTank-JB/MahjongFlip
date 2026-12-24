@@ -22,9 +22,11 @@ const ROWS := [[1], [1, 1], [1, 1, 1], [2, 2], [2, 1, 2], [2, 2, 2], [2, 3, 2], 
 static var _face_box: StyleBoxFlat
 static var _back_box: StyleBoxFlat
 static var _mark_box: StyleBoxFlat
+static var _under_box: StyleBoxFlat
 
 var kind := 0
 var face_up := false
+var stacked := false  # draws the edge of a second tile underneath
 var marked := false:
 	set(value):
 		marked = value
@@ -44,6 +46,7 @@ func _init() -> void:
 	if _face_box == null:
 		_face_box = _box(Color("f8f3e4"), Color("cfc6ad"), 3)
 		_back_box = _box(Color("23876a"), Color("176350"), 5)
+		_under_box = _box(Color("23876a"), Color("a89f86"), 3)
 		_mark_box = _box(Color("ffd23f"), Color("ffd23f"), 0)
 		_mark_box.set_corner_radius_all(18)
 
@@ -76,6 +79,8 @@ func distance_to(point: Vector2) -> float:
 
 func _draw() -> void:
 	var rect := Rect2(-SIZE / 2.0, SIZE)
+	if stacked:
+		draw_style_box(_under_box, Rect2(rect.position + Vector2(7, 9), rect.size))
 	if marked:
 		draw_style_box(_mark_box, rect.grow(8))
 	draw_style_box(_face_box if face_up else _back_box, rect)

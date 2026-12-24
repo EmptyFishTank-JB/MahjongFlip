@@ -11,6 +11,12 @@ const NEAR_MISS := 14.0  # mat units around a tile that still count as a hit
 
 var tiles: Dictionary = {}  # index -> TileView, only tiles still on the mat
 var _world := Node2D.new()
+var turned := false:  # mat lies sideways, for landscape
+	set(value):
+		if turned != value:
+			turned = value
+			_zoom = 1.0
+			_apply_view()
 var _zoom := 1.0
 var _offset := Vector2.ZERO  # where the mat's top left sits, in board pixels
 var _touches: Dictionary = {}
@@ -77,22 +83,27 @@ func claim(index: int) -> void:
 	tiles.erase(index)
 
 
+func _mat_size() -> Vector2:
+	return Vector2(Layout.MAT.y, Layout.MAT.x) if turned else Layout.MAT
+
+
 ## Board pixels per mat unit.
 func _view_scale() -> float:
-	var room := Layout.MAT + Vector2(40, 40)
+	var room := _mat_size() + Vector2(40, 40)
 	return minf(size.x / room.x, size.y / room.y) * _zoom
 
 
 func _apply_view() -> void:
 	var s := _view_scale()
-	var extent := Layout.MAT * s
+	var extent := _mat_size() * s
 	for axis in 2:
 		var spare: float = size[axis] - extent[axis]
 		if spare >= 0.0:
 			_offset[axis] = spare / 2.0
 		else:
 			_offset[axis] = clampf(_offset[axis], spare - 20.0, 20.0)
-	_world.position = _offset
+	_world.position = _offset + (Vector2(extent.x, 0) if turned else Vector2.ZERO)
+	_world.rotation = PI / 2 if turned else 0.0
 	_world.scale = Vector2(s, s)
 
 
@@ -144,7 +155,7 @@ func _drag(finger: int, to: Vector2) -> void:
 func _tap(point: Vector2) -> void:
 	if is_tossing():
 		return
-	var on_mat := (point - _offset) / _view_scale()
+	var on_mat := _world.transform.affine_inverse() * point
 	var nearest := -1
 	var least := NEAR_MISS
 	for i: int in tiles:

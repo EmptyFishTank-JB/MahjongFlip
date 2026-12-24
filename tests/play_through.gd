@@ -24,7 +24,7 @@ func check(ok: bool, what: String) -> void:
 func shot(name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("user://shots/%s.png" % name)
+	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % ["wide" if root.size.x > root.size.y else "tall", name])
 
 
 func touch(at: Vector2, down: bool, finger := 0) -> void:
@@ -130,6 +130,48 @@ func play_turns() -> void:
 	app.continue_game()
 	check(app.rules.picks == [down] and app._board.tiles[down].face_up, "continue keeps the committed pick")
 
+	# Rotate the phone with one tile picked, then pick the second.
+	var upright := root.size
+	root.size = Vector2i(upright.y, upright.x)
+	for frame in 10:
+		await process_frame
+	var second := find(false)
+	tap_tile(second)
+	check(app._board.turned == (root.size.x > root.size.y) and app.rules.picks == [down, second], "rotating mid-turn keeps the pick, taps still land")
+	root.size = upright
+	for frame in 10:
+		await process_frame
+
+	for players in [2, 4]:
+		await check_late_game(players)
+
+
+## Late in a game, with well-filled collections.
+func check_late_game(players: int) -> void:
+	app.new_game(players)
+	var r: Rules = app.rules
+	while r.pairs_claimed() < 50:
+		var a := find(true)
+		if a == -1:
+			a = find(false)
+		r.pick(a)
+		var b := find(true, a)
+		r.pick(b if b != -1 else find(false, a))
+		r.resolve()
+	app._enter_game(false)
+	await process_frame
+	await shot("7_players_%d" % players)
+	for p in players:
+		var panel: Control = app._collections.get_child(p)
+		var inside := true
+		for tile in panel._stacks:
+			var area: Vector2 = tile.SIZE * tile.scale
+			inside = inside and Rect2(Vector2.ZERO, panel.size).encloses(Rect2(tile.position - area / 2, area))
+		check(panel._stacks.size() == r.scores[p] and inside, "%d players: collection %d fits" % [players, p + 1])
+	var screen := Rect2(Vector2.ZERO, app.size)
+	for part: Control in [app._info, app._board, app._collections]:
+		check(screen.encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
+
 
 func play_solo() -> void:
 	app.new_game(1)
@@ -145,6 +187,9 @@ func play_solo() -> void:
 		tap_tile(b if b != -1 else find(false, a))
 		await create_timer(1.5).timeout
 	Engine.time_scale = 1.0
+	app._overlay.hide()
+	await shot("8_solo_full")
+	app._overlay.show()
 	await create_timer(0.6).timeout
 	check(app.rules.turns == 72 and app._board.tiles.is_empty(), "solo game completes in 72 turns")
 	check(app._overlay.visible and not FileAccess.file_exists(app.save_path), "end screen shown, save cleared")

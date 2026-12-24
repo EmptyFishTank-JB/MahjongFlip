@@ -14,6 +14,7 @@ device. Built with Godot 4.8 for Android.
   that were already face-up stay up.
 - The turn always passes. There are no extra turns.
 - Solo play counts turns and remembers your best.
+- Works in portrait and landscape.
 
 ## Run it
 
@@ -24,6 +25,8 @@ device. Built with Godot 4.8 for Android.
     godot_console --headless --path . --script res://tests/run_tests.gd
     godot_console --path . --script res://tests/play_through.gd -- turns
     godot_console --path . --script res://tests/play_through.gd -- solo
+
+Add `--resolution 1040x480` before `--script` to run the play-through in landscape.
 
 ## Build for Android
 
@@ -39,6 +42,7 @@ and SDK paths in Godot's editor settings, then:
 - `scripts/tile_layout.gd`: tosses the tiles without overlaps
 - `scripts/tile_view.gd`: tile drawing (placeholder art) and animation
 - `scripts/board.gd`: the mat, tapping, zooming and panning
+- `scripts/collection.gd`: a player's claimed pairs, stacked in rows of 10
 - `scripts/main.gd`: screens, turn flow and saving
 - `tabletop-simulator/`: the earlier Tabletop Simulator version (untested)
 
