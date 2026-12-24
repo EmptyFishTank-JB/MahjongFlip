@@ -100,7 +100,7 @@ func play_turns() -> void:
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
 	var wood: bool = app.Table.style == "wood"
-	check(app._overlay_rows.get_child_count() == (8 if wood else 9), "all settings shown")
+	check(app._overlay_rows.get_child_count() == (9 if wood else 10), "all settings shown")
 	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
@@ -319,8 +319,25 @@ func check_late_game(players: int) -> void:
 		check(first.page() == first.last_page() - 1 and first.stack_rect(0).size == tile_size, "swiping shows the previous block at the same size")
 		check(r.picks.size() == 1, "swiping doesn't pick tiles")
 		await shot("7b_swiped_%d" % players)
-	if app._is_landscape():
-		check(app._collections.get_global_rect().end.x < app._board.global_position.x, "landscape: mat is right of the collections")
+	check_sides(players)
+	if players == 2:  # left-handed: collections on the right
+		app._show_settings()
+		for row in app._overlay_rows.get_children():
+			if row.get_child(0).text == "Collections":
+				row.get_child(2).pressed.emit()
+				break
+		app._overlay.hide()
+		for frame in 3:
+			await process_frame
+		check(app._stat("look", "collections_right", false), "collections can go on the right")
+		check_sides(players)
+		await shot("7c_right")
+		var picked := r.picks.size()
+		tap_tile(find(false))
+		check(r.picks.size() == picked + 1, "taps land with the mat on the left")
+		app._set_stat("look", "collections_right", false)
+		app._apply_settings()
+		return
 	var screen := Rect2(Vector2.ZERO, app.size)
 	for part: Control in [app._info, app._board, app._collections]:
 		check(screen.encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
@@ -330,6 +347,19 @@ func check_late_game(players: int) -> void:
 	if app.Ads.preview:
 		check(screen.encloses(app._ads.get_global_rect()) and app._ads.size.y > 100, "ad is on screen")
 		check(app._ads.get_global_rect().end.y < app._info.global_position.y, "ad is at the top, away from the home button")
+
+
+## The mat on one side, everything else on the other, nothing overlapping.
+func check_sides(players: int) -> void:
+	var mat: Rect2 = app._board.get_global_rect()
+	for part: Control in [app._info, app._collections] + ([app._ads] if app.Ads.preview else []):
+		check(not mat.intersects(part.get_global_rect()), "%d players: mat is clear of %s" % [players, part.get_class()])
+		if app._is_landscape():
+			check((part.global_position.x > mat.position.x) == app._stat("look", "collections_right", false), "landscape: %s is on the chosen side" % part.get_class())
+		check(Rect2(Vector2.ZERO, app.size).encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
+	if app.Ads.preview:
+		for part: Control in [app._info, app._board, app._collections]:
+			check(not part.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "%s keeps clear of the ad on either side" % part.get_class())
 
 
 func check_result(players: int) -> void:

@@ -405,6 +405,9 @@ func _apply_settings() -> void:
 		label.add_theme_constant_override("outline_size", 14 if Table.style != "" else 0)
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_scatter()
+	if theme != null:  # already built
+		_arrange()
+		_place_ad()
 
 
 func _show_settings() -> void:
@@ -418,6 +421,7 @@ func _show_settings() -> void:
 	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces())
 	if _faces() != "classic":  # has its own numbers
 		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
+	_add_choice("Collections", "look", "collections_right", {"Left": false, "Right": true}, false)
 	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
 		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
 
@@ -911,6 +915,8 @@ func _place_ad() -> void:
 		spot = Rect2()
 	elif _is_landscape() and (ended or _menu.visible):
 		spot.position.x = (get_viewport_rect().size.x - spot.size.x) / 2.0
+	elif _is_landscape() and _stat("look", "collections_right", false):
+		spot.position.x = area.end.x - spot.size.x  # follows the collections
 	if spot == Rect2(_ads.position, _ads.size) and _ads.visible:
 		return
 	_ads.place(spot)
@@ -918,7 +924,8 @@ func _place_ad() -> void:
 
 
 ## Portrait: ad, info, mat, collections from top to bottom.
-## Landscape: ad, info and collections on the left, mat on the right.
+## Landscape: ad, info and collections on the left, mat on the right, or the
+## other way round if the player prefers.
 func _arrange() -> void:
 	var area := _game.size
 	var wide := _is_landscape()
@@ -930,9 +937,11 @@ func _arrange() -> void:
 	if wide:
 		var side := _side(area)
 		var mat_width := area.x - side - 20
-		_place(_board, Rect2(side + 20, 0, mat_width, area.y))
-		_place(_info, Rect2(0, ad, side, info_height))
-		_place(_collections, Rect2(0, ad + info_height + 12, side, area.y - info_height - 12 - ad))
+		var swapped: bool = _stat("look", "collections_right", false)
+		var left := mat_width + 20 if swapped else 0.0
+		_place(_board, Rect2(0.0 if swapped else side + 20, 0, mat_width, area.y))
+		_place(_info, Rect2(left, ad, side, info_height))
+		_place(_collections, Rect2(left, ad + info_height + 12, side, area.y - info_height - 12 - ad))
 	else:
 		var spare := area.y - ad - info_height - area.x * mat.y / mat.x - 24
 		var shelf := clampf(spare, 420, 760)
