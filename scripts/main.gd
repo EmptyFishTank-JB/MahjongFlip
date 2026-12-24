@@ -10,6 +10,7 @@ const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Scores := preload("res://scripts/scores.gd")
 const Sounds := preload("res://scripts/sounds.gd")
+const Ads := preload("res://scripts/ads.gd")
 const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
 const MATCH_SECONDS := 0.8
 const BOARD_COLORS := {
@@ -58,6 +59,7 @@ var _info := VBoxContainer.new()
 var _collections := GridContainer.new()
 var _display := PickDisplay.new()
 var _sounds := Sounds.new()
+var _ads := Ads.new()
 var _board := Board.new()
 var _status := Label.new()
 var _picked := Label.new()
@@ -674,6 +676,8 @@ func _build_ui() -> void:
 	_collections.add_theme_constant_override("v_separation", 12)
 	_game.add_child(_collections)
 	_game.add_child(_display)
+	_game.add_child(_ads)
+	_overlay.visibility_changed.connect(func() -> void: _ads.covered = _overlay.visible)
 
 	_overlay.color = Color(0, 0, 0, 0.75)
 	_overlay.set_anchors_preset(PRESET_FULL_RECT)
@@ -759,8 +763,8 @@ func _fit_columns() -> void:
 	_overlay_buttons.columns = maxi(1, _overlay_buttons.get_child_count()) if wide else 1
 
 
-## Portrait: info, mat, collections from top to bottom.
-## Landscape: info and collections on the left, mat on the right.
+## Portrait: info, mat, collections, ad from top to bottom.
+## Landscape: info, collections and ad on the left, mat on the right.
 func _arrange() -> void:
 	var area := _game.size
 	var wide := _is_landscape()
@@ -773,8 +777,13 @@ func _arrange() -> void:
 		var side := area.x - mat_width - 20
 		_place(_board, Rect2(side + 20, 0, mat_width, area.y))
 		_place(_info, Rect2(0, 0, side, info_height))
-		_place(_collections, Rect2(0, info_height + 12, side, area.y - info_height - 12))
+		var ad := _ads.room(side)
+		_place(_collections, Rect2(0, info_height + 12, side, area.y - info_height - 12 - ad))
+		_ads.place(Rect2(0, area.y - ad + Ads.GAP, side, ad - Ads.GAP))
 	else:
+		var ad := _ads.room(area.x)
+		_ads.place(Rect2(0, area.y - ad + Ads.GAP, area.x, ad - Ads.GAP))
+		area.y -= ad
 		var spare := area.y - info_height - area.x * mat.y / mat.x - 24
 		var shelf := clampf(spare, 420, 760)
 		_place(_info, Rect2(0, 0, area.x, info_height))

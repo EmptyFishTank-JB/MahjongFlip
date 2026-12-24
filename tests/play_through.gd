@@ -3,7 +3,7 @@ extends SceneTree
 ## Run without --headless, once per part (they can run at the same time):
 ##   godot_console --path . --script res://tests/play_through.gd -- turns
 ##   godot_console --path . --script res://tests/play_through.gd -- solo
-## Add `flat` at the end to test the flat look.
+## Add `flat` at the end to test the flat look, or `ads` to leave room for a banner.
 ## Each part uses its own save files, never a player's.
 
 const Rules := preload("res://scripts/game_rules.gd")
@@ -26,7 +26,7 @@ func check(ok: bool, what: String) -> void:
 func shot(name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % [("flat_" if app.Stage.flat else "") + ("wide" if root.size.x > root.size.y else "tall"), name])
+	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % [("flat_" if app.Stage.flat else "ads_" if app.Ads.preview else "") + ("wide" if root.size.x > root.size.y else "tall"), name])
 
 
 func touch(at: Vector2, down: bool, finger := 0) -> void:
@@ -64,6 +64,7 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute("user://shots")
 	var part := "solo" if "solo" in OS.get_cmdline_user_args() else "turns"
 	app = load("res://scenes/main.tscn").instantiate()
+	app.Ads.preview = "ads" in OS.get_cmdline_user_args()
 	app.save_path = "user://test_%s_%d.save" % [part, OS.get_process_id()]
 	app.stats_path = "user://test_%s_%d.cfg" % [part, OS.get_process_id()]
 	clean_up()
@@ -258,6 +259,11 @@ func check_late_game(players: int) -> void:
 	var screen := Rect2(Vector2.ZERO, app.size)
 	for part: Control in [app._info, app._board, app._collections]:
 		check(screen.encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
+		if app.Ads.preview:
+			check(not part.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "%s keeps clear of the ad" % part.get_class())
+	check(app._ads.visible == app.Ads.preview, "ad space only when there are ads")
+	if app.Ads.preview:
+		check(screen.encloses(app._ads.get_global_rect()) and app._ads.size.y > 100, "ad is on screen")
 
 
 func check_result(players: int) -> void:
