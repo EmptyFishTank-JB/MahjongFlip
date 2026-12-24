@@ -23,6 +23,7 @@ var _stage := Stage.new()
 var _stacks: Array[Node3D] = []
 var _fit := 1.0
 var _per_row := 5
+var _across := 1  # whole blocks visible at once
 var _scroll := 0.0  # in blocks
 var _finger := -1
 var _drag_from := 0.0
@@ -34,6 +35,8 @@ func _init() -> void:
 	_stage.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_stage)
 	resized.connect(func() -> void:
+		if _glide:
+			_glide.kill()  # its target was worked out for the old size
 		_fit_tiles()
 		_scroll = last_page()
 		_place())
@@ -95,8 +98,7 @@ func _block_width() -> float:
 ## The furthest it can scroll, as the number of the block at the left edge.
 func last_page() -> int:
 	var blocks := ceili(_stacks.size() / float(_per_row * ROWS))
-	var visible_blocks := maxi(1, floori((size.x - PADDING * 2 + BLOCK_GAP * _fit + 1) / _block_width()))
-	return maxi(0, blocks - visible_blocks)
+	return maxi(0, blocks - _across)
 
 
 func page() -> int:
@@ -148,6 +150,10 @@ func _fit_tiles() -> void:
 		if fit > _fit * 1.03:  # a hair bigger isn't worth a narrower block
 			_fit = fit
 			_per_row = width
+	# If another whole block nearly fits, shrink a little to make room for it.
+	var block := _per_row * pitch.x + BLOCK_GAP
+	_across = maxi(1, floori(room.x / (block * _fit) + 0.12))
+	_fit = minf(_fit, room.x / (_across * block - BLOCK_GAP - SPACE.x))
 
 
 func _place() -> void:
