@@ -40,6 +40,8 @@ func _init() -> void:
 	test_match_passes_turn()
 	test_groups()
 	test_collection_order()
+	test_half_set()
+	test_clock()
 	test_scores()
 	test_names()
 	test_glyphs()
@@ -105,6 +107,43 @@ func test_groups() -> void:
 func test_collection_order() -> void:
 	check(Collection.cell(0) == Vector2i(0, 0) and Collection.cell(9) == Vector2i(9, 0), "first row holds 10")
 	check(Collection.cell(10) == Vector2i(0, 1), "11th pair starts the second row")
+
+
+func test_half_set() -> void:
+	for s in 10:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		var g := Rules.new()
+		g.start(2, rng, true)
+		var groups := {}
+		for k in g.kinds:
+			groups[Rules.match_group(k)] = groups.get(Rules.match_group(k), 0) + 1
+		check(g.kinds.size() == 72 and g.pair_count() == 36 and groups.size() == 36, "half set has 72 tiles")
+		check(groups.values().all(func(n: int) -> bool: return n == 2), "half set is all pairs")
+
+
+func test_clock() -> void:
+	var g := Rules.new()
+	var rng := RandomNumberGenerator.new()
+	g.start(3, rng, false, 10.0)
+	check(not g.tick(4.0) and g.used == [4.0, 0.0, 0.0], "only the current player's clock runs")
+	var a := find(g, false)
+	g.pick(a)
+	check(g.tick(7.0) and g.current == 1 and not g.face_up[a] and g.picks.is_empty(), "running out undoes the turn and passes")
+	for turn in 2:
+		g.pick(find(g, true))
+		g.pick(find(g, false, g.picks[0], false))
+		g.resolve()
+	check(g.current == 1, "a player who is out is skipped")
+	g.tick(10.0)
+	check(g.current == 2 and not g.is_over(), "the last player plays on")
+	g.tick(10.0)
+	check(g.is_over() and not g.is_cleared(), "game ends when everyone is out")
+	var old_save := new_game(2).to_dict()
+	old_save.erase("used")
+	old_save.erase("limit")
+	g.from_dict(old_save)
+	check(g.used == [0.0, 0.0] and g.limit == 0.0, "old saves load without a clock")
 
 
 func test_scores() -> void:

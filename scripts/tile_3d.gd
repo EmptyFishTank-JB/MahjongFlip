@@ -14,6 +14,7 @@ const FLIP_SECONDS := 0.32
 
 static var _mesh: ArrayMesh
 static var _materials: Dictionary = {}
+static var _back := Color("1a8061")
 static var _glow_material: StandardMaterial3D
 
 var kind := 0:
@@ -61,7 +62,15 @@ static func _material(for_kind: int) -> ShaderMaterial:
 		material.set_shader_parameter("size", Vector2(SIZE.x, SIZE.z))
 		_materials[for_kind] = material
 	_materials[for_kind].set_shader_parameter("flat_look", Stage.flat)
+	_materials[for_kind].set_shader_parameter("back", _back)
 	return _materials[for_kind]
+
+
+## Every tile shares these materials, so this recolours tiles already on show too.
+static func set_back(color: Color) -> void:
+	_back = color
+	for material: ShaderMaterial in _materials.values():
+		material.set_shader_parameter("back", color)
 
 
 ## Lays the tile at a spot in layout units, turned by `angle` (clockwise).

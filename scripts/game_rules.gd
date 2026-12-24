@@ -11,8 +11,6 @@ extends RefCounted
 const FIRST_FLOWER := 34
 const FIRST_SEASON := 38
 const KIND_COUNT := 42
-const TILE_COUNT := 144
-const PAIR_COUNT := 72
 
 var kinds: Array[int] = []
 var face_up: Array[bool] = []
@@ -22,6 +20,8 @@ var current := 0
 var turns := 0  # completed turns
 var scores: Array[int] = []
 var collected: Array[Array] = []  # per player, one kind per pair, in the order claimed
+var used: Array[float] = []  # seconds each player has spent choosing
+var limit := 0.0  # seconds each player gets, or 0 for no limit
 var picks: Array[int] = []
 var flipped: Array[int] = []  # picks that were face-down when picked
 
@@ -50,7 +50,10 @@ static func match_group(kind: int) -> int:
 	return kind
 
 
-func start(players: int, rng: RandomNumberGenerator) -> void:
+## The half set has 72 tiles: one pair of each ordinary tile, two flowers and two seasons.
+func start(players: int, rng: RandomNumberGenerator, half := false, time_limit := 0.0) -> void:
+	limit = time_limit
+	used.clear()
 	player_count = clampi(players, 1, 4)
 	current = 0
 	turns = 0
@@ -61,9 +64,13 @@ func start(players: int, rng: RandomNumberGenerator) -> void:
 	collected.clear()
 	picks.clear()
 	flipped.clear()
-	for kind in KIND_COUNT:
-		for copy in (1 if kind >= FIRST_FLOWER else 4):
+	for kind in FIRST_FLOWER:
+		for copy in (2 if half else 4):
 			kinds.append(kind)
+	for first: int in [FIRST_FLOWER, FIRST_SEASON]:
+		var skip := rng.randi_range(0, 3)
+		for i in (2 if half else 4):
+			kinds.append(first + (skip + i) % 4)
 	for i in range(kinds.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swapped := kinds[i]
@@ -74,6 +81,7 @@ func start(players: int, rng: RandomNumberGenerator) -> void:
 		claimed_by.append(-1)
 	for p in player_count:
 		scores.append(0)
+		used.append(0.0)
 		collected.append([])
 
 
@@ -109,10 +117,43 @@ func resolve() -> void:
 	else:
 		for tile in flipped:
 			face_up[tile] = false
+	_pass_turn()
+
+
+func _pass_turn() -> void:
 	picks.clear()
 	flipped.clear()
 	turns += 1
-	current = (current + 1) % player_count
+	for step in player_count:
+		current = (current + 1) % player_count
+		if not is_out(current):
+			return
+
+
+## Out of time: this player's remaining turns are skipped, but they keep their pairs.
+func is_out(player: int) -> bool:
+	return limit > 0.0 and used[player] >= limit
+
+
+## Adds thinking time. Returns true if that ends the current player's game; their
+## unfinished turn is then undone and the next player is up.
+func tick(seconds: float) -> bool:
+	used[current] += seconds
+	if not is_out(current) or turn_complete():
+		return false
+	used[current] = limit
+	for tile in flipped:
+		face_up[tile] = false
+	_pass_turn()
+	return true
+
+
+func pair_count() -> int:
+	return kinds.size() / 2
+
+
+func is_cleared() -> bool:
+	return pairs_claimed() == pair_count()
 
 
 func pairs_claimed() -> int:
@@ -123,7 +164,7 @@ func pairs_claimed() -> int:
 
 
 func is_over() -> bool:
-	return pairs_claimed() == PAIR_COUNT
+	return is_cleared() or range(player_count).all(is_out)
 
 
 ## Every player tied for the highest score.
@@ -141,7 +182,7 @@ func to_dict() -> Dictionary:
 		"kinds": kinds, "face_up": face_up, "claimed_by": claimed_by,
 		"player_count": player_count, "current": current, "turns": turns,
 		"scores": scores, "picks": picks, "flipped": flipped,
-		"collected": collected,
+		"collected": collected, "used": used, "limit": limit,
 	}
 
 
@@ -155,6 +196,10 @@ func from_dict(d: Dictionary) -> void:
 	scores.assign(d.scores)
 	picks.assign(d.picks)
 	flipped.assign(d.flipped)
+	limit = d.get("limit", 0.0)
+	used.assign(d.get("used", []))
+	while used.size() < player_count:  # saves from before 0.4
+		used.append(0.0)
 	if d.has("collected"):
 		collected.assign(d.collected)
 	else:

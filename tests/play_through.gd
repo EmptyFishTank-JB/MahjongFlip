@@ -92,12 +92,18 @@ func play_turns() -> void:
 	app._show_settings()
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
-	check(app._overlay_rows.get_child_count() == 4, "four settings")
-	app._overlay_rows.get_child(1).get_child(3).pressed.emit()  # third board colour
+	check(app._overlay_rows.get_child_count() == 7, "all settings shown")
+	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
 		app._set_stat("look", "board", "Charcoal")
 		app._apply_settings()
+	app._set_stat("names", "0", "Grandmother")
+	app._set_stat("names", "1", "Mom")
+	app._set_stat("game", "clock", 300)
+	app._show_setup(4)
+	await shot("2c_setup")
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "game setup fits the screen")
 	app._overlay.hide()
 
 	app.new_game(3)
@@ -156,6 +162,22 @@ func play_turns() -> void:
 	for frame in 10:
 		await process_frame
 
+	# Run out of time with a tile picked.
+	app.new_game(2)
+	while app._board.is_tossing():
+		await process_frame
+	down = find(false)
+	tap_tile(down)
+	app.rules.used[0] = 299.9
+	await create_timer(0.5).timeout
+	check(app.rules.current == 1 and not app.rules.face_up[down] and "Grandmother is out" in app._status.text, "running out of time passes the turn")
+	check(app.rules.used[1] > 0.0 and app.rules.used[0] == 300.0, "next player's clock runs")
+
+	app._set_stat("game", "half", true)
+	app.new_game(1)
+	check(app._board.tiles.size() == 72, "half set on the mat")
+	app._set_stat("game", "half", false)
+
 	for players in [2, 4]:
 		await check_late_game(players)
 
@@ -197,7 +219,7 @@ func check_late_game(players: int) -> void:
 func play_solo() -> void:
 	var earlier := []
 	for i in 10:
-		earlier.append({"turns": 100 + i, "date": "30 Nov 2026"})
+		earlier.append({"turns": 100 + i, "date": "30 Nov 2026", "seconds": 754.0})
 	app._set_stat("solo", "scores", earlier)
 	app.new_game(1)
 	Engine.time_scale = 20.0
@@ -218,7 +240,7 @@ func play_solo() -> void:
 	await create_timer(0.6).timeout
 	check(app.rules.turns == 72 and app._board.tiles.is_empty(), "solo game completes in 72 turns")
 	check(app._overlay.visible and not FileAccess.file_exists(app.save_path), "end screen shown, save cleared")
-	check(app._solo_scores().size() == 10 and app._solo_scores()[0].turns == 72, "result is on the scoreboard")
+	check(app._solo_scores(false).size() == 10 and app._solo_scores(false)[0].turns == 72, "result is on the scoreboard")
 	await process_frame
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "end screen fits")
 	await shot("6_end")

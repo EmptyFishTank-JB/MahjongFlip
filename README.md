@@ -15,6 +15,9 @@ device. Built with Godot 4.8 for Android.
 - The turn always passes. There are no extra turns.
 - Solo play counts turns and keeps your 10 best results.
 - Tiles can be shown in 3D or flat. Board and background colours and sound are in Settings.
+- The half set has 72 tiles, for shorter games.
+- Optional clock, like chess: each player's time only runs while they choose. With
+  a limit, a player who runs out misses their remaining turns but keeps their pairs.
 - Works in portrait and landscape.
 
 ## Run it
@@ -56,7 +59,7 @@ and SDK paths in Godot's editor settings, then:
 
 - Test on phones, then a signed release build for Google Play
 - Banner ads and a "remove ads" purchase
-- Final tile art, background music
+- Final tile art
 - Credits screen with the Godot and font licences
 
 ## Credits
