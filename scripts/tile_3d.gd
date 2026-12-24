@@ -5,6 +5,7 @@ extends Node3D
 const Layout := preload("res://scripts/tile_layout.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const FACES: Texture2D = preload("res://assets/tile_faces.png")
+const CLEAR_FACES: Texture2D = preload("res://assets/tile_faces_clear.png")
 const SHADER: Shader = preload("res://scripts/tile_3d.gdshader")
 const UNIT := 0.01
 const THICKNESS := 58.0  # layout units
@@ -15,6 +16,7 @@ const FLIP_SECONDS := 0.32
 static var _mesh: ArrayMesh
 static var _materials: Dictionary = {}
 static var _back := Color("1a8061")
+static var _faces := FACES
 static var _glow_material: StandardMaterial3D
 
 var kind := 0:
@@ -57,12 +59,12 @@ static func _material(for_kind: int) -> ShaderMaterial:
 	if not _materials.has(for_kind):
 		var material := ShaderMaterial.new()
 		material.shader = SHADER
-		material.set_shader_parameter("faces", FACES)
 		material.set_shader_parameter("cell", Vector2(for_kind % 8, for_kind / 8))
 		material.set_shader_parameter("size", Vector2(SIZE.x, SIZE.z))
 		_materials[for_kind] = material
 	_materials[for_kind].set_shader_parameter("flat_look", Stage.flat)
 	_materials[for_kind].set_shader_parameter("back", _back)
+	_materials[for_kind].set_shader_parameter("faces", _faces)
 	return _materials[for_kind]
 
 
@@ -71,6 +73,13 @@ static func set_back(color: Color) -> void:
 	_back = color
 	for material: ShaderMaterial in _materials.values():
 		material.set_shader_parameter("back", color)
+
+
+## Clear or brush-style corner numbers.
+static func set_clear_numbers(clear: bool) -> void:
+	_faces = CLEAR_FACES if clear else FACES
+	for material: ShaderMaterial in _materials.values():
+		material.set_shader_parameter("faces", _faces)
 
 
 ## Lays the tile at a spot in layout units, turned by `angle` (clockwise).

@@ -92,11 +92,15 @@ func play_turns() -> void:
 	app._show_settings()
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
-	check(app._overlay_rows.get_child_count() == 7, "all settings shown")
+	check(app._overlay_rows.get_child_count() == 9, "all settings shown")
 	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
 		app._set_stat("look", "board", "Charcoal")
+		app._apply_settings()
+	await check_music()
+	if "flat" in OS.get_cmdline_user_args():  # covers the other number style
+		app._set_stat("look", "clear_numbers", true)
 		app._apply_settings()
 	app._set_stat("names", "0", "Grandmother")
 	app._set_stat("names", "1", "Mom")
@@ -182,6 +186,26 @@ func play_turns() -> void:
 		await check_late_game(players)
 
 
+func check_music() -> void:
+	var s: Node = app._sounds
+	check(s.playing == "" and not s._decks[0].playing and not s._decks[1].playing, "music starts off")
+	app._overlay_rows.get_child(8).get_child(1).pressed.emit()  # Track: All
+	check(app._stat("sound", "music", false) and s.playing == "Garden", "choosing a track turns music on")
+	for expected: String in ["Rain", "Lantern", "Garden"]:
+		s._played = s.TRACK_SECONDS
+		await process_frame
+		await process_frame
+		check(s.playing == expected and s._decks[0].playing and s._decks[1].playing, "fades into " + expected)
+	app._overlay_rows.get_child(8).get_child(3).pressed.emit()  # Track: Rain
+	s._played = s.TRACK_SECONDS
+	await create_timer(1.2).timeout
+	check(s.playing == "Rain" and not s._decks[1 - s._deck].playing and is_equal_approx(s._decks[s._deck].volume_linear, s.TRACKS.Rain[1]), "a chosen track stays on")
+	check(s._decks[s._deck].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "tracks loop")
+	app._overlay_rows.get_child(7).get_child(2).pressed.emit()  # Music: Off
+	await create_timer(1.2).timeout
+	check(not s._decks[0].playing and not s._decks[1].playing, "music stops")
+
+
 ## Late in a game, with well-filled collections.
 func check_late_game(players: int) -> void:
 	app.new_game(players)
@@ -203,6 +227,7 @@ func check_late_game(players: int) -> void:
 	display_size = shown.size
 	await create_timer(0.5).timeout
 	await shot("7_players_%d" % players)
+	await check_result(players)
 	for p in players:
 		var panel: Control = app._collections.get_child(p)
 		var newest: Rect2 = panel.stack_rect(panel._stacks.size() - 1)
@@ -231,13 +256,25 @@ func check_late_game(players: int) -> void:
 		check(screen.encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
 
 
-## Looks for the ivory of the newest tile in the picture itself.
+func check_result(players: int) -> void:
+	app._show_result(-1)
+	for frame in 3:
+		await process_frame
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "%d players: stats fit the screen" % players)
+	await shot("9_stats_%d" % players)
+	app._overlay.hide()
+
+
+## Looks for ivory along the top edge of the newest tile in the picture itself.
 func newest_is_drawn(panel: Control) -> bool:
 	var image: Image = panel._stage.viewport.get_texture().get_image()
 	var spot: Rect2 = panel.stack_rect(panel._stacks.size() - 1)
-	var at := Vector2i(spot.position + Vector2(spot.size.x * 0.5, spot.size.y * 0.04 + 3))
-	var color := image.get_pixelv(at.clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
-	return color.a > 0.9 and color.r > 0.6 and color.g > 0.6
+	for x: float in [0.4, 0.5, 0.6, 0.7, 0.8, 0.9]:  # some of these can land on the artwork
+		var at := Vector2i(spot.position + Vector2(spot.size.x * x, spot.size.y * 0.04 + 3))
+		var color := image.get_pixelv(at.clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
+		if color.a > 0.9 and color.r > 0.6 and color.g > 0.6 and color.b > 0.5:
+			return true
+	return false
 
 
 func play_solo() -> void:
@@ -269,3 +306,9 @@ func play_solo() -> void:
 	await process_frame
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "end screen fits")
 	await shot("6_end")
+	app._overlay_buttons.get_child(1).pressed.emit()
+	await process_frame
+	await process_frame
+	check("(new)" in app._overlay_text.text and Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "scoreboard opens from the end screen")
+	app._overlay_buttons.get_child(0).pressed.emit()
+	check(app._overlay_title.text == "New best!", "and goes back")

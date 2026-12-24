@@ -22,6 +22,7 @@ var scores: Array[int] = []
 var collected: Array[Array] = []  # per player, one kind per pair, in the order claimed
 var used: Array[float] = []  # seconds each player has spent choosing
 var limit := 0.0  # seconds each player gets, or 0 for no limit
+var stats: Array[Dictionary] = []  # per player; empty for games begun before 0.5
 var picks: Array[int] = []
 var flipped: Array[int] = []  # picks that were face-down when picked
 
@@ -54,6 +55,7 @@ static func match_group(kind: int) -> int:
 func start(players: int, rng: RandomNumberGenerator, half := false, time_limit := 0.0) -> void:
 	limit = time_limit
 	used.clear()
+	stats.clear()
 	player_count = clampi(players, 1, 4)
 	current = 0
 	turns = 0
@@ -83,6 +85,11 @@ func start(players: int, rng: RandomNumberGenerator, half := false, time_limit :
 		scores.append(0)
 		used.append(0.0)
 		collected.append([])
+		stats.append({
+			"misses": 0, "flips": 0, "chances": 0, "streak": 0, "best_streak": 0,
+			"first_flip": 0, "first_match": 0,  # the player's own turn number, or 0 for never
+			"first_match_at": 0.0, "last_match_at": 0.0,  # on the player's own clock
+		})
 
 
 ## Returns false if the tile can't be picked; nothing changes in that case.
@@ -95,7 +102,44 @@ func pick(tile: int) -> bool:
 	if not face_up[tile]:
 		face_up[tile] = true
 		flipped.append(tile)
+		if not stats.is_empty():
+			stats[current].flips += 1
+			if stats[current].first_flip == 0:
+				stats[current].first_flip = turns_taken(current) + 1
 	return true
+
+
+## Turns this player has finished.
+func turns_taken(player: int) -> int:
+	return scores[player] + stats[player].misses
+
+
+## Average seconds on the player's own clock from one match to the next, or -1
+## if they made fewer than two.
+func match_gap(player: int) -> float:
+	if scores[player] < 2:
+		return -1.0
+	return (stats[player].last_match_at - stats[player].first_match_at) / (scores[player] - 1)
+
+
+func _record_turn() -> void:
+	if stats.is_empty():
+		return
+	var mine := stats[current]
+	if is_match():
+		if mine.first_match == 0:
+			mine.first_match = turns_taken(current) + 1
+			mine.first_match_at = used[current]
+		mine.last_match_at = used[current]
+		mine.streak += 1
+		mine.best_streak = maxi(mine.best_streak, mine.streak)
+		return
+	mine.misses += 1
+	mine.streak = 0
+	for tile in kinds.size():  # was a match for the first pick lying face-up?
+		if face_up[tile] and claimed_by[tile] == -1 and tile not in picks and match_group(kinds[tile]) == match_group(kinds[picks[0]]):
+			mine.chances += 1
+			return
 
 
 func turn_complete() -> bool:
@@ -109,6 +153,7 @@ func is_match() -> bool:
 ## Ends the turn after two picks and passes to the next player.
 func resolve() -> void:
 	assert(turn_complete())
+	_record_turn()
 	if is_match():
 		scores[current] += 1
 		collected[current].append(kinds[picks[0]])
@@ -182,7 +227,7 @@ func to_dict() -> Dictionary:
 		"kinds": kinds, "face_up": face_up, "claimed_by": claimed_by,
 		"player_count": player_count, "current": current, "turns": turns,
 		"scores": scores, "picks": picks, "flipped": flipped,
-		"collected": collected, "used": used, "limit": limit,
+		"collected": collected, "used": used, "limit": limit, "stats": stats,
 	}
 
 
@@ -197,6 +242,7 @@ func from_dict(d: Dictionary) -> void:
 	picks.assign(d.picks)
 	flipped.assign(d.flipped)
 	limit = d.get("limit", 0.0)
+	stats.assign(d.get("stats", []))
 	used.assign(d.get("used", []))
 	while used.size() < player_count:  # saves from before 0.4
 		used.append(0.0)

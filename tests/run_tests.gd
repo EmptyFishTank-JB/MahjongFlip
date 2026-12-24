@@ -42,6 +42,7 @@ func _init() -> void:
 	test_collection_order()
 	test_half_set()
 	test_clock()
+	test_stats()
 	test_scores()
 	test_names()
 	test_glyphs()
@@ -147,6 +148,46 @@ func test_clock() -> void:
 	check(g.used == [0.0, 0.0] and g.limit == 0.0, "old saves load without a clock")
 
 
+func test_stats() -> void:
+	var g := new_game(1)
+	g.tick(2.0)
+	var a := find(g, true)
+	while find(g, true, a) == -1:
+		a = g.face_up.find(true, a + 1)
+	g.pick(a)
+	g.pick(find(g, true, a))
+	g.resolve()  # turn 1: match without flipping
+	check(g.stats[0].first_match == 1 and g.stats[0].flips == 0 and g.stats[0].first_flip == 0, "face-up match isn't a flip")
+	g.tick(5.0)
+	var b := find(g, false)
+	g.pick(b)
+	g.pick(find(g, false, b, false))
+	g.resolve()  # turn 2: miss, two flips
+	check(g.stats[0].misses == 1 and g.stats[0].flips == 2 and g.stats[0].first_flip == 2, "miss and first flip are recorded")
+	check(g.match_gap(0) == -1.0 and g.stats[0].best_streak == 1, "one match has no gap")
+	var chances: int = g.stats[0].chances
+	a = g.face_up.find(true)
+	while g.claimed_by[a] != -1 or find(g, true, a) == -1:
+		a = g.face_up.find(true, a + 1)
+	g.pick(a)
+	g.pick(find(g, false, a, false))
+	g.resolve()  # turn 3: miss although a match lay face-up
+	check(g.stats[0].chances == chances + 1, "missed chance is counted")
+	g.tick(3.0)
+	g.pick(a)
+	g.pick(find(g, true, a))
+	g.resolve()  # turn 4: match, 8 seconds after the first
+	check(is_equal_approx(g.match_gap(0), 8.0) and g.turns_taken(0) == 4, "time between matches")
+	var old_save := g.to_dict()
+	old_save.erase("stats")
+	var h := Rules.new()
+	h.from_dict(old_save)
+	h.pick(find(h, false))
+	h.pick(find(h, true))
+	h.resolve()
+	check(h.stats.is_empty(), "games begun before stats still play")
+
+
 func test_scores() -> void:
 	var board := []
 	check(Scores.add(board, 90, "a") == 0 and Scores.add(board, 80, "b") == 0, "best goes first")
@@ -174,6 +215,7 @@ func test_glyphs() -> void:
 	check(not font.allow_system_fallback, "tiles never fall back to system fonts")
 	for digit in "123456789":
 		check(font.has_char(digit.unicode_at(0)), "digit %s is in the bundled font" % digit)
+		check(load("res://assets/fonts/clear_numbers.ttf").has_char(digit.unicode_at(0)), "digit %s is in the clear font" % digit)
 	var seen := 0
 	for path in ["tools/tile_art", "scripts/board", "scripts/main", "scripts/game_rules", "scripts/collection", "scripts/scores"]:
 		for c in FileAccess.get_file_as_string("res://%s.gd" % path):
@@ -196,6 +238,7 @@ func test_full_games() -> void:
 		check(g.is_over(), "random game %d finishes" % s)
 		check(not -1 in g.claimed_by and g.winners().size() >= 1, "all tiles claimed")
 		check(g.current == g.turns % players, "turn order")
+		check(range(players).reduce(func(sum: int, p: int) -> int: return sum + g.turns_taken(p), 0) == g.turns, "stats cover every turn")
 		var old_save := g.to_dict()
 		old_save.erase("collected")
 		var h := Rules.new()

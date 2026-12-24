@@ -1,10 +1,13 @@
 extends Node2D
-## Draws one tile face. Used only by bake_faces.gd to make assets/tile_faces.png.
+## Draws one tile face. Used only by bake_faces.gd to make the assets/tile_faces pictures.
 
 const Layout := preload("res://scripts/tile_layout.gd")
 ## Yuji Boku, cut down to the characters used here. Phones can't be relied on to
 ## supply Chinese glyphs, so any new character must be added to this file.
 const GLYPHS: FontFile = preload("res://assets/fonts/tile_glyphs.ttf")
+const CLEAR_NUMBERS: FontFile = preload("res://assets/fonts/clear_numbers.ttf")
+
+var clear_numbers := false
 const SIZE := Layout.TILE
 const IVORY := Color("f8f3e4")
 const RED := Color("b8322a")
@@ -27,7 +30,7 @@ func _draw() -> void:
 	var rect := Rect2(-SIZE / 2.0, SIZE)
 	draw_rect(rect, IVORY)
 	if kind < 27:
-		_glyph(str(kind % 9 + 1), Vector2(-33, -46), 32, INK)
+		_number(kind % 9 + 1, Vector2(-33, -46))
 	if kind < 9:
 		_draw_pips(kind + 1, false)
 	elif kind < 18:
@@ -51,10 +54,22 @@ func _draw() -> void:
 		_glyph(SEASONS[kind - 38], Vector2(0, 27), 58, ORANGE)
 
 
-func _glyph(text: String, center: Vector2, size: int, color: Color) -> void:
-	var width := GLYPHS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	draw_string_outline(GLYPHS, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, color)
-	draw_string(GLYPHS, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+## The brush font's own 1 looks like a 7, so an upright brush stroke stands in for it.
+func _number(number: int, center: Vector2) -> void:
+	if clear_numbers:
+		_glyph(str(number), center, 31, INK, CLEAR_NUMBERS)
+	elif number == 1:
+		draw_set_transform(center, PI / 2)
+		_glyph("一", Vector2.ZERO, 27, INK)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		_glyph(str(number), center, 32, INK)
+
+
+func _glyph(text: String, center: Vector2, size: int, color: Color, font := GLYPHS) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string_outline(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, color)
+	draw_string(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
 func _draw_pips(count: int, bamboo: bool) -> void:

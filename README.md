@@ -15,6 +15,9 @@ device. Built with Godot 4.8 for Android.
 - The turn always passes. There are no extra turns.
 - Solo play counts turns and keeps your 10 best results.
 - Tiles can be shown in 3D or flat. Board and background colours and sound are in Settings.
+- The end screen shows stats for each player, such as wrong matches, flips and time
+  between matches.
+- Three music tracks, which fade from one to the next, or loop one.
 - The half set has 72 tiles, for shorter games.
 - Optional clock, like chess: each player's time only runs while they choose. With
   a limit, a player who runs out misses their remaining turns but keeps their pairs.
@@ -47,9 +50,10 @@ and SDK paths in Godot's editor settings, then:
 - `scripts/tile_3d.gd`: the 3D tile and its animation
 - `scripts/tile_stage.gd`: camera and light, plus the 3D / Flat look
 - `scripts/pick_display.gd`: large view of the picked tiles
-- `scripts/sounds.gd`: sound effects, made by `tools/make_sounds.py`
+- `scripts/sounds.gd`: sound effects and music, made by `tools/make_sounds.py`
+  and `tools/make_music.py`
 - `scripts/scores.gd`: solo scoreboard
-- `tools/`: draws the placeholder art and bakes it into `assets/tile_faces.png`
+- `tools/`: draws the placeholder art and bakes it into `assets/tile_faces*.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
 - `scripts/collection.gd`: a player's claimed pairs, stacked in swipeable blocks
 - `scripts/main.gd`: screens, turn flow and saving
@@ -66,3 +70,6 @@ and SDK paths in Godot's editor settings, then:
 
 Tile characters use a subset of [Yuji Boku](https://github.com/Kinutafontfactory/Yuji)
 under the SIL Open Font License (`assets/fonts/OFL.txt`).
+The clear corner numbers are drawn with a subset of
+[LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) under the same licence
+(`assets/fonts/OFL-clear-numbers.txt`).
