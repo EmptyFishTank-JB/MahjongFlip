@@ -4,13 +4,17 @@ extends Control
 signal tile_tapped(index: int)
 
 const Layout := preload("res://scripts/tile_layout.gd")
-const TileView := preload("res://scripts/tile_view.gd")
+const Tile := preload("res://scripts/tile_3d.gd")
+const Stage := preload("res://scripts/tile_stage.gd")
 const MAX_ZOOM := 4.0
 const TAP_SLOP := 18.0  # finger movement still counted as a tap
-const NEAR_MISS := 14.0  # mat units around a tile that still count as a hit
+const NEAR_MISS := 16.0  # mat units around a tile that still count as a hit
 
-var tiles: Dictionary = {}  # index -> TileView, only tiles still on the mat
-var _world := Node2D.new()
+var tiles: Dictionary = {}  # index -> Tile, only tiles still on the mat
+var _stage := Stage.new()
+var _world := Node3D.new()  # turned sideways in landscape
+var _mat := MeshInstance3D.new()
+var foam_color := Color("23262a")
 var turned := false:  # mat lies sideways, for landscape
 	set(value):
 		if turned != value:
@@ -27,22 +31,25 @@ var _toss: Tween  # runs until every tile has landed
 
 func _init() -> void:
 	clip_contents = true
-	add_child(_world)
-	_world.draw.connect(_draw_mat)
+	_stage.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_stage)
+	_stage.table.add_child(_world)
+	_mat.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + 28, 20, Layout.MAT.y + 28) * Tile.UNIT / 2.0, 0.08)
+	_mat.position = Vector3(Layout.MAT.x / 2, -10, Layout.MAT.y / 2) * Tile.UNIT
+	_mat.material_override = StandardMaterial3D.new()
+	_world.add_child(_mat)
 	resized.connect(_apply_view)
 
 
-func _draw_mat() -> void:
-	var mat := StyleBoxFlat.new()
-	mat.bg_color = Color("17191b")
-	mat.border_color = Color("2b2f32")
-	mat.set_border_width_all(8)
-	mat.set_corner_radius_all(24)
-	_world.draw_style_box(mat, Rect2(Vector2.ZERO, Layout.MAT).grow(14))
-
-
 func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spots: Array[Vector3], toss: bool) -> void:
-	for tile: TileView in tiles.values():
+	_stage.apply_style()
+	var foam: StandardMaterial3D = _mat.material_override
+	foam.roughness = 1.0
+	foam.metallic_specular = 0.0
+	# In 3D the light dims the mat, so start brighter to end up at the chosen colour.
+	foam.albedo_color = foam_color if Stage.flat else Color(foam_color.r * 1.35, foam_color.g * 1.35, foam_color.b * 1.35)
+	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if Stage.flat else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	for tile: Tile in tiles.values():
 		tile.queue_free()
 	tiles.clear()
 	_zoom = 1.0
@@ -56,21 +63,21 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 	for i in kinds.size():
 		if claimed_by[i] != -1:
 			continue
-		var tile := TileView.new()
+		var tile := Tile.new()
 		tile.kind = kinds[i]
 		tile.face_up = face_up[i]
 		var target := Vector2(spots[i].x, spots[i].y)
-		tile.position = target
-		tile.rotation = spots[i].z
+		tile.lay(target, spots[i].z)
 		_world.add_child(tile)
 		tiles[i] = tile
 		if toss:
-			tile.position = Layout.MAT * Vector2(0.5, 0.5) + Vector2.from_angle(randf() * TAU) * randf() * 160
-			tile.rotation += randf_range(-4.0, 4.0)
+			var heap := Layout.MAT / 2.0 + Vector2.from_angle(randf() * TAU) * randf() * 200
+			tile.position = Vector3(heap.x * Tile.UNIT, randf_range(0.5, 5.0), heap.y * Tile.UNIT)
+			tile.rotation.y += randf_range(-4.0, 4.0)
 			var delay := randf() * 0.35
 			var tween := tile.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-			tween.tween_property(tile, "position", target, 0.7).set_delay(delay)
-			tween.tween_property(tile, "rotation", spots[i].z, 0.7).set_delay(delay)
+			tween.tween_property(tile, "position", tile.resting(target), 0.7).set_delay(delay)
+			tween.tween_property(tile, "rotation:y", -spots[i].z, 0.7).set_delay(delay)
 
 
 ## Tiles can't be picked mid-toss: picks are final, and a moving tile is easy to miss.
@@ -83,8 +90,10 @@ func claim(index: int) -> void:
 	tiles.erase(index)
 
 
+## The mat's size on screen, in layout units.
 func _mat_size() -> Vector2:
-	return Vector2(Layout.MAT.y, Layout.MAT.x) if turned else Layout.MAT
+	var across := Vector2(Layout.MAT.y, Layout.MAT.x) if turned else Layout.MAT
+	return Vector2(across.x, across.y * _stage.flatten)
 
 
 ## Board pixels per mat unit.
@@ -102,9 +111,9 @@ func _apply_view() -> void:
 			_offset[axis] = spare / 2.0
 		else:
 			_offset[axis] = clampf(_offset[axis], spare - 20.0, 20.0)
-	_world.position = _offset + (Vector2(extent.x, 0) if turned else Vector2.ZERO)
-	_world.rotation = PI / 2 if turned else 0.0
-	_world.scale = Vector2(s, s)
+	_world.position.x = Layout.MAT.y * Tile.UNIT if turned else 0.0
+	_world.rotation.y = -PI / 2 if turned else 0.0
+	_stage.look(_offset, s)
 
 
 func _zoom_at(point: Vector2, factor: float) -> void:
@@ -152,14 +161,35 @@ func _drag(finger: int, to: Vector2) -> void:
 		_zoom_at((to + other) / 2.0, to.distance_to(other) / from.distance_to(other))
 
 
+## The spot on the mat whose tile top is drawn at this pixel.
+func _to_mat(pixel: Vector2) -> Vector2:
+	var at := _stage.to_table(pixel, Tile.THICKNESS)
+	return Vector2(at.y, Layout.MAT.y - at.x) if turned else at
+
+
+## Where the middle of a tile's top is drawn.
+func screen_of(index: int) -> Vector2:
+	var at := Vector2(tiles[index].position.x, tiles[index].position.z) / Tile.UNIT
+	if turned:
+		at = Vector2(Layout.MAT.y - at.y, at.x)
+	return _stage.to_screen(at, Tile.THICKNESS)
+
+
+## From a point on the mat to the tile's edge; 0 when inside.
+func _distance(tile: Tile, point: Vector2) -> float:
+	var middle := Vector2(tile.position.x, tile.position.z) / Tile.UNIT
+	var local := (point - middle).rotated(tile.rotation.y).abs() - Layout.TILE / 2.0
+	return local.max(Vector2.ZERO).length()
+
+
 func _tap(point: Vector2) -> void:
 	if is_tossing():
 		return
-	var on_mat := _world.transform.affine_inverse() * point
+	var on_mat := _to_mat(point)
 	var nearest := -1
 	var least := NEAR_MISS
 	for i: int in tiles:
-		var distance: float = tiles[i].distance_to(on_mat)
+		var distance := _distance(tiles[i], on_mat)
 		if distance < least:
 			least = distance
 			nearest = i

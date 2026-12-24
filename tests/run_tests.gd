@@ -4,6 +4,7 @@ extends SceneTree
 const Rules := preload("res://scripts/game_rules.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
 const Collection := preload("res://scripts/collection.gd")
+const Scores := preload("res://scripts/scores.gd")
 
 var failures := 0
 
@@ -39,6 +40,7 @@ func _init() -> void:
 	test_match_passes_turn()
 	test_groups()
 	test_collection_order()
+	test_scores()
 	test_names()
 	test_glyphs()
 	test_full_games()
@@ -105,6 +107,17 @@ func test_collection_order() -> void:
 	check(Collection.cell(10) == Vector2i(0, 1), "11th pair starts the second row")
 
 
+func test_scores() -> void:
+	var board := []
+	check(Scores.add(board, 90, "a") == 0 and Scores.add(board, 80, "b") == 0, "best goes first")
+	check(Scores.add(board, 90, "c") == 2, "a tie goes below the earlier result")
+	for i in 7:
+		Scores.add(board, 100, "d")
+	check(board.size() == 10 and Scores.add(board, 101, "e") == -1, "too slow for a full board")
+	check(Scores.add(board, 70, "f") == 0 and board.size() == 10, "board keeps 10")
+	check(Scores.as_text(board, 0).begins_with("1.   70 turns   -   f   (new)"), "new result is marked")
+
+
 func test_names() -> void:
 	var names := {}
 	for k in Rules.KIND_COUNT:
@@ -122,11 +135,11 @@ func test_glyphs() -> void:
 	for digit in "123456789":
 		check(font.has_char(digit.unicode_at(0)), "digit %s is in the bundled font" % digit)
 	var seen := 0
-	for path in ["tile_view", "board", "main", "game_rules", "collection"]:
-		for c in FileAccess.get_file_as_string("res://scripts/%s.gd" % path):
+	for path in ["tools/tile_art", "scripts/board", "scripts/main", "scripts/game_rules", "scripts/collection", "scripts/scores"]:
+		for c in FileAccess.get_file_as_string("res://%s.gd" % path):
 			if c.unicode_at(0) > 0x7F:
 				seen += 1
-				check(path == "tile_view" and font.has_char(c.unicode_at(0)), "%s in %s.gd is in the bundled font" % [c, path])
+				check(path == "tools/tile_art" and font.has_char(c.unicode_at(0)), "%s in %s.gd is in the bundled font" % [c, path])
 	check(seen >= 24, "found the tile characters")
 
 

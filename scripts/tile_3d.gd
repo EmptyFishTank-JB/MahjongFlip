@@ -1,0 +1,150 @@
+extends Node3D
+## A solid mahjong tile: ivory face, green back, rounded edges.
+## Layout units are hundredths of an inch; the 3D world is in inches.
+
+const Layout := preload("res://scripts/tile_layout.gd")
+const Stage := preload("res://scripts/tile_stage.gd")
+const FACES: Texture2D = preload("res://assets/tile_faces.png")
+const SHADER: Shader = preload("res://scripts/tile_3d.gdshader")
+const UNIT := 0.01
+const THICKNESS := 58.0  # layout units
+const SIZE := Vector3(Layout.TILE.x, THICKNESS, Layout.TILE.y) * UNIT
+const LIFT := 0.35  # how far a picked tile rises
+const FLIP_SECONDS := 0.32
+
+static var _mesh: ArrayMesh
+static var _materials: Dictionary = {}
+static var _glow_material: StandardMaterial3D
+
+var kind := 0:
+	set(value):
+		kind = value
+		_body.material_override = _material(value)
+var face_up := true:
+	set(value):
+		face_up = value
+		_body.rotation.z = 0.0 if value else PI
+var marked := false:
+	set(value):
+		marked = value
+		_glow.visible = value
+		_move_to_rest(0.12)
+var level := 0  # 1 when lying on top of another tile
+var _body := MeshInstance3D.new()
+var _glow := MeshInstance3D.new()
+var _motion: Tween
+
+
+func _init() -> void:
+	if _mesh == null:
+		_mesh = rounded_box(SIZE / 2.0, 0.11)
+		_glow_material = StandardMaterial3D.new()
+		_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glow_material.albedo_color = Color("ffd23f")
+	_body.mesh = _mesh
+	add_child(_body)
+	_glow.mesh = _mesh
+	_glow.material_override = _glow_material
+	_glow.scale = Vector3(1.2, 0.12, 1.15)
+	_glow.position.y = -SIZE.y / 2.0
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.visible = false
+	add_child(_glow)
+
+
+static func _material(for_kind: int) -> ShaderMaterial:
+	if not _materials.has(for_kind):
+		var material := ShaderMaterial.new()
+		material.shader = SHADER
+		material.set_shader_parameter("faces", FACES)
+		material.set_shader_parameter("cell", Vector2(for_kind % 8, for_kind / 8))
+		material.set_shader_parameter("size", Vector2(SIZE.x, SIZE.z))
+		_materials[for_kind] = material
+	_materials[for_kind].set_shader_parameter("flat_look", Stage.flat)
+	return _materials[for_kind]
+
+
+## Lays the tile at a spot in layout units, turned by `angle` (clockwise).
+func lay(at: Vector2, angle: float) -> void:
+	position = resting(at)
+	rotation.y = -angle
+
+
+func resting(at: Vector2) -> Vector3:
+	return Vector3(at.x * UNIT, _rest_height(), at.y * UNIT)
+
+
+func _rest_height() -> float:
+	return SIZE.y * (level + 0.5) + (LIFT if marked else 0.0)
+
+
+func _move_to_rest(seconds: float) -> void:
+	if _motion:
+		_motion.kill()
+	if not is_inside_tree():
+		position.y = _rest_height()
+		return
+	_motion = create_tween()
+	_motion.tween_property(self, "position:y", _rest_height(), seconds)
+
+
+## Turns the tile over in the air.
+func flip_to(up: bool) -> void:
+	if _motion:
+		_motion.kill()
+	var from := _body.rotation.z
+	face_up = up
+	_body.rotation.z = from
+	_motion = create_tween()
+	_motion.tween_property(self, "position:y", SIZE.y * 0.5 + 1.0, FLIP_SECONDS * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_motion.parallel().tween_property(_body, "rotation:z", 0.0 if up else PI, FLIP_SECONDS).set_trans(Tween.TRANS_SINE)
+	_motion.tween_property(self, "position:y", _rest_height(), FLIP_SECONDS * 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+func fly_off() -> void:
+	if _motion:
+		_motion.kill()
+	_motion = create_tween()
+	_motion.tween_property(self, "position:y", 2.5, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_motion.tween_property(self, "scale", Vector3.ONE * 0.02, 0.22)
+	_motion.tween_callback(queue_free)
+
+
+## A box with rounded edges: an octant of a sphere at each corner, joined up.
+static func rounded_box(half: Vector3, radius: float, steps := 4) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var signs := [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
+	var inner := half - Vector3.ONE * radius
+	for hemisphere in 2:
+		for i in steps + 1:
+			var down := (hemisphere + i / float(steps)) * PI / 2
+			for quadrant in 4:
+				for j in steps + 1:
+					var around := (quadrant + j / float(steps)) * PI / 2
+					var normal := Vector3(sin(down) * cos(around), cos(down), sin(down) * sin(around))
+					var corner := Vector3(signs[quadrant].x, 1.0 if hemisphere == 0 else -1.0, signs[quadrant].y)
+					points.append(corner * inner + normal * radius)
+					normals.append(normal)
+	var columns := 4 * (steps + 1)
+	var rows := 2 * (steps + 1)
+	for row in rows - 1:
+		for column in columns:
+			var a := row * columns + column
+			var b := row * columns + (column + 1) % columns
+			indices.append_array([a, a + columns, b + columns, a, b + columns, b])
+	var top: Array[int] = []
+	for quadrant in 4:
+		top.append(quadrant * (steps + 1))
+	var base := (rows - 1) * columns
+	indices.append_array([top[0], top[1], top[2], top[0], top[2], top[3]])
+	indices.append_array([base + top[0], base + top[2], base + top[1], base + top[0], base + top[3], base + top[2]])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

@@ -3,12 +3,14 @@ extends SceneTree
 ## Run without --headless, once per part (they can run at the same time):
 ##   godot_console --path . --script res://tests/play_through.gd -- turns
 ##   godot_console --path . --script res://tests/play_through.gd -- solo
+## Add `flat` at the end to test the flat look.
 ## Each part uses its own save files, never a player's.
 
 const Rules := preload("res://scripts/game_rules.gd")
 
 var app: Control
 var failures := 0
+var display_size := Vector2.ZERO
 
 
 func _init() -> void:
@@ -24,7 +26,7 @@ func check(ok: bool, what: String) -> void:
 func shot(name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % ["wide" if root.size.x > root.size.y else "tall", name])
+	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % [("flat_" if app.Stage.flat else "") + ("wide" if root.size.x > root.size.y else "tall"), name])
 
 
 func touch(at: Vector2, down: bool, finger := 0) -> void:
@@ -43,7 +45,7 @@ func drag(at: Vector2, finger := 0) -> void:
 
 
 func tap_tile(i: int) -> void:
-	var at: Vector2 = app._board.get_global_transform() * app._board._world.transform * app._board.tiles[i].position
+	var at: Vector2 = app._board.get_global_transform() * app._board.screen_of(i)
 	touch(at, true)
 	touch(at, false)
 
@@ -65,6 +67,8 @@ func run() -> void:
 	app.save_path = "user://test_%s_%d.save" % [part, OS.get_process_id()]
 	app.stats_path = "user://test_%s_%d.cfg" % [part, OS.get_process_id()]
 	clean_up()
+	if "flat" in OS.get_cmdline_user_args():
+		app._set_stat("look", "flat", true)
 	root.add_child(app)
 	if part == "solo":
 		await play_solo()
@@ -85,6 +89,16 @@ func play_turns() -> void:
 	await shot("1_menu")
 	app._show_help()
 	await shot("2_help")
+	app._show_settings()
+	await shot("2b_settings")
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
+	check(app._overlay_rows.get_child_count() == 4, "four settings")
+	app._overlay_rows.get_child(1).get_child(3).pressed.emit()  # third board colour
+	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
+	if "flat" not in OS.get_cmdline_user_args():
+		app._set_stat("look", "board", "Charcoal")
+		app._apply_settings()
+	app._overlay.hide()
 
 	app.new_game(3)
 	for frame in 3:  # let the layout settle so the tap lands on the mat
@@ -159,21 +173,32 @@ func check_late_game(players: int) -> void:
 		r.pick(b if b != -1 else find(false, a))
 		r.resolve()
 	app._enter_game(false)
-	await process_frame
+	tap_tile(find(false))
+	var shown: Rect2 = app._display.panel_rect()
+	check(app._display.visible and shown.size.x < app._display.size.x and app._display.get_rect() == app._collections.get_rect(), "picked tile is displayed over the collections")
+	if display_size != Vector2.ZERO:
+		check(display_size == shown.size, "same display size for any number of players")
+	display_size = shown.size
+	await create_timer(0.5).timeout
 	await shot("7_players_%d" % players)
 	for p in players:
 		var panel: Control = app._collections.get_child(p)
 		var inside := true
 		for tile in panel._stacks:
-			var area: Vector2 = tile.SIZE * tile.scale
-			inside = inside and Rect2(Vector2.ZERO, panel.size).encloses(Rect2(tile.position - area / 2, area))
+			inside = inside and Rect2(Vector2.ZERO, panel.size).encloses(panel.stack_rect(tile.get_index()))
 		check(panel._stacks.size() == r.scores[p] and inside, "%d players: collection %d fits" % [players, p + 1])
+	if app._is_landscape():
+		check(app._collections.get_global_rect().end.x < app._board.global_position.x, "landscape: mat is right of the collections")
 	var screen := Rect2(Vector2.ZERO, app.size)
 	for part: Control in [app._info, app._board, app._collections]:
 		check(screen.encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
 
 
 func play_solo() -> void:
+	var earlier := []
+	for i in 10:
+		earlier.append({"turns": 100 + i, "date": "30 Nov 2026"})
+	app._set_stat("solo", "scores", earlier)
 	app.new_game(1)
 	Engine.time_scale = 20.0
 	while app._board.is_tossing():
@@ -193,4 +218,7 @@ func play_solo() -> void:
 	await create_timer(0.6).timeout
 	check(app.rules.turns == 72 and app._board.tiles.is_empty(), "solo game completes in 72 turns")
 	check(app._overlay.visible and not FileAccess.file_exists(app.save_path), "end screen shown, save cleared")
+	check(app._solo_scores().size() == 10 and app._solo_scores()[0].turns == 72, "result is on the scoreboard")
+	await process_frame
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "end screen fits")
 	await shot("6_end")

@@ -13,7 +13,8 @@ device. Built with Godot 4.8 for Android.
 - No match: tiles flipped this turn go face-down again in the same spot. Tiles
   that were already face-up stay up.
 - The turn always passes. There are no extra turns.
-- Solo play counts turns and remembers your best.
+- Solo play counts turns and keeps your 10 best results.
+- Tiles can be shown in 3D or flat. Board and background colours and sound are in Settings.
 - Works in portrait and landscape.
 
 ## Run it
@@ -40,7 +41,12 @@ and SDK paths in Godot's editor settings, then:
 
 - `scripts/game_rules.gd`: rules only, no graphics
 - `scripts/tile_layout.gd`: tosses the tiles without overlaps
-- `scripts/tile_view.gd`: tile drawing (placeholder art) and animation
+- `scripts/tile_3d.gd`: the 3D tile and its animation
+- `scripts/tile_stage.gd`: camera and light, plus the 3D / Flat look
+- `scripts/pick_display.gd`: large view of the picked tiles
+- `scripts/sounds.gd`: sound effects, made by `tools/make_sounds.py`
+- `scripts/scores.gd`: solo scoreboard
+- `tools/`: draws the placeholder art and bakes it into `assets/tile_faces.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
 - `scripts/collection.gd`: a player's claimed pairs, stacked in rows of 10
 - `scripts/main.gd`: screens, turn flow and saving
@@ -50,7 +56,7 @@ and SDK paths in Godot's editor settings, then:
 
 - Test on phones, then a signed release build for Google Play
 - Banner ads and a "remove ads" purchase
-- Final tile art and sound
+- Final tile art, background music
 - Credits screen with the Godot and font licences
 
 ## Credits
