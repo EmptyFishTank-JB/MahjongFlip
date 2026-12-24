@@ -43,7 +43,10 @@ Needs the Godot 4.8 export templates, Java 17, and the Android SDK with
 `platform-tools`, `build-tools/36.1.0` and `platforms/android-36`. Set the Java
 and SDK paths in Godot's editor settings, then:
 
-    godot_console --headless --path . --export-debug Android build/mahjong-flip-debug.apk
+    godot_console --headless --path . --install-android-build-template --export-debug Android build/mahjong-flip-debug.apk
+
+The first build downloads Gradle and Android libraries (about 700 MB). Later builds can
+leave out `--install-android-build-template`.
 
 ## Layout
 
@@ -55,6 +58,9 @@ and SDK paths in Godot's editor settings, then:
 - `scripts/sounds.gd`: sound effects and music, made by `tools/make_sounds.py`
   and `tools/make_music.py`
 - `scripts/scores.gd`: solo scoreboard
+- `scripts/ads.gd`: keeps a strip free for the banner ad
+- `addons/mahjong_ads/`: our Android plugin that shows the banner, and the export step that
+  adds it. **It uses Google's test ad IDs**; replace both (`export.gd` and `MahjongAds.java`) before release
 - `tools/`: draws the tile art and bakes it into `assets/tile_faces*.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
 - `scripts/collection.gd`: a player's claimed pairs, stacked in swipeable blocks
