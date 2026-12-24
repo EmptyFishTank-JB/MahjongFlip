@@ -124,14 +124,37 @@ func _draw_pips(count: int, bamboo: bool) -> void:
 			var color: Color = [GREEN, RED, BLUE][r % 3]
 			if bamboo:
 				var tall := 72.0 if count == 1 else (38.0 if rows.size() == 2 else 27.0)
-				var wide := 18.0 if count == 1 else 9.0
+				var wide := 22.0 if count == 1 else 12.0
 				if count != 1:
 					color = RED if (count in [5, 7, 9] and r == 1 and p.x == 0) else GREEN
-				draw_rect(Rect2(p - Vector2(wide, tall) / 2, Vector2(wide, tall)), color)
-				draw_rect(Rect2(p - Vector2(wide / 2 + 2, 2), Vector2(wide + 4, 4)), color.darkened(0.35))
+				_draw_stalk(p, wide, tall, color)
 			else:
 				var radius := 30.0 if count == 1 else (16.0 if rows.size() == 2 else 12.0)
 				if count == 1:
 					color = RED
 				draw_circle(p, radius, color, true, -1.0, true)
 				draw_circle(p, radius * 0.45, Color("f8f3e4"), true, -1.0, true)
+
+
+## A bamboo stalk: two rounded segments, flared at the ends and the joint.
+func _draw_stalk(center: Vector2, wide: float, tall: float, color: Color) -> void:
+	var waist := wide * 0.32
+	var flare := wide * 0.5
+	var bend := wide * 0.35
+	for side: float in [-1.0, 1.0]:
+		var inner := side * 1.0
+		var outer := side * tall / 2.0
+		var shape := PackedVector2Array([
+			Vector2(-flare, inner), Vector2(-waist, inner + side * bend),
+			Vector2(-waist, outer - side * bend), Vector2(-flare, outer),
+			Vector2(flare, outer), Vector2(waist, outer - side * bend),
+			Vector2(waist, inner + side * bend), Vector2(flare, inner),
+		])
+		for i in shape.size():
+			shape[i] += center
+		draw_colored_polygon(shape, color)
+		shape.append(shape[0])
+		draw_polyline(shape, color, 1.5, true)
+		draw_line(
+			center + Vector2(-waist * 0.3, inner + side * bend),
+			center + Vector2(-waist * 0.3, outer - side * bend), color.lightened(0.5), wide * 0.14, true)

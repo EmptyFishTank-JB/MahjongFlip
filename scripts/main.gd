@@ -34,6 +34,7 @@ var _menu := VBoxContainer.new()
 var _game := VBoxContainer.new()
 var _board := Board.new()
 var _status := Label.new()
+var _picked := Label.new()
 var _chips := HBoxContainer.new()
 var _continue: Button
 var _overlay := ColorRect.new()
@@ -207,6 +208,10 @@ func _start_pressed(players: int) -> void:
 
 
 func _refresh() -> void:
+	var names: Array[String] = []
+	for tile in rules.picks:
+		names.append(Rules.tile_name(rules.kinds[tile]))
+	_picked.text = "  +  ".join(names)
 	for chip in _chips.get_children():
 		chip.queue_free()
 	if rules.player_count == 1:
@@ -301,6 +306,9 @@ func _build_ui() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.add_theme_font_size_override("font_size", 56)
 	_game.add_child(_status)
+	_picked.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picked.custom_minimum_size.y = 64  # keeps the mat still while empty
+	_game.add_child(_picked)
 	_board.size_flags_vertical = SIZE_EXPAND_FILL
 	_game.add_child(_board)
 

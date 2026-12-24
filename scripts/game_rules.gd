@@ -25,6 +25,21 @@ var picks: Array[int] = []
 var flipped: Array[int] = []  # picks that were face-down when picked
 
 
+static func tile_name(kind: int) -> String:
+	if kind < 9:
+		return "%d Dots" % (kind + 1) if kind > 0 else "1 Dot"
+	if kind < 18:
+		return "%d Bamboo" % (kind - 8)
+	if kind < 27:
+		return "%d Characters" % (kind - 17) if kind > 18 else "1 Character"
+	return [
+		"East Wind", "South Wind", "West Wind", "North Wind",
+		"Red Dragon", "Green Dragon", "White Dragon",
+		"Plum Flower", "Orchid Flower", "Chrysanthemum Flower", "Bamboo Flower",
+		"Spring Season", "Summer Season", "Autumn Season", "Winter Season",
+	][kind - 27]
+
+
 ## Any flower matches any flower, and any season matches any season.
 static func match_group(kind: int) -> int:
 	if kind >= FIRST_SEASON:

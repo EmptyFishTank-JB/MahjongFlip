@@ -37,6 +37,7 @@ func _init() -> void:
 	test_invalid_picks()
 	test_match_passes_turn()
 	test_groups()
+	test_names()
 	test_full_games()
 	test_save_round_trip()
 	test_layout()
@@ -93,6 +94,15 @@ func test_groups() -> void:
 	check(Rules.match_group(38) == Rules.match_group(41), "seasons match")
 	check(Rules.match_group(37) != Rules.match_group(38), "flower is not a season")
 	check(Rules.match_group(0) != Rules.match_group(1), "different dots differ")
+
+
+func test_names() -> void:
+	var names := {}
+	for k in Rules.KIND_COUNT:
+		names[Rules.tile_name(k)] = true
+	check(names.size() == Rules.KIND_COUNT, "every kind has its own name")
+	check(Rules.tile_name(12) == "4 Bamboo" and Rules.tile_name(26) == "9 Characters", "suit names")
+	check(Rules.tile_name(33) == "White Dragon" and Rules.tile_name(41) == "Winter Season", "honour names")
 
 
 func test_full_games() -> void:

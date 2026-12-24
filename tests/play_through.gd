@@ -95,12 +95,14 @@ func play_turns() -> void:
 	tap_tile(up)
 	tap_tile(down)
 	check(r.picks == [up, down], "taps pick the right tiles")
+	check(app._picked.text == "%s  +  %s" % [Rules.tile_name(r.kinds[up]), Rules.tile_name(r.kinds[down])], "picked names shown")
 	await create_timer(0.5).timeout
 	await shot("4_miss")
 	tap_tile(find(false))
 	check(r.picks.size() == 2, "taps ignored while a miss is showing")
 	await create_timer(1.8).timeout
 	check(r.current == 1 and not r.face_up[down] and not app._board.tiles[down].face_up, "miss flips back, turn passes")
+	check(app._picked.text == "", "names clear for the next turn")
 
 	var before: float = app._board._zoom
 	var mid: Vector2 = app._board.get_global_rect().get_center()
