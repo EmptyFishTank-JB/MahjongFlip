@@ -216,8 +216,10 @@ func test_glyphs() -> void:
 	for digit in "123456789":
 		check(font.has_char(digit.unicode_at(0)), "digit %s is in the bundled font" % digit)
 		check(load("res://assets/fonts/clear_numbers.ttf").has_char(digit.unicode_at(0)), "digit %s is in the clear font" % digit)
+	for letter in "SPRSUMFALWIN":
+		check(font.has_char(letter.unicode_at(0)) and load("res://assets/fonts/clear_numbers.ttf").has_char(letter.unicode_at(0)), "%s is in both fonts" % letter)
 	var seen := 0
-	for path in ["tools/tile_art", "scripts/board", "scripts/main", "scripts/game_rules", "scripts/collection", "scripts/scores"]:
+	for path in ["tools/tile_art", "tools/simple_art", "scripts/board", "scripts/main", "scripts/game_rules", "scripts/collection", "scripts/scores"]:
 		for c in FileAccess.get_file_as_string("res://%s.gd" % path):
 			if c.unicode_at(0) > 0x7F:
 				seen += 1

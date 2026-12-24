@@ -18,6 +18,7 @@ device. Built with Godot 4.8 for Android.
 - The end screen shows stats for each player, such as wrong matches, flips and time
   between matches.
 - Three music tracks, which fade from one to the next, or loop one.
+- Two sets of tile faces, traditional and simple, and two number styles.
 - The half set has 72 tiles, for shorter games.
 - Optional clock, like chess: each player's time only runs while they choose. With
   a limit, a player who runs out misses their remaining turns but keeps their pairs.
@@ -53,7 +54,7 @@ and SDK paths in Godot's editor settings, then:
 - `scripts/sounds.gd`: sound effects and music, made by `tools/make_sounds.py`
   and `tools/make_music.py`
 - `scripts/scores.gd`: solo scoreboard
-- `tools/`: draws the placeholder art and bakes it into `assets/tile_faces*.png`
+- `tools/`: draws the tile art and bakes it into `assets/tile_faces*.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
 - `scripts/collection.gd`: a player's claimed pairs, stacked in swipeable blocks
 - `scripts/main.gd`: screens, turn flow and saving
@@ -63,13 +64,12 @@ and SDK paths in Godot's editor settings, then:
 
 - Test on phones, then a signed release build for Google Play
 - Banner ads and a "remove ads" purchase
-- Final tile art
 - Credits screen with the Godot and font licences
 
 ## Credits
 
 Tile characters use a subset of [Yuji Boku](https://github.com/Kinutafontfactory/Yuji)
 under the SIL Open Font License (`assets/fonts/OFL.txt`).
-The clear corner numbers are drawn with a subset of
+The clear corner numbers and season labels are drawn with a subset of
 [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) under the same licence
 (`assets/fonts/OFL-clear-numbers.txt`).

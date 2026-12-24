@@ -4,8 +4,6 @@ extends Node3D
 
 const Layout := preload("res://scripts/tile_layout.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
-const FACES: Texture2D = preload("res://assets/tile_faces.png")
-const CLEAR_FACES: Texture2D = preload("res://assets/tile_faces_clear.png")
 const SHADER: Shader = preload("res://scripts/tile_3d.gdshader")
 const UNIT := 0.01
 const THICKNESS := 58.0  # layout units
@@ -16,7 +14,7 @@ const FLIP_SECONDS := 0.32
 static var _mesh: ArrayMesh
 static var _materials: Dictionary = {}
 static var _back := Color("1a8061")
-static var _faces := FACES
+static var _faces: Texture2D
 static var _glow_material: StandardMaterial3D
 
 var kind := 0:
@@ -75,9 +73,9 @@ static func set_back(color: Color) -> void:
 		material.set_shader_parameter("back", color)
 
 
-## Clear or brush-style corner numbers.
-static func set_clear_numbers(clear: bool) -> void:
-	_faces = CLEAR_FACES if clear else FACES
+## Loads only the wanted picture sheet, since each takes a fair bit of memory.
+static func set_faces(simple: bool, clear_numbers: bool) -> void:
+	_faces = load("res://assets/tile_faces%s%s.png" % ["_simple" if simple else "", "_clear" if clear_numbers else ""])
 	for material: ShaderMaterial in _materials.values():
 		material.set_shader_parameter("faces", _faces)
 

@@ -92,15 +92,19 @@ func play_turns() -> void:
 	app._show_settings()
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
-	check(app._overlay_rows.get_child_count() == 9, "all settings shown")
+	check(app._overlay_rows.get_child_count() == 10, "all settings shown")
 	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
 		app._set_stat("look", "board", "Charcoal")
 		app._apply_settings()
+	for style: Array in [[4, 2, "simple"], [5, 2, "simple_clear"], [4, 1, "clear"], [5, 1, "faces"]]:
+		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
+		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
 	await check_music()
-	if "flat" in OS.get_cmdline_user_args():  # covers the other number style
+	if "flat" in OS.get_cmdline_user_args():  # covers the other faces and numbers
 		app._set_stat("look", "clear_numbers", true)
+		app._set_stat("look", "simple_faces", true)
 		app._apply_settings()
 	app._set_stat("names", "0", "Grandmother")
 	app._set_stat("names", "1", "Mom")
@@ -189,19 +193,19 @@ func play_turns() -> void:
 func check_music() -> void:
 	var s: Node = app._sounds
 	check(s.playing == "" and not s._decks[0].playing and not s._decks[1].playing, "music starts off")
-	app._overlay_rows.get_child(8).get_child(1).pressed.emit()  # Track: All
+	app._overlay_rows.get_child(9).get_child(1).pressed.emit()  # Track: All
 	check(app._stat("sound", "music", false) and s.playing == "Garden", "choosing a track turns music on")
 	for expected: String in ["Rain", "Lantern", "Garden"]:
 		s._played = s.TRACK_SECONDS
 		await process_frame
 		await process_frame
 		check(s.playing == expected and s._decks[0].playing and s._decks[1].playing, "fades into " + expected)
-	app._overlay_rows.get_child(8).get_child(3).pressed.emit()  # Track: Rain
+	app._overlay_rows.get_child(9).get_child(3).pressed.emit()  # Track: Rain
 	s._played = s.TRACK_SECONDS
 	await create_timer(1.2).timeout
 	check(s.playing == "Rain" and not s._decks[1 - s._deck].playing and is_equal_approx(s._decks[s._deck].volume_linear, s.TRACKS.Rain[1]), "a chosen track stays on")
 	check(s._decks[s._deck].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "tracks loop")
-	app._overlay_rows.get_child(7).get_child(2).pressed.emit()  # Music: Off
+	app._overlay_rows.get_child(8).get_child(2).pressed.emit()  # Music: Off
 	await create_timer(1.2).timeout
 	check(not s._decks[0].playing and not s._decks[1].playing, "music stops")
 
