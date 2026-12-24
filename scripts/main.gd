@@ -59,7 +59,10 @@ var _table := Table.new()
 var _chinese := TextureRect.new()
 var _flourish := Flourish.new()
 var _margin := MarginContainer.new()
+var _menu_area := MarginContainer.new()  # leaves room for the ad
 var _menu := VBoxContainer.new()
+var _title := BoxContainer.new()
+var _title_gap := Control.new()
 var _menu_buttons := GridContainer.new()
 var _game := Control.new()  # parts are placed by _arrange()
 var _info := VBoxContainer.new()
@@ -78,6 +81,9 @@ var _card_column := VBoxContainer.new()
 var _overlay_title := Label.new()
 var _overlay_text := Label.new()
 var _overlay_center := CenterContainer.new()
+var _overlay_top := 0.0
+var _was_wide := false
+var _again := Callable()  # shows the open end-of-game screen again, after turning the phone
 var _overlay_rows := GridContainer.new()  # settings and game setup
 var _overlay_buttons := GridContainer.new()
 
@@ -259,24 +265,19 @@ func _show_result(place: int) -> void:
 		title = names[0] + " wins!" if names.size() == 1 else "It's a tie!"
 		if names.size() > 1:
 			text = " and ".join(names) + " share first place."
-	_show_overlay(title, text, buttons)
+	_show_overlay(title, text, buttons, _show_result.bind(place))
 	_add_stats()
 
 
 func _show_result_scores(place: int) -> void:
 	_show_overlay("Solo best: %d tiles" % rules.kinds.size(), Scores.as_text(_solo_scores(_is_half()), place), [
 		["Back", _show_result.bind(place)],
-	])
+	], _show_result_scores.bind(place))
 
 
-## A table with one column per player.
+## A table with one column per player. In landscape it's split in two, side by side.
 func _add_stats() -> void:
-	var table := GridContainer.new()
-	table.columns = rules.player_count + 1
-	table.size_flags_horizontal = SIZE_EXPAND_FILL
-	table.add_theme_constant_override("h_separation", 12)
-	table.add_theme_constant_override("v_separation", 4)
-	_overlay_rows.add_child(table)
+	var table := _stats_table()
 	var players := range(rules.player_count)
 	if rules.player_count > 1:
 		_add_stat_row(table, "", players.map(_player_name if rules.player_count == 2 else _short_name))
@@ -289,6 +290,10 @@ func _add_stats() -> void:
 			return "%d%%" % roundi(100.0 * rules.scores[p] / rules.turns_taken(p)) if rules.turns_taken(p) > 0 else "-"))
 		_add_stat_row(table, "Best streak", stats.map(func(s: Dictionary) -> int: return s.best_streak))
 		_add_stat_row(table, "Missed chances", stats.map(func(s: Dictionary) -> int: return s.chances))
+		if _is_landscape():
+			table = _stats_table()
+			if rules.player_count > 1:
+				_add_stat_row(table, "", players.map(_player_name if rules.player_count == 2 else _short_name))
 		_add_stat_row(table, "Tiles flipped", stats.map(func(s: Dictionary) -> int: return s.flips))
 		_add_stat_row(table, "First flip", stats.map(func(s: Dictionary) -> String: return _turn_text(s.first_flip)))
 		_add_stat_row(table, "First match", stats.map(func(s: Dictionary) -> String: return _turn_text(s.first_match)))
@@ -296,6 +301,17 @@ func _add_stats() -> void:
 		_add_stat_row(table, "Time per turn", players.map(func(p: int) -> String:
 			return _seconds_text(rules.used[p] / rules.turns_taken(p) if rules.turns_taken(p) > 0 else -1.0)))
 	_add_stat_row(table, "Total time", rules.used.map(Scores.clock))
+
+
+func _stats_table() -> GridContainer:
+	var table := GridContainer.new()
+	table.columns = rules.player_count + 1
+	table.size_flags_horizontal = SIZE_EXPAND_FILL
+	table.add_theme_constant_override("h_separation", 12)
+	table.add_theme_constant_override("v_separation", 4)
+	_overlay_rows.add_child(table)
+	table.size_flags_vertical = SIZE_SHRINK_BEGIN
+	return table
 
 
 func _add_stat_row(table: GridContainer, title: String, values: Array) -> void:
@@ -510,7 +526,7 @@ func _scatter() -> void:
 		for part: Control in _menu.get_children():
 			if part.visible and part.size.y > 0.0:
 				taken = part.get_global_rect() if not taken.has_area() else taken.merge(part.get_global_rect())
-	_table.scatter(taken)
+	_table.scatter(taken, _ads.get_global_rect() if _ads.visible else Rect2())
 
 
 ## Names, set size and clock, before a new game.
@@ -631,7 +647,8 @@ func _add_chip(text: String, color: Color, active: bool) -> void:
 	_chips.add_child(chip)
 
 
-func _show_overlay(title: String, text: String, buttons: Array) -> void:
+func _show_overlay(title: String, text: String, buttons: Array, again := Callable()) -> void:
+	_again = again
 	_overlay_title.text = title
 	_overlay_text.text = text
 	_overlay_text.visible = text != ""
@@ -646,6 +663,7 @@ func _show_overlay(title: String, text: String, buttons: Array) -> void:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		_overlay_buttons.add_child(button)
 	_overlay.show()
+	_place_ad()
 
 
 # --- Building the interface ---
@@ -666,21 +684,24 @@ func _build_ui() -> void:
 	_menu.size_flags_horizontal = SIZE_SHRINK_CENTER
 	_menu.custom_minimum_size.x = 720
 	_menu.add_theme_constant_override("separation", 26)
-	_margin.add_child(_menu)
+	_margin.add_child(_menu_area)
+	_menu_area.add_child(_menu)
 	var title := Label.new()
 	title.text = "Mahjong Flip"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 112)
-	_menu.add_child(title)
+	_title.alignment = BoxContainer.ALIGNMENT_CENTER
+	_title.add_theme_constant_override("separation", 26)
+	_menu.add_child(_title)
+	_title.add_child(title)
 	_menu.sort_children.connect(_scatter, CONNECT_DEFERRED)
 	_chinese.texture = CHINESE_NAME
 	_chinese.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_chinese.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_chinese.custom_minimum_size.y = 130
-	_menu.add_child(_chinese)
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 60
-	_menu.add_child(spacer)
+	_title.add_child(_chinese)
+	_title_gap.custom_minimum_size.y = 60
+	_menu.add_child(_title_gap)
 	_continue = _button("Continue game", continue_game)
 	_menu.add_child(_continue)
 	_menu_buttons.add_theme_constant_override("h_separation", 26)
@@ -724,8 +745,8 @@ func _build_ui() -> void:
 	_collections.add_theme_constant_override("v_separation", 12)
 	_game.add_child(_collections)
 	_game.add_child(_display)
-	_game.add_child(_ads)
-	_overlay.visibility_changed.connect(func() -> void: _ads.covered = _overlay.visible)
+	_overlay.visibility_changed.connect(_place_ad)
+	_menu.visibility_changed.connect(_place_ad)
 
 	_overlay.color = Color(0, 0, 0, 0.75)
 	_overlay.set_anchors_preset(PRESET_FULL_RECT)
@@ -735,6 +756,7 @@ func _build_ui() -> void:
 	_overlay_center.add_child(_card)
 	_card.add_child(_card_column)
 	_card.draw.connect(_draw_frame)
+	add_child(_ads)
 	_flourish.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_flourish)
 	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -794,7 +816,7 @@ func _dodge_keyboard() -> void:
 		if keyboard > 0.0:
 			var bottom: float = field.get_global_rect().end.y - _overlay_center.position.y
 			up = maxf(bottom + 24.0 - (get_viewport_rect().size.y - keyboard), 0.0)
-	_overlay_center.offset_top = -up  # setting position instead would go wrong while rotating
+	_overlay_center.offset_top = _overlay_top - up  # setting position instead would go wrong while rotating
 	_overlay_center.offset_bottom = -up
 
 
@@ -827,8 +849,11 @@ func _on_screen_changed() -> void:
 	var base := Vector2i(1920, 1080) if wide else Vector2i(1080, 1920)
 	if get_window().content_scale_size != base:
 		get_window().content_scale_size = base
-	_menu.custom_minimum_size.x = 1000 if wide else 720
-	_menu_buttons.columns = 2 if wide else 1
+	_menu.custom_minimum_size.x = 1200 if wide else 720
+	_menu_buttons.columns = 3 if wide else 1
+	_title.vertical = not wide
+	_title_gap.visible = not wide
+	_chinese.custom_minimum_size.x = 460 if wide else 0
 	_card.custom_minimum_size.x = 1700 if wide else 960
 	_fit_columns()
 	_card.add_theme_stylebox_override("panel", _panel(Color("16302a"), 34 if wide else 50))
@@ -836,6 +861,11 @@ func _on_screen_changed() -> void:
 	_overlay_text.add_theme_font_size_override("font_size", 32 if wide else 40)
 	_apply_safe_area()
 	_arrange()
+	_place_ad()
+	if wide != _was_wide:
+		_was_wide = wide
+		if _overlay.visible and _again.is_valid():
+			_again.call()
 
 
 ## Landscape puts settings in two columns and buttons side by side.
@@ -847,28 +877,63 @@ func _fit_columns() -> void:
 	_overlay_buttons.columns = maxi(1, _overlay_buttons.get_child_count()) if wide else 1
 
 
-## Portrait: ad, info, mat, collections from top to bottom. The ad is at the top
-## so reaching for the phone's home button never lands on it.
-## Landscape: info, collections and ad on the left, mat on the right.
+## The part of the screen clear of notches.
+func _content() -> Rect2:
+	var from := Vector2(_margin.get_theme_constant("margin_left"), _margin.get_theme_constant("margin_top"))
+	var to := Vector2(_margin.get_theme_constant("margin_right"), _margin.get_theme_constant("margin_bottom"))
+	return Rect2(from, get_viewport_rect().size - from - to)
+
+
+## Width of the left side in landscape.
+func _side(area: Vector2) -> float:
+	var mat := Layout.MAT + Vector2(40, 40)
+	return area.x - minf(area.y * mat.y / mat.x, area.x * 0.58) - 20
+
+
+## The same on every screen, so moving between them keeps the same ad.
+func _ad_width() -> float:
+	var area := _content().size
+	return _side(area) + 20 - Ads.GAP if _is_landscape() else area.x  # clear of the mat too
+
+
+## The ad is always at the top, away from the phone's home button: on the menu,
+## during a game and on the end-of-game screen, but never over other pop-ups.
+func _place_ad() -> void:
+	if not is_inside_tree():
+		return
+	var area := _content()
+	var room := _ads.room(_ad_width())
+	_menu_area.add_theme_constant_override("margin_top", int(room))
+	var ended := _overlay.visible and _again.is_valid()
+	_overlay_top = area.position.y + room if ended and room > 0.0 else 0.0
+	var spot := Rect2(area.position, Vector2(_ad_width(), room - Ads.GAP))
+	if room == 0.0 or (_overlay.visible and not ended):
+		spot = Rect2()
+	elif _is_landscape() and (ended or _menu.visible):
+		spot.position.x = (get_viewport_rect().size.x - spot.size.x) / 2.0
+	if spot == Rect2(_ads.position, _ads.size) and _ads.visible:
+		return
+	_ads.place(spot)
+	_scatter()
+
+
+## Portrait: ad, info, mat, collections from top to bottom.
+## Landscape: ad, info and collections on the left, mat on the right.
 func _arrange() -> void:
 	var area := _game.size
 	var wide := _is_landscape()
+	var ad := _ads.room(_ad_width())
 	var info_height := _info.get_combined_minimum_size().y
 	var mat := Layout.MAT + Vector2(40, 40)
 	_board.turned = wide
 	_collections.columns = rules.player_count
 	if wide:
-		var mat_width := minf(area.y * mat.y / mat.x, area.x * 0.58)
-		var side := area.x - mat_width - 20
+		var side := _side(area)
+		var mat_width := area.x - side - 20
 		_place(_board, Rect2(side + 20, 0, mat_width, area.y))
-		_place(_info, Rect2(0, 0, side, info_height))
-		var ad_width := side + 20 - Ads.GAP  # clear of the mat too
-		var ad := _ads.room(ad_width)
-		_place(_collections, Rect2(0, info_height + 12, side, area.y - info_height - 12 - ad))
-		_ads.place(Rect2(0, area.y - ad + Ads.GAP, ad_width, ad - Ads.GAP))
+		_place(_info, Rect2(0, ad, side, info_height))
+		_place(_collections, Rect2(0, ad + info_height + 12, side, area.y - info_height - 12 - ad))
 	else:
-		var ad := _ads.room(area.x)
-		_ads.place(Rect2(0, 0, area.x, ad - Ads.GAP))
 		var spare := area.y - ad - info_height - area.x * mat.y / mat.x - 24
 		var shelf := clampf(spare, 420, 760)
 		_place(_info, Rect2(0, ad, area.x, info_height))

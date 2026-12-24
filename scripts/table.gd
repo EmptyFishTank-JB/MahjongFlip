@@ -61,8 +61,9 @@ func apply_style(background: Color) -> void:
 	_fallen.queue_redraw()
 
 
-## Scatters tiles around the menu, never under its text or buttons (`taken`).
-func scatter(taken: Rect2) -> void:
+## Scatters tiles around the menu, never under its text or buttons (`taken`) or
+## the ad.
+func scatter(taken: Rect2, ad: Rect2) -> void:
 	_taken = taken
 	_fallen.queue_redraw()
 	for old in _stage.table.get_children():
@@ -89,6 +90,8 @@ func scatter(taken: Rect2) -> void:
 	for attempt in 1500:
 		var at := Vector2(chance.randf_range(0, size.x), chance.randf_range(0, size.y))
 		if at.distance_to(at.clamp(clear.position, clear.end)) < radius:
+			continue
+		if ad.has_area() and at.distance_to(at.clamp(ad.position, ad.end)) < radius:
 			continue
 		if spots.any(func(other: Vector2) -> bool: return other.distance_to(at) < radius * 2.0):
 			continue

@@ -94,6 +94,7 @@ func play_turns() -> void:
 	await shot("1_menu")
 	check_menu()
 	app._show_help()
+	check(not app._ads.visible, "no ad over other pop-ups")
 	await shot("2_help")
 	app._show_settings()
 	await shot("2b_settings")
@@ -180,6 +181,11 @@ func play_turns() -> void:
 	down = find(false)
 	tap_tile(down)
 	app.show_menu()
+	for frame in 3:
+		await process_frame
+	check(app._continue.visible, "saved game can be continued")
+	check_menu()
+	await shot("1b_menu_continue")
 	app.continue_game()
 	check(app.rules.picks == [down] and app._board.tiles[down].face_up, "continue keeps the committed pick")
 
@@ -231,10 +237,18 @@ func play_turns() -> void:
 
 ## The menu's loose tiles must never hide its text or buttons.
 func check_menu() -> void:
+	var room := Rect2(Vector2.ZERO, app.size)
+	for part: Control in app._menu.get_children():
+		if part.visible:
+			check(room.encloses(part.get_global_rect()), "menu: %s fits the screen" % part.get_class())
+			check(not app.Ads.preview or not part.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "menu: %s keeps clear of the ad" % part.get_class())
+	check(app._ads.visible == app.Ads.preview, "menu: ad only when there are ads")
 	var tiles: Array = app._table._stage.table.get_children()
 	check(tiles.size() > 8 if app.Table.style != "" else not app._table._stage.visible, "menu tiles: %d" % tiles.size())
 	for tile: Node3D in tiles:
 		var middle: Vector2 = app._table._stage.to_screen(Vector2(tile.position.x, tile.position.z) / app.Tile.UNIT, 29.0)
+		if app._ads.visible and app._ads.get_global_rect().grow(70).has_point(middle):
+			check(false, "a menu tile is under the ad")
 		for part: Control in app._menu.get_children():
 			if part.visible and part.get_global_rect().grow(70).has_point(middle):
 				check(false, "a menu tile covers %s" % part.get_class())
@@ -315,7 +329,7 @@ func check_late_game(players: int) -> void:
 	check(app._ads.visible == app.Ads.preview, "ad space only when there are ads")
 	if app.Ads.preview:
 		check(screen.encloses(app._ads.get_global_rect()) and app._ads.size.y > 100, "ad is on screen")
-		check(app._is_landscape() or app._ads.get_global_rect().end.y < app._info.global_position.y, "portrait: ad is at the top, away from the home button")
+		check(app._ads.get_global_rect().end.y < app._info.global_position.y, "ad is at the top, away from the home button")
 
 
 func check_result(players: int) -> void:
@@ -323,6 +337,8 @@ func check_result(players: int) -> void:
 	for frame in 3:
 		await process_frame
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "%d players: stats fit the screen" % players)
+	check(app._ads.visible == app.Ads.preview, "end screen: ad only when there are ads")
+	check(not app.Ads.preview or not app._card.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "end screen keeps clear of the ad")
 	await shot("9_stats_%d" % players)
 	app._overlay.hide()
 
