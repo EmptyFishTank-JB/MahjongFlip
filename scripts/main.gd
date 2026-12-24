@@ -39,7 +39,7 @@ Either way, your turn is over.
 
 Any flower matches any flower, and any season matches any season.
 
-Pinch to zoom, drag to move around."""
+Pinch to zoom, drag to move around. Swipe a collection to see more of it."""
 
 var save_path := "user://game.save"
 var stats_path := "user://stats.cfg"
@@ -666,7 +666,7 @@ func _arrange() -> void:
 	var info_height := _info.get_combined_minimum_size().y
 	var mat := Layout.MAT + Vector2(40, 40)
 	_board.turned = wide
-	_collections.columns = 1 if rules.player_count <= 2 else 2
+	_collections.columns = rules.player_count
 	if wide:
 		var mat_width := minf(area.y * mat.y / mat.x, area.x * 0.58)
 		var side := area.x - mat_width - 20
@@ -675,7 +675,7 @@ func _arrange() -> void:
 		_place(_collections, Rect2(0, info_height + 12, side, area.y - info_height - 12))
 	else:
 		var spare := area.y - info_height - area.x * mat.y / mat.x - 24
-		var shelf := clampf(spare, 300, 760)
+		var shelf := clampf(spare, 420, 760)
 		_place(_info, Rect2(0, 0, area.x, info_height))
 		_place(_board, Rect2(0, info_height + 12, area.x, area.y - info_height - shelf - 24))
 		_place(_collections, Rect2(0, area.y - shelf, area.x, shelf))

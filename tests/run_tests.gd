@@ -105,8 +105,9 @@ func test_groups() -> void:
 
 
 func test_collection_order() -> void:
-	check(Collection.cell(0) == Vector2i(0, 0) and Collection.cell(9) == Vector2i(9, 0), "first row holds 10")
-	check(Collection.cell(10) == Vector2i(0, 1), "11th pair starts the second row")
+	check(Collection.cell(4, 5) == Vector2i(4, 0) and Collection.cell(5, 5) == Vector2i(0, 1), "5 wide: rows fill first")
+	check(Collection.cell(24, 5) == Vector2i(4, 4) and Collection.cell(25, 5) == Vector2i(5, 0), "5 wide: 26th pair starts the next block")
+	check(Collection.cell(19, 4) == Vector2i(3, 4) and Collection.cell(20, 4) == Vector2i(4, 0), "4 wide: 21st pair starts the next block")
 
 
 func test_half_set() -> void:

@@ -178,7 +178,7 @@ func play_turns() -> void:
 	check(app._board.tiles.size() == 72, "half set on the mat")
 	app._set_stat("game", "half", false)
 
-	for players in [2, 4]:
+	for players in [1, 2, 3, 4]:
 		await check_late_game(players)
 
 
@@ -205,10 +205,21 @@ func check_late_game(players: int) -> void:
 	await shot("7_players_%d" % players)
 	for p in players:
 		var panel: Control = app._collections.get_child(p)
-		var inside := true
-		for tile in panel._stacks:
-			inside = inside and Rect2(Vector2.ZERO, panel.size).encloses(panel.stack_rect(tile.get_index()))
-		check(panel._stacks.size() == r.scores[p] and inside, "%d players: collection %d fits" % [players, p + 1])
+		var newest: Rect2 = panel.stack_rect(panel._stacks.size() - 1)
+		check(panel._stacks.size() == r.scores[p] and Rect2(Vector2.ZERO, panel.size).encloses(newest), "%d players: collection %d shows the newest pair" % [players, p + 1])
+	var first: Control = app._collections.get_child(0)
+	print("   %d wide, tiles %d px" % [first._per_row, first.stack_rect(0).size.x])
+	if first.last_page() > 0:
+		var tile_size: Vector2 = first.stack_rect(0).size
+		var middle: Vector2 = first.get_global_rect().get_center()
+		touch(middle, true)
+		drag(middle + Vector2(60, 0))
+		drag(middle + Vector2(120, 0))
+		touch(middle + Vector2(120, 0), false)
+		await create_timer(0.4).timeout
+		check(first.page() == first.last_page() - 1 and first.stack_rect(0).size == tile_size, "swiping shows the previous block at the same size")
+		check(r.picks.size() == 1, "swiping doesn't pick tiles")
+		await shot("7b_swiped_%d" % players)
 	if app._is_landscape():
 		check(app._collections.get_global_rect().end.x < app._board.global_position.x, "landscape: mat is right of the collections")
 	var screen := Rect2(Vector2.ZERO, app.size)

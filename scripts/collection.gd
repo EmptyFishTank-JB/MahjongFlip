@@ -1,15 +1,17 @@
 extends Control
 ## One player's claimed pairs. Each pair is a stack two high, so only the top
-## tile shows. Rows are 10 stacks wide with a gap after the 5th, filled left to
-## right; the 11th pair starts the second row.
+## tile shows. Stacks fill a block 5 rows tall and 4 or 5 wide, whichever lets
+## the tiles be bigger, left to right then down. The next block starts to its
+## right. Tiles never shrink as pairs are added; swipe sideways to see more.
 
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
-const PER_ROW := 10
-const HALF_ROW := 5
+const ROWS := 5
+const WIDTHS := [5, 4]
 const SPACE := Vector2(14, 10)
-const HALF_GAP := 34.0
+const BLOCK_GAP := 40.0
+const SWIPE := 40.0  # pixels before a drag turns the page
 const PADDING := 14.0
 const HEADER := 50.0
 const MAX_SCALE := 0.85
@@ -20,20 +22,32 @@ var color := Color.WHITE
 var _stage := Stage.new()
 var _stacks: Array[Node3D] = []
 var _fit := 1.0
+var _per_row := 5
+var _scroll := 0.0  # in blocks
+var _finger := -1
+var _drag_from := 0.0
+var _drag_start := 0.0
+var _glide: Tween
 
 
 func _init() -> void:
 	_stage.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_stage)
-	resized.connect(_place)
+	resized.connect(func() -> void:
+		_fit_tiles()
+		_scroll = last_page()
+		_place())
 
 
-## Column and row of stack number `index`, counting from 0.
-static func cell(index: int) -> Vector2i:
-	return Vector2i(index % PER_ROW, index / PER_ROW)
+## Column (across all blocks) and row of stack number `index`, counting from 0.
+static func cell(index: int, per_row: int) -> Vector2i:
+	var block := index / (per_row * ROWS)
+	var within := index % (per_row * ROWS)
+	return Vector2i(block * per_row + within % per_row, within / per_row)
 
 
 func show_kinds(kinds: Array) -> void:
+	var grew := kinds.size() > _stacks.size()
 	while _stacks.size() > kinds.size():
 		_stacks.pop_back().queue_free()
 	for i in kinds.size():
@@ -49,6 +63,8 @@ func show_kinds(kinds: Array) -> void:
 		for tile: Tile in _stacks[i].get_children():
 			tile.kind = kinds[i]
 	_place()
+	if grew:
+		go_to(last_page())
 
 
 ## Size of a stack on screen, in layout units.
@@ -59,29 +75,88 @@ func _stack_size() -> Vector2:
 
 
 func _corner(index: int) -> Vector2:
-	var at := cell(index)
-	return Vector2(at) * (_stack_size() + SPACE) + Vector2(HALF_GAP if at.x >= HALF_ROW else 0.0, 0)
+	var at := cell(index, _per_row)
+	return Vector2(at) * (_stack_size() + SPACE) + Vector2(at.x / _per_row * BLOCK_GAP, 0)
 
 
 func stack_rect(index: int) -> Rect2:
-	return Rect2(Vector2(PADDING, HEADER) + _corner(index) * _fit, _stack_size() * _fit)
+	return Rect2(_origin() + _corner(index) * _fit, _stack_size() * _fit)
 
 
-## Tiles are as big as a full row allows, and shrink only if rows run out of height.
-func _place() -> void:
+func _origin() -> Vector2:
+	return Vector2(PADDING - _scroll * _block_width(), HEADER)
+
+
+## Pixels from the start of one block to the start of the next.
+func _block_width() -> float:
+	return (_per_row * (_stack_size().x + SPACE.x) + BLOCK_GAP) * _fit
+
+
+## The furthest it can scroll, as the number of the block at the left edge.
+func last_page() -> int:
+	var blocks := ceili(_stacks.size() / float(_per_row * ROWS))
+	var visible_blocks := maxi(1, floori((size.x - PADDING * 2 + BLOCK_GAP * _fit + 1) / _block_width()))
+	return maxi(0, blocks - visible_blocks)
+
+
+func page() -> int:
+	return roundi(_scroll)
+
+
+func go_to(target: int) -> void:
+	if _glide:
+		_glide.kill()
+	target = clampi(target, 0, last_page())
+	if not is_inside_tree() or is_equal_approx(_scroll, target):
+		_set_scroll(target)
+		return
+	_glide = create_tween()
+	_glide.tween_method(_set_scroll, _scroll, float(target), 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+
+func _set_scroll(value: float) -> void:
+	_scroll = value
+	_stage.look(_origin(), _fit)
+	_stage.draw_once()
 	queue_redraw()
-	var rows := maxi(1, ceili(_stacks.size() / float(PER_ROW)))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and _finger == -1:
+			_finger = event.index
+			_drag_from = event.position.x
+			_drag_start = _scroll
+			if _glide:
+				_glide.kill()
+		elif not event.pressed and event.index == _finger:
+			_finger = -1
+			var moved: float = _drag_from - event.position.x
+			var from := roundi(_drag_start)
+			go_to(from + int(signf(moved)) * maxi(1, roundi(absf(moved) / _block_width())) if absf(moved) > SWIPE else from)
+	elif event is InputEventScreenDrag and event.index == _finger:
+		_set_scroll(clampf(_drag_start + (_drag_from - event.position.x) / _block_width(), -0.15, last_page() + 0.15))
+
+
+## Picks the block width that gives the biggest tiles, whatever has been collected.
+func _fit_tiles() -> void:
 	var pitch := _stack_size() + SPACE
-	var needed := Vector2(PER_ROW * pitch.x + HALF_GAP, rows * pitch.y)
 	var room := size - Vector2(PADDING * 2, PADDING + HEADER)
-	_fit = maxf(minf(minf(room.x / needed.x, room.y / needed.y), MAX_SCALE), 0.05)
-	_stage.look(Vector2(PADDING, HEADER), _fit)
+	_fit = 0.05
+	for width: int in WIDTHS:
+		var fit := minf(minf(room.x / (width * pitch.x), room.y / (ROWS * pitch.y)), MAX_SCALE)
+		if fit > _fit * 1.03:  # a hair bigger isn't worth a narrower block
+			_fit = fit
+			_per_row = width
+
+
+func _place() -> void:
 	for i in _stacks.size():
 		var corner := _corner(i)
 		var middle := Vector2(corner.x, (corner.y + Tile.THICKNESS * 2 * _stage.rise) / _stage.flatten) + Layout.TILE / 2.0
 		_stacks[i].get_child(0).lay(middle + (FLAT_EDGE if Stage.flat else Vector2.ZERO), 0.0)
 		_stacks[i].get_child(1).lay(middle, 0.0)
-	_stage.draw_once()
+	_set_scroll(clampf(_scroll, 0, last_page()))
 
 
 func _draw() -> void:
@@ -91,4 +166,9 @@ func _draw() -> void:
 	box.set_border_width_all(3)
 	box.set_corner_radius_all(16)
 	draw_style_box(box, Rect2(Vector2.ZERO, size))
-	draw_string(get_theme_default_font(), Vector2(PADDING, 38), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - PADDING * 2, 30, color)
+	var pages := last_page() + 1
+	var dots := 20.0 * pages if pages > 1 else 0.0
+	draw_string(get_theme_default_font(), Vector2(PADDING, 38), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - PADDING * 2 - dots, 30, color)
+	if pages > 1:
+		for i in pages:
+			draw_circle(Vector2(size.x - PADDING - dots + 20 * i + 12, 28), 6, color if i == page() else Color(color, 0.3), true, -1.0, true)

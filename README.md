@@ -51,7 +51,7 @@ and SDK paths in Godot's editor settings, then:
 - `scripts/scores.gd`: solo scoreboard
 - `tools/`: draws the placeholder art and bakes it into `assets/tile_faces.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
-- `scripts/collection.gd`: a player's claimed pairs, stacked in rows of 10
+- `scripts/collection.gd`: a player's claimed pairs, stacked in swipeable blocks
 - `scripts/main.gd`: screens, turn flow and saving
 - `tabletop-simulator/`: the earlier Tabletop Simulator version (untested)
 
