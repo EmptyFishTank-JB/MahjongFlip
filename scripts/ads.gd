@@ -4,7 +4,7 @@ extends Panel
 ## Without the plugin (on a PC, or in tests) there is no ad and no strip.
 
 const PREVIEW_HEIGHT := 160.0  # about what a phone's banner takes
-const GAP := 20.0  # keeps the ad away from things players tap
+const GAP := 40.0  # keeps the ad well away from things players tap
 
 static var preview := false  # shows an empty strip where there's no plugin
 

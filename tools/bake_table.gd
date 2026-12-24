@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot_console --path . --script res://tools/bake_table.gd -- C:/path/to/YujiBoku.ttf
 ## The font is only needed for the Chinese name on the menu.
 
+const Pieces := preload("res://tools/pieces_art.gd")
 const NAME := "麻將翻牌"
 
 
@@ -15,6 +16,14 @@ func _init() -> void:
 		paint.set_shader_parameter("kind", job[1])
 		area.material = paint
 		await save(area, Vector2i(job[2], job[2]), job[0])
+	for piece: String in Pieces.KINDS:
+		var holder := Control.new()
+		var art := Pieces.new()
+		art.kind = piece
+		art.position = Vector2.ONE * 192
+		art.scale = Vector2.ONE * 4
+		holder.add_child(art)
+		await save(holder, Vector2i(384, 384), piece, 96)
 	var path: String = OS.get_cmdline_user_args()[0]
 	var font := FontFile.new()
 	font.load_dynamic_font(path)
@@ -32,7 +41,7 @@ func _init() -> void:
 	quit()
 
 
-func save(what: Control, size: Vector2i, name: String) -> void:
+func save(what: Control, size: Vector2i, name: String, shrink := 0) -> void:
 	var view := SubViewport.new()
 	view.size = size
 	view.transparent_bg = true
@@ -43,5 +52,8 @@ func save(what: Control, size: Vector2i, name: String) -> void:
 	for frame in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	print("baked ", name, ": ", error_string(view.get_texture().get_image().save_png("res://assets/table/%s.png" % name)))
+	var image := view.get_texture().get_image()
+	if shrink > 0:
+		image.resize(shrink, shrink, Image.INTERPOLATE_LANCZOS)
+	print("baked ", name, ": ", error_string(image.save_png("res://assets/table/%s.png" % name)))
 	view.queue_free()

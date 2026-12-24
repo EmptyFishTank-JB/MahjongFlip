@@ -12,6 +12,8 @@ const Scores := preload("res://scripts/scores.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const Ads := preload("res://scripts/ads.gd")
 const Table := preload("res://scripts/table.gd")
+const Flourish := preload("res://scripts/flourish.gd")
+const GOLD := Color("d9a94e")
 const CHINESE_NAME := preload("res://assets/table/name.png")
 const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
 const MATCH_SECONDS := 0.8
@@ -55,6 +57,7 @@ var _clock_second := -1
 
 var _table := Table.new()
 var _chinese := TextureRect.new()
+var _flourish := Flourish.new()
 var _margin := MarginContainer.new()
 var _menu := VBoxContainer.new()
 var _menu_buttons := GridContainer.new()
@@ -162,6 +165,7 @@ func _enter_game(toss: bool) -> void:
 	_menu.hide()
 	_scatter()
 	_game.show()
+	_flourish.clear()
 	_build_collections()
 	_display.show_kinds([])
 	_display.apply_style()
@@ -195,7 +199,9 @@ func _finish_turn() -> void:
 		if game == _game_id:
 			_sounds.play("match" if matched else "miss")
 			if matched:
-				_sounds.buzz(120, 0.9))
+				_sounds.buzz(120, 0.9)
+				for tile: int in picked:
+					_flourish.sparkle(_board.get_global_transform() * _board.screen_of(tile)))
 	_set_status("Match!" if matched else "No match", rules.current)
 	await get_tree().create_timer(MATCH_SECONDS if matched else MISS_SECONDS).timeout
 	if game != _game_id:
@@ -220,6 +226,7 @@ func _finish_turn() -> void:
 func _finish_game() -> void:
 	if rules.is_cleared():
 		_sounds.play("win")
+		_flourish.shower()
 		_sounds.buzz(400, 1.0)
 	DirAccess.remove_absolute(save_path)
 	var place := -1
@@ -372,7 +379,11 @@ func _apply_settings() -> void:
 	var background: Color = BACKGROUND_COLORS.get(_stat("look", "background", ""), BACKGROUND_COLORS.Forest)
 	RenderingServer.set_default_clear_color(background)
 	Table.style = _stat("look", "table", "wood")
+	Flourish.season = _stat("look", "season", "")
+	_flourish.enabled = _stat("look", "sparkles", true)
 	_table.apply_style(background)
+	_style_buttons()
+	_card.queue_redraw()
 	_chinese.visible = Table.style != ""
 	for label: Label in [_status, _picked]:  # readable on wood grain
 		label.add_theme_constant_override("outline_size", 14 if Table.style != "" else 0)
@@ -381,26 +392,32 @@ func _apply_settings() -> void:
 
 
 func _show_settings() -> void:
-	_show_overlay("Settings", "", [["Done", _overlay.hide]])
+	_show_overlay("Settings", "", [["Sound & music", _show_sound_settings], ["Done", _overlay.hide]])
 	_add_choice("Tiles", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_swatches("Tile backs", "back", BACK_COLORS, "Green")
 	_add_swatches("Board", "board", BOARD_COLORS, "Charcoal")
 	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
-	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
-		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
+	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
+	_add_choice("Sparkles", "look", "sparkles", {"On": true, "Off": false}, true)
 	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces())
 	if _faces() != "classic":  # has its own numbers
 		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
-	_add_choice("Sound", "sound", "effects", {"On": true, "Off": false}, true)
-	_add_choice("Vibration", "sound", "vibration", {"On": true, "Off": false}, true)
-	_add_choice("Music", "sound", "music", {"On": true, "Off": false}, false)
+	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
+		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
+
+
+func _show_sound_settings() -> void:
+	_show_overlay("Sound & music", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_add_choice("Sound", "sound", "effects", {"On": true, "Off": false}, true, _show_sound_settings)
+	_add_choice("Vibration", "sound", "vibration", {"On": true, "Off": false}, true, _show_sound_settings)
+	_add_choice("Music", "sound", "music", {"On": true, "Off": false}, false, _show_sound_settings)
 	var tracks := {"All": ""}
 	for track: String in Sounds.TRACKS:
 		tracks[track] = track
 	_add_choice("Track", "sound", "track", tracks, "", func() -> void:  # picking one plays it
 		_set_stat("sound", "music", true)
 		_apply_settings()
-		_show_settings())
+		_show_sound_settings())
 
 
 ## Version 0.6 only had a switch for the simple ones.
@@ -636,11 +653,9 @@ func _show_overlay(title: String, text: String, buttons: Array) -> void:
 func _build_ui() -> void:
 	var look := Theme.new()
 	look.default_font_size = 44
-	look.set_stylebox("normal", "Button", _panel(Color("23876a"), 26))
-	look.set_stylebox("hover", "Button", _panel(Color("2b9a7a"), 26))
-	look.set_stylebox("pressed", "Button", _panel(Color("176350"), 26))
 	look.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	theme = look
+	_style_buttons()
 
 	_table.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_table)
@@ -719,6 +734,9 @@ func _build_ui() -> void:
 	_overlay.add_child(_overlay_center)
 	_overlay_center.add_child(_card)
 	_card.add_child(_card_column)
+	_card.draw.connect(_draw_frame)
+	_flourish.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_flourish)
 	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_overlay_title.add_theme_font_size_override("font_size", 72)
 	_card_column.add_child(_overlay_title)
@@ -732,6 +750,39 @@ func _build_ui() -> void:
 	_overlay_buttons.add_theme_constant_override("h_separation", 20)
 	_overlay_buttons.add_theme_constant_override("v_separation", 20)
 	_card_column.add_child(_overlay_buttons)
+
+
+## Green buttons, with a thin gold edge when there's a decorated table.
+func _style_buttons() -> void:
+	if theme == null:  # not built yet
+		return
+	var colors := {"normal": Color("23876a"), "hover": Color("2b9a7a"), "pressed": Color("176350")}
+	for state: String in colors:
+		var box := _panel(colors[state], 26)
+		if Table.style != "":
+			box.bg_color = colors[state].darkened(0.18)
+			box.border_color = Color(GOLD, 0.8)
+			box.set_border_width_all(3)
+		theme.set_stylebox(state, "Button", box)
+
+
+## A gold frame inside the pop-up's edge, with interlocking squares at the corners.
+func _draw_frame() -> void:
+	if Table.style == "":
+		return
+	var area := Rect2(Vector2.ZERO, _card.size)
+	var edge := StyleBoxFlat.new()
+	edge.draw_center = false
+	edge.border_color = GOLD
+	edge.set_border_width_all(4)
+	edge.set_corner_radius_all(20)
+	_card.draw_style_box(edge, area)
+	_card.draw_rect(area.grow(-19), Color(GOLD, 0.6), false, 2.0)
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		var way := Vector2.ONE - corner * 2.0
+		for square: Array in [[10.0, 18.0], [19.0, 13.0]]:
+			var from: Vector2 = area.size * corner + way * square[0]
+			_card.draw_rect(Rect2(from, way * square[1]).abs(), GOLD, false, 2.0)
 
 
 ## Slides the card up when the phone's keyboard would cover the name being typed.
@@ -796,7 +847,8 @@ func _fit_columns() -> void:
 	_overlay_buttons.columns = maxi(1, _overlay_buttons.get_child_count()) if wide else 1
 
 
-## Portrait: info, mat, collections, ad from top to bottom.
+## Portrait: ad, info, mat, collections from top to bottom. The ad is at the top
+## so reaching for the phone's home button never lands on it.
 ## Landscape: info, collections and ad on the left, mat on the right.
 func _arrange() -> void:
 	var area := _game.size
@@ -810,17 +862,17 @@ func _arrange() -> void:
 		var side := area.x - mat_width - 20
 		_place(_board, Rect2(side + 20, 0, mat_width, area.y))
 		_place(_info, Rect2(0, 0, side, info_height))
-		var ad := _ads.room(side)
+		var ad_width := side + 20 - Ads.GAP  # clear of the mat too
+		var ad := _ads.room(ad_width)
 		_place(_collections, Rect2(0, info_height + 12, side, area.y - info_height - 12 - ad))
-		_ads.place(Rect2(0, area.y - ad + Ads.GAP, side, ad - Ads.GAP))
+		_ads.place(Rect2(0, area.y - ad + Ads.GAP, ad_width, ad - Ads.GAP))
 	else:
 		var ad := _ads.room(area.x)
-		_ads.place(Rect2(0, area.y - ad + Ads.GAP, area.x, ad - Ads.GAP))
-		area.y -= ad
-		var spare := area.y - info_height - area.x * mat.y / mat.x - 24
+		_ads.place(Rect2(0, 0, area.x, ad - Ads.GAP))
+		var spare := area.y - ad - info_height - area.x * mat.y / mat.x - 24
 		var shelf := clampf(spare, 420, 760)
-		_place(_info, Rect2(0, 0, area.x, info_height))
-		_place(_board, Rect2(0, info_height + 12, area.x, area.y - info_height - shelf - 24))
+		_place(_info, Rect2(0, ad, area.x, info_height))
+		_place(_board, Rect2(0, ad + info_height + 12, area.x, area.y - ad - info_height - shelf - 24))
 		_place(_collections, Rect2(0, area.y - shelf, area.x, shelf))
 	_place(_display, _collections.get_rect())
 

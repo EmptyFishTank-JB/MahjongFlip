@@ -60,6 +60,7 @@ leave out `--install-android-build-template`.
 - `scripts/scores.gd`: solo scoreboard
 - `scripts/table.gd`: the wood or felt table and the menu's loose tiles; `tools/bake_table.gd`
   paints its pictures into `assets/table/`
+- `scripts/flourish.gd`: sparkles for a match, petals (or the season's leaves or snow) for a win
 - `scripts/ads.gd`: keeps a strip free for the banner ad
 - `addons/mahjong_ads/`: our Android plugin that shows the banner, and the export step that
   adds it. **It uses Google's test ad IDs**; replace both (`export.gd` and `MahjongAds.java`) before release

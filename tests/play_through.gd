@@ -99,7 +99,7 @@ func play_turns() -> void:
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
 	var wood: bool = app.Table.style == "wood"
-	check(app._overlay_rows.get_child_count() == (10 if wood else 11), "all settings shown")
+	check(app._overlay_rows.get_child_count() == (8 if wood else 9), "all settings shown")
 	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
@@ -108,7 +108,17 @@ func play_turns() -> void:
 	if not wood:  # the checks below count rows without Background
 		app._set_stat("look", "table", "wood")
 		app._show_settings()
-	for style: Array in [[4, 2, "simple"], [5, 2, "simple_clear"], [4, 3, "classic"], [4, 1, "clear"], [5, 1, "faces"]]:
+	for piece: Array in [[2, "petal"], [3, "bamboo"], [4, "maple"], [5, "flake"], [1, "petal"]]:  # seasons
+		app._overlay_rows.get_child(4).get_child(piece[0]).pressed.emit()
+		check(app.Flourish.SEASONS[app.Flourish.season] == piece[1], "season: " + piece[1])
+		if piece[0] > 1:
+			check(app._table._falling.texture == app.Flourish.PIECES[piece[1]] and app._table._falling.emitting, "the menu drops them")
+			app._overlay.hide()
+			await create_timer(0.3).timeout
+			await shot("1_" + piece[1])
+			app._overlay.show()
+	check(not app._table._falling.visible, "no season, nothing falls")
+	for style: Array in [[6, 2, "simple"], [7, 2, "simple_clear"], [6, 3, "classic"], [6, 1, "clear"], [7, 1, "faces"]]:
 		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
 		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
 	await check_music()
@@ -196,6 +206,20 @@ func play_turns() -> void:
 	check(app.rules.current == 1 and not app.rules.face_up[down] and "Grandmother is out" in app._status.text, "running out of time passes the turn")
 	check(app.rules.used[1] > 0.0 and app.rules.used[0] == 300.0, "next player's clock runs")
 
+	# A match sparkles over both tiles, then tidies up.
+	app.new_game(1)
+	while app._board.is_tossing():
+		await process_frame
+	var one := find(false)
+	tap_tile(one)
+	var other := find(false, one)
+	tap_tile(other if other != -1 else find(true, one))
+	await create_timer(0.55).timeout
+	check(app._flourish.get_child_count() == 2, "a match sparkles")
+	await shot("4b_match")
+	await create_timer(2.6).timeout
+	check(app._flourish.get_child_count() == 0 and app.rules.scores[0] == 1, "sparkles tidy up")
+
 	app._set_stat("game", "half", true)
 	app.new_game(1)
 	check(app._board.tiles.size() == 72, "half set on the mat")
@@ -218,20 +242,22 @@ func check_menu() -> void:
 
 func check_music() -> void:
 	var s: Node = app._sounds
+	app._show_sound_settings()
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "sound settings fit the screen")
 	check(s.playing == "" and not s._decks[0].playing and not s._decks[1].playing, "music starts off")
-	app._overlay_rows.get_child(9).get_child(1).pressed.emit()  # Track: All
+	app._overlay_rows.get_child(3).get_child(1).pressed.emit()  # Track: All
 	check(app._stat("sound", "music", false) and s.playing == "Garden", "choosing a track turns music on")
 	for expected: String in ["Rain", "Lantern", "Garden"]:
 		s._played = s.TRACK_SECONDS
 		await process_frame
 		await process_frame
 		check(s.playing == expected and s._decks[0].playing and s._decks[1].playing, "fades into " + expected)
-	app._overlay_rows.get_child(9).get_child(3).pressed.emit()  # Track: Rain
+	app._overlay_rows.get_child(3).get_child(3).pressed.emit()  # Track: Rain
 	s._played = s.TRACK_SECONDS
 	await create_timer(1.2).timeout
 	check(s.playing == "Rain" and not s._decks[1 - s._deck].playing and is_equal_approx(s._decks[s._deck].volume_linear, s.TRACKS.Rain[1]), "a chosen track stays on")
 	check(s._decks[s._deck].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "tracks loop")
-	app._overlay_rows.get_child(8).get_child(2).pressed.emit()  # Music: Off
+	app._overlay_rows.get_child(2).get_child(2).pressed.emit()  # Music: Off
 	await create_timer(1.2).timeout
 	check(not s._decks[0].playing and not s._decks[1].playing, "music stops")
 
@@ -289,6 +315,7 @@ func check_late_game(players: int) -> void:
 	check(app._ads.visible == app.Ads.preview, "ad space only when there are ads")
 	if app.Ads.preview:
 		check(screen.encloses(app._ads.get_global_rect()) and app._ads.size.y > 100, "ad is on screen")
+		check(app._is_landscape() or app._ads.get_global_rect().end.y < app._info.global_position.y, "portrait: ad is at the top, away from the home button")
 
 
 func check_result(players: int) -> void:
@@ -334,7 +361,9 @@ func play_solo() -> void:
 	check(newest_is_drawn(app._collections.get_child(0)), "full collection is really drawn")
 	await shot("8_solo_full")
 	app._overlay.show()
+	await shot("6a_shower")
 	await create_timer(0.6).timeout
+	check(app._flourish.get_child_count() > 0, "a shower for finishing")
 	check(app.rules.turns == 72 and app._board.tiles.is_empty(), "solo game completes in 72 turns")
 	check(app._overlay.visible and not FileAccess.file_exists(app.save_path), "end screen shown, save cleared")
 	check(app._solo_scores(false).size() == 10 and app._solo_scores(false)[0].turns == 72, "result is on the scoreboard")
