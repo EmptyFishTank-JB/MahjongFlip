@@ -74,8 +74,11 @@ static func set_back(color: Color) -> void:
 
 
 ## Loads only the wanted picture sheet, since each takes a fair bit of memory.
-static func set_faces(simple: bool, clear_numbers: bool) -> void:
-	_faces = load("res://assets/tile_faces%s%s.png" % ["_simple" if simple else "", "_clear" if clear_numbers else ""])
+## `style` is empty for the traditional faces, or "simple" or "classic".
+static func set_faces(style: String, clear_numbers: bool) -> void:
+	if style == "classic":  # has its own numbers
+		clear_numbers = false
+	_faces = load("res://assets/tile_faces%s%s.png" % ["_" + style if style != "" else "", "_clear" if clear_numbers else ""])
 	for material: ShaderMaterial in _materials.values():
 		material.set_shader_parameter("faces", _faces)
 

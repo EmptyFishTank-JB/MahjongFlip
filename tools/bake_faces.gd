@@ -1,10 +1,11 @@
 extends SceneTree
 ## Renders every tile face into assets/tile_faces*.png: traditional and simple art,
-## each with brush and clear numbers. Run after changing the art:
+## each with brush and clear numbers, and classic art with its own numbers. Run after changing the art:
 ##   godot_console --path . --script res://tools/bake_faces.gd
 
 const Art := preload("res://tools/tile_art.gd")
 const SimpleArt := preload("res://tools/simple_art.gd")
+const ClassicArt := preload("res://tools/classic_art.gd")
 const CELL := Vector2i(256, 336)
 const GRID := Vector2i(8, 6)
 const SMOOTH := 3  # drawn this much bigger, then shrunk for smooth edges
@@ -15,6 +16,7 @@ func _init() -> void:
 	await bake("res://assets/tile_faces_clear.png", Art, true)
 	await bake("res://assets/tile_faces_simple.png", SimpleArt, false)
 	await bake("res://assets/tile_faces_simple_clear.png", SimpleArt, true)
+	await bake("res://assets/tile_faces_classic.png", ClassicArt, false)
 	quit()
 
 

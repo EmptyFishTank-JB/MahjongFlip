@@ -18,7 +18,8 @@ device. Built with Godot 4.8 for Android.
 - The end screen shows stats for each player, such as wrong matches, flips and time
   between matches.
 - Three music tracks, which fade from one to the next, or loop one.
-- Two sets of tile faces, traditional and simple, and two number styles.
+- Three sets of tile faces: traditional, simple and classic. The first two have two
+  number styles.
 - The half set has 72 tiles, for shorter games.
 - Optional clock, like chess: each player's time only runs while they choose. With
   a limit, a player who runs out misses their remaining turns but keeps their pairs.
@@ -72,4 +73,5 @@ Tile characters use a subset of [Yuji Boku](https://github.com/Kinutafontfactory
 under the SIL Open Font License (`assets/fonts/OFL.txt`).
 The clear corner numbers and season labels are drawn with a subset of
 [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) under the same licence
-(`assets/fonts/OFL-clear-numbers.txt`).
+(`assets/fonts/OFL-clear-numbers.txt`). The classic set's numbers and letters are drawn
+with Godot's built-in font, Open Sans.

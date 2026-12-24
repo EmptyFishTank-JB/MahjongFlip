@@ -98,13 +98,13 @@ func play_turns() -> void:
 	if "flat" not in OS.get_cmdline_user_args():
 		app._set_stat("look", "board", "Charcoal")
 		app._apply_settings()
-	for style: Array in [[4, 2, "simple"], [5, 2, "simple_clear"], [4, 1, "clear"], [5, 1, "faces"]]:
+	for style: Array in [[4, 2, "simple"], [5, 2, "simple_clear"], [4, 3, "classic"], [4, 1, "clear"], [5, 1, "faces"]]:
 		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
 		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
 	await check_music()
 	if "flat" in OS.get_cmdline_user_args():  # covers the other faces and numbers
 		app._set_stat("look", "clear_numbers", true)
-		app._set_stat("look", "simple_faces", true)
+		app._set_stat("look", "faces", "classic")
 		app._apply_settings()
 	app._set_stat("names", "0", "Grandmother")
 	app._set_stat("names", "1", "Mom")

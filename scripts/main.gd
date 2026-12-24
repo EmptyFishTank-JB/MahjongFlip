@@ -358,7 +358,7 @@ func _apply_settings() -> void:
 	Tile.set_back(BACK_COLORS.get(_stat("look", "back", ""), BACK_COLORS.Green))
 	_sounds.enabled = _stat("sound", "effects", true)
 	_sounds.vibration = _stat("sound", "vibration", true)
-	Tile.set_faces(_stat("look", "simple_faces", false), _stat("look", "clear_numbers", false))
+	Tile.set_faces(_faces(), _stat("look", "clear_numbers", false))
 	_sounds.track = _stat("sound", "track", "")
 	_sounds.music = _stat("sound", "music", false)
 	_board.foam_color = BOARD_COLORS.get(_stat("look", "board", ""), BOARD_COLORS.Charcoal)
@@ -372,8 +372,9 @@ func _show_settings() -> void:
 	_add_swatches("Tile backs", "back", BACK_COLORS, "Green")
 	_add_swatches("Board", "board", BOARD_COLORS, "Charcoal")
 	_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
-	_add_choice("Faces", "look", "simple_faces", {"Traditional": false, "Simple": true}, false)
-	_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
+	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces())
+	if _faces() != "classic":  # has its own numbers
+		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
 	_add_choice("Sound", "sound", "effects", {"On": true, "Off": false}, true)
 	_add_choice("Vibration", "sound", "vibration", {"On": true, "Off": false}, true)
 	_add_choice("Music", "sound", "music", {"On": true, "Off": false}, false)
@@ -384,6 +385,11 @@ func _show_settings() -> void:
 		_set_stat("sound", "music", true)
 		_apply_settings()
 		_show_settings())
+
+
+## Version 0.6 only had a switch for the simple ones.
+func _faces() -> String:
+	return _stat("look", "faces", "simple" if _stat("look", "simple_faces", false) else "")
 
 
 func _add_choice(title: String, section: String, key: String, choices: Dictionary, fallback: Variant, refresh := _show_settings) -> void:
