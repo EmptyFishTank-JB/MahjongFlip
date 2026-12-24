@@ -7,16 +7,19 @@ extends Control
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
+const Table := preload("res://scripts/table.gd")
+const TRAY := preload("res://assets/table/tray.png")
+const RIM := 15.0  # how much of the tray is its wooden edge
 const ROWS := 5
 const WIDTHS := [5, 4]
 const SPACE := Vector2(14, 10)
 const BLOCK_GAP := 40.0
 const SWIPE := 40.0  # pixels before a drag turns the page
-const PADDING := 14.0
-const HEADER := 50.0
 const MAX_SCALE := 0.85
 const FLAT_EDGE := Vector2(7, 9)  # how far the lower tile peeks out in the flat look
 
+var padding := 14.0
+var header := 50.0
 var title := ""
 var color := Color.WHITE
 var _stage := Stage.new()
@@ -34,6 +37,17 @@ var _glide: Tween
 func _init() -> void:
 	_stage.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_stage)
+	if Table.style != "":
+		padding = 28.0
+		header = 62.0
+		var rim := Panel.new()  # on top, so swiped tiles slide under it
+		rim.set_anchors_preset(PRESET_FULL_RECT)
+		rim.mouse_filter = MOUSE_FILTER_IGNORE
+		var wood := StyleBoxTexture.new()
+		wood.texture = TRAY
+		wood.set_texture_margin_all(32)
+		rim.add_theme_stylebox_override("panel", wood)
+		add_child(rim)
 	resized.connect(func() -> void:
 		if _glide:
 			_glide.kill()  # its target was worked out for the old size
@@ -87,7 +101,7 @@ func stack_rect(index: int) -> Rect2:
 
 
 func _origin() -> Vector2:
-	return Vector2(PADDING - _scroll * _block_width(), HEADER)
+	return Vector2(padding - _scroll * _block_width(), header)
 
 
 ## Pixels from the start of one block to the start of the next.
@@ -143,7 +157,7 @@ func _gui_input(event: InputEvent) -> void:
 ## Picks the block width that gives the biggest tiles, whatever has been collected.
 func _fit_tiles() -> void:
 	var pitch := _stack_size() + SPACE
-	var room := size - Vector2(PADDING * 2, PADDING + HEADER)
+	var room := size - Vector2(padding * 2, padding + header)
 	_fit = 0.05
 	for width: int in WIDTHS:
 		var fit := minf(minf(room.x / (width * pitch.x), room.y / (ROWS * pitch.y)), MAX_SCALE)
@@ -167,14 +181,21 @@ func _place() -> void:
 
 func _draw() -> void:
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(1, 1, 1, 0.05)
-	box.border_color = Color(color, 0.55)
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(16)
-	draw_style_box(box, Rect2(Vector2.ZERO, size))
+	if Table.style == "":
+		box.bg_color = Color(1, 1, 1, 0.05)
+		box.border_color = Color(color, 0.55)
+		box.set_border_width_all(3)
+		box.set_corner_radius_all(16)
+		draw_style_box(box, Rect2(Vector2.ZERO, size))
+	else:  # a dark lining with a trim in the player's colour, inside the rim
+		box.bg_color = Color("17110d")
+		box.border_color = Color(color, 0.85)
+		box.set_border_width_all(5)
+		box.set_corner_radius_all(8)
+		draw_style_box(box, Rect2(Vector2.ZERO, size).grow(-RIM))
 	var pages := last_page() + 1
 	var dots := 20.0 * pages if pages > 1 else 0.0
-	draw_string(get_theme_default_font(), Vector2(PADDING, 38), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - PADDING * 2 - dots, 30, color)
+	draw_string(get_theme_default_font(), Vector2(padding, header - 12), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - padding * 2 - dots, 30, color)
 	if pages > 1:
 		for i in pages:
-			draw_circle(Vector2(size.x - PADDING - dots + 20 * i + 12, 28), 6, color if i == page() else Color(color, 0.3), true, -1.0, true)
+			draw_circle(Vector2(size.x - padding - dots + 20 * i + 12, header - 22), 6, color if i == page() else Color(color, 0.3), true, -1.0, true)

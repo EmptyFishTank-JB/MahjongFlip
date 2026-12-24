@@ -3,7 +3,8 @@ extends SceneTree
 ## Run without --headless, once per part (they can run at the same time):
 ##   godot_console --path . --script res://tests/play_through.gd -- turns
 ##   godot_console --path . --script res://tests/play_through.gd -- solo
-## Add `flat` at the end to test the flat look, or `ads` to leave room for a banner.
+## Add `flat` at the end to test the flat look on a felt table, `plain` for no
+## decorations, or `ads` to leave room for a banner.
 ## Each part uses its own save files, never a player's.
 
 const Rules := preload("res://scripts/game_rules.gd")
@@ -26,7 +27,7 @@ func check(ok: bool, what: String) -> void:
 func shot(name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % [("flat_" if app.Stage.flat else "ads_" if app.Ads.preview else "") + ("wide" if root.size.x > root.size.y else "tall"), name])
+	root.get_texture().get_image().save_png("user://shots/%s_%s.png" % [("flat_" if app.Stage.flat else "plain_" if app.Table.style == "" else "ads_" if app.Ads.preview else "") + ("wide" if root.size.x > root.size.y else "tall"), name])
 
 
 func touch(at: Vector2, down: bool, finger := 0) -> void:
@@ -70,6 +71,9 @@ func run() -> void:
 	clean_up()
 	if "flat" in OS.get_cmdline_user_args():
 		app._set_stat("look", "flat", true)
+		app._set_stat("look", "table", "felt")
+	if "plain" in OS.get_cmdline_user_args():
+		app._set_stat("look", "table", "")
 	root.add_child(app)
 	if part == "solo":
 		await play_solo()
@@ -88,21 +92,31 @@ func clean_up() -> void:
 
 func play_turns() -> void:
 	await shot("1_menu")
+	check_menu()
 	app._show_help()
 	await shot("2_help")
 	app._show_settings()
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
-	check(app._overlay_rows.get_child_count() == 10, "all settings shown")
+	var wood: bool = app.Table.style == "wood"
+	check(app._overlay_rows.get_child_count() == (10 if wood else 11), "all settings shown")
 	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
 		app._set_stat("look", "board", "Charcoal")
 		app._apply_settings()
+	if not wood:  # the checks below count rows without Background
+		app._set_stat("look", "table", "wood")
+		app._show_settings()
 	for style: Array in [[4, 2, "simple"], [5, 2, "simple_clear"], [4, 3, "classic"], [4, 1, "clear"], [5, 1, "faces"]]:
 		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
 		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
 	await check_music()
+	for args: Array in [["flat", "felt"], ["plain", ""]]:
+		if args[0] in OS.get_cmdline_user_args():
+			app._set_stat("look", "table", args[1])
+	app._apply_settings()
+	check(app._table._surface.visible == (app.Table.style != ""), "table is shown unless plain")
 	if "flat" in OS.get_cmdline_user_args():  # covers the other faces and numbers
 		app._set_stat("look", "clear_numbers", true)
 		app._set_stat("look", "faces", "classic")
@@ -189,6 +203,17 @@ func play_turns() -> void:
 
 	for players in [1, 2, 3, 4]:
 		await check_late_game(players)
+
+
+## The menu's loose tiles must never hide its text or buttons.
+func check_menu() -> void:
+	var tiles: Array = app._table._stage.table.get_children()
+	check(tiles.size() > 8 if app.Table.style != "" else not app._table._stage.visible, "menu tiles: %d" % tiles.size())
+	for tile: Node3D in tiles:
+		var middle: Vector2 = app._table._stage.to_screen(Vector2(tile.position.x, tile.position.z) / app.Tile.UNIT, 29.0)
+		for part: Control in app._menu.get_children():
+			if part.visible and part.get_global_rect().grow(70).has_point(middle):
+				check(false, "a menu tile covers %s" % part.get_class())
 
 
 func check_music() -> void:

@@ -11,6 +11,8 @@ const Stage := preload("res://scripts/tile_stage.gd")
 const Scores := preload("res://scripts/scores.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const Ads := preload("res://scripts/ads.gd")
+const Table := preload("res://scripts/table.gd")
+const CHINESE_NAME := preload("res://assets/table/name.png")
 const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
 const MATCH_SECONDS := 0.8
 const BOARD_COLORS := {
@@ -51,6 +53,8 @@ var _resolving := false
 var _stat_clock := 0  # 0 off, -1 counting up, otherwise seconds allowed
 var _clock_second := -1
 
+var _table := Table.new()
+var _chinese := TextureRect.new()
 var _margin := MarginContainer.new()
 var _menu := VBoxContainer.new()
 var _menu_buttons := GridContainer.new()
@@ -156,6 +160,7 @@ func _enter_game(toss: bool) -> void:
 	_resolving = false
 	_overlay.hide()
 	_menu.hide()
+	_scatter()
 	_game.show()
 	_build_collections()
 	_display.show_kinds([])
@@ -364,8 +369,15 @@ func _apply_settings() -> void:
 	_sounds.track = _stat("sound", "track", "")
 	_sounds.music = _stat("sound", "music", false)
 	_board.foam_color = BOARD_COLORS.get(_stat("look", "board", ""), BOARD_COLORS.Charcoal)
-	RenderingServer.set_default_clear_color(
-		BACKGROUND_COLORS.get(_stat("look", "background", ""), BACKGROUND_COLORS.Forest))
+	var background: Color = BACKGROUND_COLORS.get(_stat("look", "background", ""), BACKGROUND_COLORS.Forest)
+	RenderingServer.set_default_clear_color(background)
+	Table.style = _stat("look", "table", "wood")
+	_table.apply_style(background)
+	_chinese.visible = Table.style != ""
+	for label: Label in [_status, _picked]:  # readable on wood grain
+		label.add_theme_constant_override("outline_size", 14 if Table.style != "" else 0)
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_scatter()
 
 
 func _show_settings() -> void:
@@ -373,7 +385,9 @@ func _show_settings() -> void:
 	_add_choice("Tiles", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_swatches("Tile backs", "back", BACK_COLORS, "Green")
 	_add_swatches("Board", "board", BOARD_COLORS, "Charcoal")
-	_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
+	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
+	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
+		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
 	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces())
 	if _faces() != "classic":  # has its own numbers
 		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
@@ -468,7 +482,18 @@ func show_menu() -> void:
 	_overlay.hide()
 	_game.hide()
 	_menu.show()
+	_scatter()
 	_continue.visible = FileAccess.file_exists(save_path)
+
+
+## Lays the menu's tiles around whatever it shows right now.
+func _scatter() -> void:
+	var taken := Rect2()
+	if _menu.is_visible_in_tree():
+		for part: Control in _menu.get_children():
+			if part.visible and part.size.y > 0.0:
+				taken = part.get_global_rect() if not taken.has_area() else taken.merge(part.get_global_rect())
+	_table.scatter(taken)
 
 
 ## Names, set size and clock, before a new game.
@@ -617,6 +642,8 @@ func _build_ui() -> void:
 	look.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	theme = look
 
+	_table.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_table)
 	_margin.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_margin)
 
@@ -630,6 +657,12 @@ func _build_ui() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 112)
 	_menu.add_child(title)
+	_menu.sort_children.connect(_scatter, CONNECT_DEFERRED)
+	_chinese.texture = CHINESE_NAME
+	_chinese.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_chinese.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_chinese.custom_minimum_size.y = 130
+	_menu.add_child(_chinese)
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 60
 	_menu.add_child(spacer)

@@ -6,6 +6,8 @@ signal tile_tapped(index: int)
 const Layout := preload("res://scripts/tile_layout.gd")
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
+const Table := preload("res://scripts/table.gd")
+const EDGE := 14.0  # how far the mat reaches past where tiles can lie
 const MAX_ZOOM := 4.0
 const TAP_SLOP := 18.0  # finger movement still counted as a tap
 const NEAR_MISS := 16.0  # mat units around a tile that still count as a hit
@@ -14,6 +16,7 @@ var tiles: Dictionary = {}  # index -> Tile, only tiles still on the mat
 var _stage := Stage.new()
 var _world := Node3D.new()  # turned sideways in landscape
 var _mat := MeshInstance3D.new()
+var _stitching := MeshInstance3D.new()
 var foam_color := Color("23262a")
 var turned := false:  # mat lies sideways, for landscape
 	set(value):
@@ -38,6 +41,10 @@ func _init() -> void:
 	_mat.position = Vector3(Layout.MAT.x / 2, -10, Layout.MAT.y / 2) * Tile.UNIT
 	_mat.material_override = StandardMaterial3D.new()
 	_world.add_child(_mat)
+	_stitching.mesh = _stitches()
+	_stitching.material_override = StandardMaterial3D.new()
+	_stitching.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_world.add_child(_stitching)
 	resized.connect(_apply_view)
 
 
@@ -49,6 +56,8 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 	# In 3D the light dims the mat, so start brighter to end up at the chosen colour.
 	foam.albedo_color = foam_color if Stage.flat else Color(foam_color.r * 1.35, foam_color.g * 1.35, foam_color.b * 1.35)
 	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if Stage.flat else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	_stitching.visible = Table.style != ""
+	_stitching.material_override.albedo_color = foam_color.lerp(Color("e8c98a"), 0.55)
 	for tile: Tile in tiles.values():
 		tile.queue_free()
 	tiles.clear()
@@ -114,6 +123,49 @@ func _apply_view() -> void:
 	_world.position.x = Layout.MAT.y * Tile.UNIT if turned else 0.0
 	_world.rotation.y = -PI / 2 if turned else 0.0
 	_stage.look(_offset, s)
+	queue_redraw()
+
+
+## A row of short stitches just inside the mat's edge.
+func _stitches() -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var low := -Vector2.ONE * EDGE / 2.0
+	var high := Layout.MAT - low
+	for axis in 2:
+		var along := Vector2(1, 0) if axis == 0 else Vector2(0, 1)
+		var length := (high - low).dot(along)
+		var count := roundi(length / 36.0)
+		for side in 2:
+			for i in count:
+				var middle := along * (i + 0.5) * length / count + (Vector2.ONE - along) * (high - low) * side + low
+				var half := along * 11.0 + (Vector2.ONE - along) * 2.2
+				var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
+				for corner: Vector2 in corners:
+					var at := middle + corner * half
+					points.append(Vector3(at.x, 0.4, at.y) * Tile.UNIT)
+					normals.append(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## The mat's shadow on the table.
+func _draw() -> void:
+	if Table.style == "":
+		return
+	var s := _view_scale()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0, 0, 0, 0.5)
+	box.shadow_color = Color(0, 0, 0, 0.5)
+	box.shadow_size = 16
+	box.shadow_offset = Vector2(0, 5)
+	box.set_corner_radius_all(8)
+	draw_style_box(box, Rect2(_offset, _mat_size() * s).grow(EDGE * s * 0.8))
 
 
 func _zoom_at(point: Vector2, factor: float) -> void:
