@@ -38,6 +38,7 @@ func _init() -> void:
 	test_match_passes_turn()
 	test_groups()
 	test_names()
+	test_glyphs()
 	test_full_games()
 	test_save_round_trip()
 	test_layout()
@@ -103,6 +104,22 @@ func test_names() -> void:
 	check(names.size() == Rules.KIND_COUNT, "every kind has its own name")
 	check(Rules.tile_name(12) == "4 Bamboo" and Rules.tile_name(26) == "9 Characters", "suit names")
 	check(Rules.tile_name(33) == "White Dragon" and Rules.tile_name(41) == "Winter Season", "honour names")
+
+
+## Every non-Latin character in the code must be in the bundled font, because a
+## phone may not have it. The PC's own fonts would hide the problem.
+func test_glyphs() -> void:
+	var font: FontFile = load("res://assets/fonts/tile_glyphs.ttf")
+	check(not font.allow_system_fallback, "tiles never fall back to system fonts")
+	for digit in "123456789":
+		check(font.has_char(digit.unicode_at(0)), "digit %s is in the bundled font" % digit)
+	var seen := 0
+	for path in ["tile_view", "board", "main", "game_rules"]:
+		for c in FileAccess.get_file_as_string("res://scripts/%s.gd" % path):
+			if c.unicode_at(0) > 0x7F:
+				seen += 1
+				check(path == "tile_view" and font.has_char(c.unicode_at(0)), "%s in %s.gd is in the bundled font" % [c, path])
+	check(seen >= 24, "found the tile characters")
 
 
 func test_full_games() -> void:

@@ -16,6 +16,7 @@ var _offset := Vector2.ZERO  # where the mat's top left sits, in board pixels
 var _touches: Dictionary = {}
 var _travel := 0.0
 var _multi := false
+var _toss: Tween  # runs until every tile has landed
 
 
 func _init() -> void:
@@ -41,6 +42,11 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 	_zoom = 1.0
 	_offset = Vector2.ZERO
 	_apply_view()
+	if _toss:
+		_toss.kill()
+	if toss:
+		_toss = create_tween()
+		_toss.tween_interval(1.1)
 	for i in kinds.size():
 		if claimed_by[i] != -1:
 			continue
@@ -59,6 +65,11 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 			var tween := tile.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 			tween.tween_property(tile, "position", target, 0.7).set_delay(delay)
 			tween.tween_property(tile, "rotation", spots[i].z, 0.7).set_delay(delay)
+
+
+## Tiles can't be picked mid-toss: picks are final, and a moving tile is easy to miss.
+func is_tossing() -> bool:
+	return _toss != null and _toss.is_running()
 
 
 func claim(index: int) -> void:
@@ -131,6 +142,8 @@ func _drag(finger: int, to: Vector2) -> void:
 
 
 func _tap(point: Vector2) -> void:
+	if is_tossing():
+		return
 	var on_mat := (point - _offset) / _view_scale()
 	var nearest := -1
 	var least := NEAR_MISS

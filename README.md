@@ -47,3 +47,9 @@ and SDK paths in Godot's editor settings, then:
 - Test on phones, then a signed release build for Google Play
 - Banner ads and a "remove ads" purchase
 - Final tile art and sound
+- Credits screen with the Godot and font licences
+
+## Credits
+
+Tile characters use a subset of [Yuji Boku](https://github.com/Kinutafontfactory/Yuji)
+under the SIL Open Font License (`assets/fonts/OFL.txt`).

@@ -62,8 +62,8 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute("user://shots")
 	var part := "solo" if "solo" in OS.get_cmdline_user_args() else "turns"
 	app = load("res://scenes/main.tscn").instantiate()
-	app.save_path = "user://test_%s.save" % part
-	app.stats_path = "user://test_%s.cfg" % part
+	app.save_path = "user://test_%s_%d.save" % [part, OS.get_process_id()]
+	app.stats_path = "user://test_%s_%d.cfg" % [part, OS.get_process_id()]
 	clean_up()
 	root.add_child(app)
 	if part == "solo":
@@ -87,7 +87,13 @@ func play_turns() -> void:
 	await shot("2_help")
 
 	app.new_game(3)
-	await create_timer(1.3).timeout
+	for frame in 3:  # let the layout settle so the tap lands on the mat
+		await process_frame
+	check(app._board.is_tossing(), "toss is still running")
+	tap_tile(0)
+	check(app.rules.picks.is_empty(), "taps ignored during the toss")
+	while app._board.is_tossing():
+		await process_frame
 	await shot("3_toss")
 	var r: Rules = app.rules
 	var up := find(true)
@@ -128,7 +134,8 @@ func play_turns() -> void:
 func play_solo() -> void:
 	app.new_game(1)
 	Engine.time_scale = 20.0
-	await create_timer(2.0).timeout
+	while app._board.is_tossing():
+		await process_frame
 	while not app.rules.is_over():
 		var a := find(true)
 		if a == -1:
