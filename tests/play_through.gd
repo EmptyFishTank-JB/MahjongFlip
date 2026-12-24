@@ -207,6 +207,8 @@ func check_late_game(players: int) -> void:
 		var panel: Control = app._collections.get_child(p)
 		var newest: Rect2 = panel.stack_rect(panel._stacks.size() - 1)
 		check(panel._stacks.size() == r.scores[p] and Rect2(Vector2.ZERO, panel.size).encloses(newest), "%d players: collection %d shows the newest pair" % [players, p + 1])
+	for p in players:
+		check(newest_is_drawn(app._collections.get_child(p)), "%d players: collection %d is really drawn" % [players, p + 1])
 	var first: Control = app._collections.get_child(0)
 	print("   %d wide, tiles %d px" % [first._per_row, first.stack_rect(0).size.x])
 	var all_fit: bool = first.stack_rect(0).position.x >= 0.0 and Rect2(Vector2.ZERO, first.size).encloses(first.stack_rect(first._stacks.size() - 1))
@@ -229,6 +231,15 @@ func check_late_game(players: int) -> void:
 		check(screen.encloses(part.get_global_rect()), "%s is on screen" % part.get_class())
 
 
+## Looks for the ivory of the newest tile in the picture itself.
+func newest_is_drawn(panel: Control) -> bool:
+	var image: Image = panel._stage.viewport.get_texture().get_image()
+	var spot: Rect2 = panel.stack_rect(panel._stacks.size() - 1)
+	var at := Vector2i(spot.position + Vector2(spot.size.x * 0.5, spot.size.y * 0.04 + 3))
+	var color := image.get_pixelv(at.clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
+	return color.a > 0.9 and color.r > 0.6 and color.g > 0.6
+
+
 func play_solo() -> void:
 	var earlier := []
 	for i in 10:
@@ -248,6 +259,7 @@ func play_solo() -> void:
 		await create_timer(1.5).timeout
 	Engine.time_scale = 1.0
 	app._overlay.hide()
+	check(newest_is_drawn(app._collections.get_child(0)), "full collection is really drawn")
 	await shot("8_solo_full")
 	app._overlay.show()
 	await create_timer(0.6).timeout

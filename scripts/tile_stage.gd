@@ -18,6 +18,8 @@ var _camera := Camera3D.new()
 var _sun := DirectionalLight3D.new()
 var _offset := Vector2.ZERO
 var _scale := 1.0
+var _rests := false
+var _frames_left := 0
 
 
 func _init() -> void:
@@ -49,6 +51,8 @@ func _init() -> void:
 	viewport.add_child(table)
 	apply_style()
 	resized.connect(_aim)
+	resized.connect(_redraw_if_resting)
+	viewport.size_changed.connect(_redraw_if_resting)
 
 
 func apply_style() -> void:
@@ -91,6 +95,26 @@ func to_table(pixel: Vector2, height: float) -> Vector2:
 	return Vector2(p.x, (p.y + height * rise) / flatten)
 
 
-## For scenes that only change now and then: draw one frame, then stop.
+## For scenes that only change now and then: draw a few frames, then rest to save
+## battery. Anything that could wipe the picture starts it drawing again.
 func draw_once() -> void:
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_rests = true
+	_frames_left = 4
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+func _process(_delta: float) -> void:
+	if _rests and _frames_left > 0:
+		_frames_left -= 1
+		if _frames_left == 0:
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+func _redraw_if_resting() -> void:
+	if _rests:
+		draw_once()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_APPLICATION_RESUMED:
+		_redraw_if_resting()
