@@ -25,6 +25,14 @@ device. Built with Godot 4.8 for Android.
     godot_console --path . --script res://tests/play_through.gd -- turns
     godot_console --path . --script res://tests/play_through.gd -- solo
 
+## Build for Android
+
+Needs the Godot 4.8 export templates, Java 17, and the Android SDK with
+`platform-tools`, `build-tools/36.1.0` and `platforms/android-36`. Set the Java
+and SDK paths in Godot's editor settings, then:
+
+    godot_console --headless --path . --export-debug Android build/mahjong-flip-debug.apk
+
 ## Layout
 
 - `scripts/game_rules.gd`: rules only, no graphics
@@ -36,6 +44,6 @@ device. Built with Godot 4.8 for Android.
 
 ## To do
 
-- Android build
+- Test on phones, then a signed release build for Google Play
 - Banner ads and a "remove ads" purchase
 - Final tile art and sound
