@@ -8,6 +8,7 @@ const SHADER: Shader = preload("res://scripts/tile_3d.gdshader")
 const UNIT := 0.01
 const THICKNESS := 58.0  # layout units
 const SIZE := Vector3(Layout.TILE.x, THICKNESS, Layout.TILE.y) * UNIT
+const EDGE := 8.0  # layout units; the face is only flat inside this rounded edge
 const LIFT := 0.35  # how far a picked tile rises
 const FLIP_SECONDS := 0.32
 
@@ -38,7 +39,7 @@ var _motion: Tween
 
 func _init() -> void:
 	if _mesh == null:
-		_mesh = rounded_box(SIZE / 2.0, 0.11)
+		_mesh = rounded_box(SIZE / 2.0, EDGE * UNIT, 6)
 		_glow_material = StandardMaterial3D.new()
 		_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_glow_material.albedo_color = Color("ffd23f")

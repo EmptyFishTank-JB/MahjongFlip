@@ -5,6 +5,10 @@ extends "res://tools/tile_art.gd"
 const ROWS := [[1], [1, 1], [1, 1, 1], [2, 2], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3]]
 
 
+func _init() -> void:
+	fit = 0.9
+
+
 func _draw_dots() -> void:
 	_draw_pips(kind + 1, false)
 
@@ -18,7 +22,7 @@ func _draw_white_dragon() -> void:
 
 
 func _draw_pips(count: int, bamboo: bool) -> void:
-	draw_set_transform(Vector2(2, 8), 0.0, Vector2(0.88, 0.88))  # room for the corner number
+	draw_set_transform(Vector2(3, 10), 0.0, Vector2(0.86, 0.86))  # room for the corner number
 	var rows: Array = ROWS[count - 1]
 	var step_y := 34.0 if rows.size() == 3 else 48.0
 	for r in rows.size():
@@ -67,25 +71,20 @@ func _draw_plain_stalk(center: Vector2, wide: float, tall: float, color: Color) 
 
 
 func _draw_flower(which: int) -> void:
-	draw_set_transform(Vector2(0, 52), 0.0, Vector2(1.05, 1.05))
+	draw_set_transform(Vector2(0, 54), 0.0, Vector2(1.1, 1.12))
 	match which:
 		0:  # Plum: round five-petal blossoms on a bare branch
 			var bark := Color("6b4530")
 			draw_polyline(PackedVector2Array([Vector2(-36, -8), Vector2(-12, -20), Vector2(8, -28), Vector2(34, -52)]), bark, 5.0, true)
 			draw_line(Vector2(-4, -23), Vector2(-20, -46), bark, 3.5, true)
-			for spot: Vector3 in [Vector3(12, -28, 1.0), Vector3(-20, -44, 0.8), Vector3(33, -50, 0.55)]:
+			for spot: Vector3 in [Vector3(12, -28, 1.0), Vector3(-20, -44, 0.8), Vector3(30, -50, 0.55)]:
 				var center := Vector2(spot.x, spot.y)
 				for i in 5:
 					_dot(center + Vector2.from_angle(TAU * i / 5.0 - PI / 2) * 9 * spot.z, 7.5 * spot.z, Color("e0457b"))
 				_dot(center, 5 * spot.z, Color("f7d154"))
 		1:  # Orchid: long arching leaves and a violet bloom
-			for tip: Vector2 in [Vector2(-38, -30), Vector2(-26, -50), Vector2(38, -26)]:
-				var bend := Vector2(tip.x * 0.45, tip.y - 8)
-				var blade := PackedVector2Array()
-				for i in 9:
-					var t := i / 8.0
-					blade.append(Vector2(0, -4).lerp(bend, t).lerp(bend.lerp(tip, t), t))
-				draw_polyline(blade, GREEN, 4.0, true)
+			for tip: Vector2 in [Vector2(-38, -28), Vector2(-24, -50), Vector2(38, -24)]:
+				_blade(Vector2(0, -4), Vector2(tip.x * 0.45, tip.y - 10), tip, 3.0, GREEN)
 			draw_line(Vector2(0, -4), Vector2(12, -36), GREEN, 3.0, true)
 			var heart := Vector2(12, -38)
 			for i in 5:

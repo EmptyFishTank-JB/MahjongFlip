@@ -21,6 +21,7 @@ const WINDS := ["東", "南", "西", "北"]
 const FLOWERS := ["梅", "蘭", "菊", "竹"]
 const SEASONS := ["春", "夏", "秋", "冬"]
 const SEASON_LABELS := ["SPR", "SUM", "FAL", "WIN"]
+const SHARPNESS := 9.0  # letters are made this much bigger, as the bake enlarges them
 const LEFT := Vector2(-33, -46)
 const RIGHT := Vector2(33, -46)
 ## Dots, 1 to 9: x, y, radius, colour.
@@ -50,6 +51,7 @@ const STALKS := [
 
 var kind := 0
 var clear_numbers := false
+var fit := 0.87  # shrinks the drawing to stay clear of the tile's rounded edge
 
 
 func _draw() -> void:
@@ -74,13 +76,13 @@ func _draw() -> void:
 		_draw_white_dragon()
 	elif kind < 38:
 		_draw_flower(kind - 34)
-		_glyph(FLOWERS[kind - 34], Vector2(-27, -42), 36, PINK, 2)
+		_glyph(FLOWERS[kind - 34], Vector2(-25, -42), 36, PINK, 1)
 		_number(kind - 33, RIGHT, RED)
 	else:
 		draw_set_transform(Vector2(0, 23), 0.0, Vector2(0.9, 0.9))
 		_draw_season(kind - 38)
 		draw_set_transform(Vector2.ZERO)
-		_glyph(SEASONS[kind - 38], Vector2(0, 43), 37, INK, 2)
+		_glyph(SEASONS[kind - 38], Vector2(0, 43), 38, INK, 2)
 		_number(kind - 37, LEFT, INK)
 		# always the clear letters: the brush R looks like an A
 		var width := CLEAR_NUMBERS.get_string_size(SEASON_LABELS[kind - 38], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
@@ -101,8 +103,8 @@ func _number(number: int, center: Vector2, color: Color) -> void:
 
 func _glyph(text: String, center: Vector2, size: int, color: Color, weight := 3, font := GLYPHS) -> void:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	draw_string_outline(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, weight, color)
-	draw_string(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	draw_string_outline(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, weight, color, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, SHARPNESS)
+	draw_string(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, SHARPNESS)
 
 
 # --- Suits and dragons ---
@@ -164,7 +166,7 @@ func _draw_stalk(wide: float, tall: float, color: Color) -> void:
 		draw_colored_polygon(shape, color)
 		draw_line(
 			Vector2(-waist * 0.25, inner + side * bend),
-			Vector2(-waist * 0.25, outer - side * bend), color.lightened(0.55), wide * 0.15, true)
+			Vector2(-waist * 0.25, outer - side * bend), color.lightened(0.62), wide * 0.17, true)
 
 
 ## The 1 of bamboo is a bird on most sets.
@@ -186,7 +188,9 @@ func _draw_bird() -> void:
 	draw_line(Vector2(3, 38), Vector2(3, 52), RED, 2.5, true)
 	# body, neck and head
 	_ellipse(Vector2(-3, 25), Vector2(19, 15), -0.35, GREEN)
-	draw_colored_polygon(PackedVector2Array([Vector2(-20, 24), Vector2(-28, -6), Vector2(-14, -8), Vector2(4, 14)]), GREEN)
+	for i in 40:  # neck
+		var t := i / 39.0
+		_dot(Vector2(-21, -8).lerp(Vector2(-10, 10), t).lerp(Vector2(-10, 10).lerp(Vector2(-4, 24), t), t), lerpf(8.5, 14.0, t), GREEN)
 	_dot(Vector2(-21, -8), 9.5, GREEN)
 	draw_colored_polygon(PackedVector2Array([Vector2(-29, -12), Vector2(-42, -5), Vector2(-29, -3)]), ORANGE)
 	for tip: Vector2 in [Vector2(-22, -28), Vector2(-14, -27), Vector2(-7, -22)]:
@@ -194,9 +198,11 @@ func _draw_bird() -> void:
 	_dot(Vector2(-24, -9), 2.8, IVORY)
 	_dot(Vector2(-24.5, -9), 1.5, INK)
 	# breast and wing
-	_ellipse(Vector2(-13, 25), Vector2(6, 10), 0.35, RED)
+	_ellipse(Vector2(-14, 24), Vector2(5.5, 10), 0.35, RED)
+	for y: float in [18.0, 24.0, 30.0]:
+		_dot(Vector2(-14.5 + (y - 18.0) * 0.1, y), 1.4, GOLD)
 	for i in 3:
-		_leaf(Vector2(-8, 18 + i * 4), Vector2(19 - i * 3, 24 + i * 6), 4.5, BLUE.lightened(0.12 * i))
+		_leaf(Vector2(-8, 17 + i * 4), Vector2(21 - i * 3, 22 + i * 6), 5.0, BLUE.lightened(0.14 * i), GOLD)
 
 
 func _draw_white_dragon() -> void:
@@ -266,13 +272,13 @@ func _draw_flower(which: int) -> void:
 
 func _draw_plum() -> void:
 	var bark := Color("6b4530")
-	draw_polyline(PackedVector2Array([Vector2(-40, 57), Vector2(-20, 40), Vector2(-4, 34), Vector2(14, 12), Vector2(36, -14)]), bark, 5.5, true)
+	draw_polyline(PackedVector2Array([Vector2(-40, 57), Vector2(-20, 40), Vector2(-4, 34), Vector2(14, 12), Vector2(33, -14)]), bark, 5.5, true)
 	draw_polyline(PackedVector2Array([Vector2(-20, 40), Vector2(-28, 18), Vector2(-24, -4)]), bark, 4.0, true)
 	draw_polyline(PackedVector2Array([Vector2(-4, 34), Vector2(18, 42), Vector2(36, 38)]), bark, 3.5, true)
 	for bud: Vector2 in [Vector2(-24, -8), Vector2(38, 36), Vector2(-39, 34)]:
 		_dot(bud, 5, Color("c2326a"))
 	draw_line(Vector2(-27, 30), Vector2(-37, 34), bark, 2.5, true)
-	for spot: Vector3 in [Vector3(8, 16, 1.45), Vector3(-25, 10, 0.95), Vector3(32, -12, 0.9), Vector3(14, 46, 0.8)]:
+	for spot: Vector3 in [Vector3(8, 16, 1.45), Vector3(-25, 10, 0.95), Vector3(29, -12, 0.9), Vector3(14, 46, 0.8)]:
 		var center := Vector2(spot.x, spot.y)
 		for i in 5:
 			var way := Vector2.from_angle(TAU * i / 5.0 - PI / 2)

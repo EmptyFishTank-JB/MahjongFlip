@@ -36,6 +36,10 @@ const STICKS := [
 ]
 
 
+func _init() -> void:
+	fit = 0.92
+
+
 func _draw() -> void:
 	draw_rect(Rect2(-SIZE / 2.0, SIZE), IVORY)
 	if kind < 27:
@@ -58,10 +62,10 @@ func _draw() -> void:
 		for at: Vector2 in sticks[2]:
 			_draw_stick(at, sticks[0], PAINT)
 	elif kind < 27:
-		_stretched(BIG_FIVE if kind == 22 else NUMERALS[kind - 18], Vector2(5, -27), 50, Vector2(1.05, 0.8), BLACK)
+		_stretched(BIG_FIVE if kind == 22 else NUMERALS[kind - 18], Vector2(6, -28), 52, Vector2(1.08, 0.8), BLACK)
 		_stretched("萬", Vector2(0, 24), 62, Vector2(1.05, 1.0), PAINT)
 	elif kind < 31:
-		_print(WIND_LETTERS[kind - 27], Vector2(-34, -46), 26, PAINT)
+		_print(WIND_LETTERS[kind - 27], Vector2(-30 if kind == 29 else -34, -46), 26, PAINT)
 		_stretched(WINDS[kind - 27], Vector2(1, 10), 66, Vector2(1.05, 1.12), BLACK)
 	elif kind < 34:
 		_print(DRAGON_LETTERS[kind - 31], Vector2(-35, -46), 26, PAINT)
@@ -72,7 +76,7 @@ func _draw() -> void:
 		else:
 			_draw_frame()
 	elif kind < 38:
-		_glyph(FLOWERS[kind - 34], Vector2(-26, -39), 34, BLACK, 1)
+		_glyph(FLOWERS[kind - 34], Vector2(-25, -39), 35, BLACK, 1)
 		_print(str(kind - 33), Vector2(32, -40), 34, PAINT)
 		[_plum, _orchid, _chrysanthemum, _bamboo][kind - 34].call()
 	else:
@@ -85,12 +89,12 @@ func _draw() -> void:
 
 ## Godot's own plain font (Open Sans), a little bolder.
 func _print(text: String, center: Vector2, size: int, color: Color) -> void:
-	_glyph(text, center, size, color, 2, ThemeDB.fallback_font)
+	_glyph(text, center, size, color, 1, ThemeDB.fallback_font)
 
 
 func _stretched(text: String, center: Vector2, size: int, stretch: Vector2, color: Color) -> void:
 	draw_set_transform(center, 0.0, stretch)
-	_glyph(text, Vector2.ZERO, size, color, 2)
+	_glyph(text, Vector2.ZERO, size, color, 3)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -119,21 +123,25 @@ func _draw_big_coin(center: Vector2, radius: float) -> void:
 	_dot(center, radius, LEAF)
 	_dot(center, radius * 0.87, GROOVE)
 	_dot(center, radius * 0.8, LEAF)
-	for i in 10:  # pointed arches
+	for i in 10:  # pointed arches, like horseshoes
 		var out := Vector2.from_angle(TAU * i / 10.0 + PI / 10)
 		var side := out.orthogonal()
-		var arch := PackedVector2Array([
-			out * 0.4 + side * 0.09, out * 0.56 + side * 0.15, out * 0.66 + side * 0.13, out * 0.76,
-			out * 0.66 - side * 0.13, out * 0.56 - side * 0.15, out * 0.4 - side * 0.09,
-		])
-		for p in arch.size():
-			arch[p] = center + arch[p] * radius
-		draw_colored_polygon(arch, GROOVE)
-		draw_line(center + out * radius * 0.4, center + out * radius * 0.58, LEAF, radius * 0.07, true)
+		for layer: Array in [[1.0, 0.0, GROOVE], [0.42, 0.06, LEAF]]:
+			var half: float = layer[0]
+			var drop: float = layer[1]
+			var arch := PackedVector2Array([
+				out * 0.42 + side * 0.105 * half, out * 0.58 + side * 0.165 * half, out * (0.69 - drop) + side * 0.12 * half,
+				out * (0.76 - drop * 1.6), out * (0.69 - drop) - side * 0.12 * half, out * 0.58 - side * 0.165 * half, out * 0.42 - side * 0.105 * half,
+			])
+			for p in arch.size():
+				arch[p] = center + arch[p] * radius
+			draw_colored_polygon(arch, layer[2])
 	_dot(center, radius * 0.4, GROOVE)
 	_dot(center, radius * 0.33, PAINT)
 	for i in 4:
-		_dot(center + Vector2.from_angle(TAU * i / 4.0 + PI / 4) * radius * 0.16, radius * 0.09, GROOVE)
+		var way := Vector2.from_angle(TAU * i / 4.0 + PI / 4)
+		_dot(center + way * radius * 0.17, radius * 0.085, GROOVE)
+		_leaf(center + way * radius * 0.02, center + way * radius * 0.24, radius * 0.06, GROOVE)
 
 
 ## A scalloped stick with a groove down the middle.
@@ -168,13 +176,13 @@ func _draw_perched_bird() -> void:
 	for end: Vector2 in [Vector2(-28, -2), Vector2(29, -5)]:
 		_dot(end, 5.0, LEAF)
 		_dot(end, 2.6, GROOVE)
-	for feather: Array in [[Vector2(-9, 4), Vector2(-9, 18), Vector2(-3, 31)], [Vector2(-3, 5), Vector2(0, 24), Vector2(8, 46)], [Vector2(4, 5), Vector2(6, 24), Vector2(10, 45)], [Vector2(11, 3), Vector2(12, 20), Vector2(13, 38)]]:
-		_stroke(feather, 3.4)
+	for feather: Array in [[Vector2(-9, 4), Vector2(-9, 18), Vector2(-3, 31)], [Vector2(-3, 5), Vector2(-1, 24), Vector2(5, 47)], [Vector2(4, 5), Vector2(6, 24), Vector2(11, 46)], [Vector2(11, 3), Vector2(13, 18), Vector2(17, 36)]]:
+		_stroke(feather, 3.6, LEAF, 0.7, 0.4)
 	# body and folded wings
 	_ellipse(Vector2(1, -8), Vector2(15, 14), 0.0, LEAF)
 	_ellipse(Vector2(1, -6), Vector2(10.5, 9.5), 0.0, GROOVE)
 	for x: float in [-6.0, -1.5, 3.0, 7.5]:
-		draw_line(Vector2(x, -14), Vector2(x, -7), LEAF, 2.0, true)
+		_leaf(Vector2(x, -16), Vector2(x, -5), 1.5, LEAF)
 	for side: float in [-1.0, 1.0]:
 		_leaf(Vector2(1 + side * 11, 4), Vector2(1 + side * 19, -29), 4.5, LEAF)
 		_leaf(Vector2(1 + side * 12.5, -3), Vector2(1 + side * 17.5, -24), 2.0, GROOVE)
@@ -204,18 +212,28 @@ func _draw_frame() -> void:
 
 # --- Plants ---
 
-## A smooth line through the points, with round ends.
-func _stroke(points: Array, wide: float, color := LEAF) -> void:
-	var line := PackedVector2Array()
-	for i in points.size() - 1:
+## A smooth brush line through the points. It thins to `start` and `end` of its
+## full width at the two ends.
+func _stroke(points: Array, wide: float, color := LEAF, start := 0.6, end := 0.45) -> void:
+	var parts := points.size() - 1
+	for i in parts:
 		var before: Vector2 = points[maxi(i - 1, 0)]
-		var after: Vector2 = points[mini(i + 2, points.size() - 1)]
-		for step in 10:
-			line.append(points[i].cubic_interpolate(points[i + 1], before, after, step / 10.0))
-	line.append(points[-1])
-	draw_polyline(line, color, wide, true)
-	_dot(line[0], wide * 0.36, color)
-	_dot(line[-1], wide * 0.36, color)
+		var after: Vector2 = points[mini(i + 2, parts)]
+		for step in 60:
+			var along := (i + step / 60.0) / parts
+			var thick := lerpf(start, 1.0, smoothstep(0.0, 0.35, along)) * lerpf(1.0, end, smoothstep(0.55, 1.0, along))
+			_dot(points[i].cubic_interpolate(points[i + 1], before, after, step / 60.0), wide * 0.56 * thick, color)
+
+
+## A blade of grass, thick at the root and pointed at the tip.
+func _grass(points: Array, wide: float) -> void:
+	_stroke(points, wide, LEAF, 1.0, 0.12)
+
+
+## A solid leaf with a carved vein.
+func _veined(base: Vector2, tip: Vector2, wide: float) -> void:
+	_leaf(base, tip, wide, LEAF)
+	_leaf(base.lerp(tip, 0.18), base.lerp(tip, 0.8), 0.75, GROOVE)
 
 
 func _open_leaf(base: Vector2, tip: Vector2, wide: float) -> void:
@@ -228,17 +246,20 @@ func _bud(at: Vector2, radius: float) -> void:
 	_dot(at, radius * 0.45, GROOVE)
 
 
-## A blossom with outlined petals.
+## A blossom with outlined petals and a ring of stamens.
 func _bloom(center: Vector2, radius: float, petals: int, turn := -PI / 2) -> void:
 	var tint := PAINT.lerp(IVORY, 0.55)
-	var out := radius * 0.62
-	var wide := out * sin(PI / petals) * 1.12
+	var out := radius * 0.6
+	var wide := out * sin(PI / petals) * 1.2
 	for i in petals:
 		_dot(center + Vector2.from_angle(TAU * i / petals + turn) * out, wide, PAINT)
 	for i in petals:
-		_dot(center + Vector2.from_angle(TAU * i / petals + turn) * out, wide - 2.0, tint)
-	_dot(center, radius * 0.42, PAINT)
-	_dot(center, radius * 0.24, tint)
+		var way := Vector2.from_angle(TAU * i / petals + turn)
+		_dot(center + way * out, wide - 1.9, tint)
+		_leaf(center + way * radius * 0.35, center + way * radius * 0.85, 0.9, PAINT)
+	_dot(center, radius * 0.4, PAINT)
+	_dot(center, radius * 0.26, tint)
+	_dot(center, radius * 0.11, PAINT)
 
 
 func _plum() -> void:
@@ -250,32 +271,36 @@ func _plum() -> void:
 	_stroke([Vector2(-18, 6), Vector2(-10, 13)], 2.6)
 	_stroke([Vector2(-33, 53), Vector2(-26, 41), Vector2(-8, 42), Vector2(12, 40)], 3.8)
 	_bud(Vector2(-23, 38), 4.6)
-	_leaf(Vector2(-26, 41), Vector2(-36, 55), 3.2, LEAF)
+	_veined(Vector2(-26, 41), Vector2(-36, 55), 3.2)
 	_stroke([Vector2(12, 40), Vector2(24, 30), Vector2(34, 44)], 3.2)
 	_open_leaf(Vector2(18, 32), Vector2(38, 25), 5.0)
 	_bloom(Vector2(-4, 22), 16, 5)
 
 
 func _orchid() -> void:
-	_stroke([Vector2(4, 54), Vector2(-1, 30), Vector2(6, 4), Vector2(17, -14), Vector2(8, -38)], 3.2)
-	_stroke([Vector2(-1, 54), Vector2(-8, 28), Vector2(-13, 4)], 3.2)
-	_stroke([Vector2(-5, 54), Vector2(-12, 28), Vector2(-26, 11), Vector2(-35, 24), Vector2(-28, 42)], 3.2)
-	_stroke([Vector2(8, 54), Vector2(6, 26), Vector2(20, 2), Vector2(35, 14), Vector2(30, 38)], 3.2)
-	_stroke([Vector2(5, 12), Vector2(18, -4), Vector2(30, -5)], 2.6)
+	_grass([Vector2(3, 54), Vector2(0, 30), Vector2(6, 4), Vector2(16, -15), Vector2(7, -40)], 3.6)
+	_grass([Vector2(-3, 54), Vector2(-9, 28), Vector2(-15, -2)], 3.4)
+	_grass([Vector2(-9, 53), Vector2(-17, 28), Vector2(-28, 11), Vector2(-37, 24), Vector2(-32, 42)], 3.5)
+	_grass([Vector2(9, 54), Vector2(8, 26), Vector2(21, 2), Vector2(36, 13), Vector2(33, 40)], 3.5)
+	_grass([Vector2(6, 14), Vector2(17, -4), Vector2(32, -8)], 3.0)
+	_stroke([Vector2(14, 53), Vector2(17, 40), Vector2(19, 27)], 2.6)
+	var heart := Vector2(19, 21)
 	var tint := PAINT.lerp(IVORY, 0.55)
-	for petal: Array in [[Vector2(12, 32), 6.0], [Vector2(20, 6), 6.5], [Vector2(28, 20), 5.5]]:
-		_leaf(Vector2(18, 20) + (Vector2(18, 20) - petal[0]) * 0.25, petal[0], petal[1], PAINT)
-		_leaf(Vector2(18, 20), petal[0].lerp(Vector2(18, 20), 0.2), petal[1] * 0.45, tint)
+	for petal: Array in [[Vector2(7, 18), 4.6], [Vector2(31, 15), 4.6], [Vector2(20, 4), 5.0], [Vector2(11, 33), 4.4], [Vector2(28, 32), 4.4]]:
+		_leaf(heart, petal[0], petal[1], PAINT)
+		_leaf(heart.lerp(petal[0], 0.2), heart.lerp(petal[0], 0.82), petal[1] * 0.5, tint)
+	_dot(heart, 3.2, PAINT)
+	_dot(heart, 1.5, GROOVE)
 
 
 func _chrysanthemum() -> void:
 	_stroke([Vector2(-2, -38), Vector2(8, -46), Vector2(13, -36), Vector2(4, -22), Vector2(9, -8), Vector2(4, 6)], 3.2)
 	for leaf: Array in [[Vector2(5, -18), Vector2(-12, -8)], [Vector2(7, -14), Vector2(22, -20)], [Vector2(8, -4), Vector2(24, 0)], [Vector2(6, -2), Vector2(-9, 4)]]:
-		_leaf(leaf[0], leaf[1], 4.6, LEAF)
+		_veined(leaf[0], leaf[1], 4.6)
 	_stroke([Vector2(-36, 44), Vector2(-28, 30), Vector2(-14, 40), Vector2(6, 41), Vector2(24, 54)], 3.6)
-	_leaf(Vector2(16, 48), Vector2(38, 26), 6.0, LEAF)
-	_leaf(Vector2(12, 45), Vector2(34, 56), 4.0, LEAF)
-	_leaf(Vector2(-22, 34), Vector2(-14, 52), 3.8, LEAF)
+	_veined(Vector2(16, 48), Vector2(38, 26), 6.0)
+	_veined(Vector2(12, 45), Vector2(34, 56), 4.0)
+	_veined(Vector2(-22, 34), Vector2(-14, 52), 3.8)
 	_bloom(Vector2(0, 22), 16.5, 8)
 	_bloom(Vector2(0, 22), 8.5, 6)
 
@@ -288,12 +313,12 @@ func _bamboo() -> void:
 		draw_line(from.lerp(to, 0.2), to.lerp(from, 0.2), GROOVE, 7.0, true)
 	for spray: Array in [[Vector2(18, -14), [Vector2(6, -23), Vector2(38, -22), Vector2(36, -4), Vector2(2, -6), Vector2(18, 4)]], [Vector2(-20, 30), [Vector2(-39, 24), Vector2(-4, 22), Vector2(-34, 50), Vector2(-20, 52), Vector2(-6, 42)]]]:
 		for tip: Vector2 in spray[1]:
-			_leaf(spray[0], tip, 4.2, LEAF)
+			_veined(spray[0], tip, 4.2)
 	for ring: Vector2 in [Vector2(18, -14), Vector2(-33, 11)]:
 		_dot(ring, 5.4, LEAF)
 		_dot(ring, 3.0, GROOVE)
 	for leaf: Array in [[Vector2(14, 18), Vector2(34, 8)], [Vector2(18, 26), Vector2(39, 28)], [Vector2(2, 34), Vector2(-2, 54)], [Vector2(10, 42), Vector2(10, 57)]]:
-		_leaf(leaf[0], leaf[1], 3.2, LEAF)
+		_veined(leaf[0], leaf[1], 3.2)
 
 
 func _spring() -> void:
@@ -319,7 +344,7 @@ func _summer() -> void:
 	_stroke([Vector2(-14, 46), Vector2(4, 50), Vector2(20, 36), Vector2(30, 20), Vector2(22, 10)], 3.4)
 	_stroke([Vector2(28, 22), Vector2(38, 32)], 3.0)
 	for blade: Array in [[Vector2(-6, 50), Vector2(-14, 36)], [Vector2(2, 50), Vector2(-2, 36)], [Vector2(8, 48), Vector2(8, 33)], [Vector2(14, 43), Vector2(17, 28)], [Vector2(2, 50), Vector2(10, 58)], [Vector2(-8, 48), Vector2(-6, 58)]]:
-		_leaf(blade[0], blade[1], 2.6, LEAF)
+		_veined(blade[0], blade[1], 2.6)
 	_bloom(Vector2(-3, 12), 18, 5, -PI / 2 + 0.3)
 
 
@@ -343,10 +368,10 @@ func _autumn() -> void:
 func _winter() -> void:
 	_stroke([Vector2(-26, 2), Vector2(-14, 8), Vector2(-6, 18), Vector2(-2, 36), Vector2(0, 56)], 3.4)
 	for leaf: Array in [[Vector2(-10, 14), Vector2(6, 6)], [Vector2(-5, 24), Vector2(-26, 18)], [Vector2(-3, 34), Vector2(-34, 32)], [Vector2(-2, 44), Vector2(-36, 52)], [Vector2(0, 52), Vector2(-20, 58)], [Vector2(-4, 28), Vector2(8, 20)]]:
-		_leaf(leaf[0], leaf[1], 5.0, LEAF)
+		_veined(leaf[0], leaf[1], 5.0)
 	_stroke([Vector2(6, 56), Vector2(8, 28), Vector2(18, 8), Vector2(36, -4)], 3.4)
 	_stroke([Vector2(10, 56), Vector2(14, 36), Vector2(26, 24)], 3.2)
 	_open_leaf(Vector2(16, 32), Vector2(38, 20), 5.5)
-	_leaf(Vector2(12, 50), Vector2(30, 40), 3.6, LEAF)
+	_veined(Vector2(12, 50), Vector2(30, 40), 3.6)
 	_bloom(Vector2(-10, -9), 16, 7)
 	_dot(Vector2(-10, -9), 2.0, PAINT)
