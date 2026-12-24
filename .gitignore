@@ -1,0 +1,10 @@
+.godot/
+/android/
+/build/
+*.apk
+*.aab
+*.idsig
+# Signing keys and credentials must never be committed
+*.keystore
+*.jks
+export_credentials.cfg

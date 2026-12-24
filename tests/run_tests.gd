@@ -1,0 +1,139 @@
+extends SceneTree
+## godot_console --headless --path . --script res://tests/run_tests.gd
+
+const Rules := preload("res://scripts/game_rules.gd")
+const Layout := preload("res://scripts/tile_layout.gd")
+
+var failures := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL: ", what)
+
+
+func new_game(players: int, rng_seed := 1) -> Rules:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var g := Rules.new()
+	g.start(players, rng)
+	return g
+
+
+## First unclaimed tile with this facing whose group equals / differs from `like`.
+func find(g: Rules, up: bool, like := -1, same := true) -> int:
+	for i in g.kinds.size():
+		if g.claimed_by[i] != -1 or g.face_up[i] != up or i == like:
+			continue
+		if like == -1 or (Rules.match_group(g.kinds[i]) == Rules.match_group(g.kinds[like])) == same:
+			return i
+	return -1
+
+
+func _init() -> void:
+	test_set()
+	test_miss_flips_back_only_new()
+	test_invalid_picks()
+	test_match_passes_turn()
+	test_groups()
+	test_full_games()
+	test_save_round_trip()
+	test_layout()
+	print("FAILED: %d" % failures if failures else "All tests passed")
+	quit(1 if failures else 0)
+
+
+func test_set() -> void:
+	var g := new_game(4)
+	check(g.kinds.size() == 144, "144 tiles")
+	for k in Rules.KIND_COUNT:
+		check(g.kinds.count(k) == (1 if k >= 34 else 4), "copies of kind %d" % k)
+	check(true in g.face_up and false in g.face_up, "toss is mixed")
+
+
+func test_miss_flips_back_only_new() -> void:
+	var g := new_game(2)
+	var up := find(g, true)
+	var down := find(g, false, up, false)
+	check(g.pick(up) and g.pick(down), "both picks accepted")
+	check(g.face_up[down], "picked tile is revealed")
+	g.resolve()
+	check(g.face_up[up], "face-up tile stays up")
+	check(not g.face_up[down], "flipped tile goes back down")
+	check(g.current == 1 and g.turns == 1 and g.pairs_claimed() == 0, "miss passes the turn")
+
+
+func test_invalid_picks() -> void:
+	var g := new_game(2)
+	var a := find(g, false)
+	check(g.pick(a) and not g.pick(a), "can't pick the same tile twice")
+	var b := find(g, false, a, false)
+	var c := find(g, true)
+	check(g.pick(b) and not g.pick(c), "no third pick")
+	check(g.picks == [a, b], "picks are committed")
+
+
+func test_match_passes_turn() -> void:
+	var g := new_game(2)
+	var a := find(g, true)
+	g.pick(a)
+	var b := find(g, false, a, true)
+	if b == -1:
+		b = find(g, true, a, true)
+	g.pick(b)
+	g.resolve()
+	check(g.scores == [1, 0] and g.claimed_by[a] == 0 and g.claimed_by[b] == 0, "pair claimed")
+	check(g.current == 1, "no extra turn after a match")
+	check(not g.pick(a), "claimed tile can't be picked")
+
+
+func test_groups() -> void:
+	check(Rules.match_group(34) == Rules.match_group(37), "flowers match")
+	check(Rules.match_group(38) == Rules.match_group(41), "seasons match")
+	check(Rules.match_group(37) != Rules.match_group(38), "flower is not a season")
+	check(Rules.match_group(0) != Rules.match_group(1), "different dots differ")
+
+
+func test_full_games() -> void:
+	for s in 20:
+		var players := s % 4 + 1
+		var g := new_game(players, s)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		while not g.is_over() and g.turns < 200000:
+			while not g.turn_complete():
+				g.pick(rng.randi_range(0, 143))
+			g.resolve()
+		check(g.is_over(), "random game %d finishes" % s)
+		check(not -1 in g.claimed_by and g.winners().size() >= 1, "all tiles claimed")
+		check(g.current == g.turns % players, "turn order")
+
+
+func test_save_round_trip() -> void:
+	var g := new_game(3)
+	g.pick(find(g, false))
+	var h := Rules.new()
+	h.from_dict(str_to_var(var_to_str(g.to_dict())))
+	check(h.to_dict() == g.to_dict(), "save round trip")
+
+
+func test_layout() -> void:
+	var slowest := 0
+	var half := Layout.TILE / 2.0
+	for s in 30:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		var t0 := Time.get_ticks_msec()
+		var spots := Layout.generate(144, rng)
+		slowest = maxi(slowest, Time.get_ticks_msec() - t0)
+		var overlaps := 0
+		for a in spots.size():
+			var p := Vector2(spots[a].x, spots[a].y)
+			check(Rect2(Vector2.ZERO, Layout.MAT).has_point(p), "tile on mat")
+			for b in range(a + 1, spots.size()):
+				var q := Vector2(spots[b].x, spots[b].y)
+				if Layout.separation(p, spots[a].z, q, spots[b].z, half) != Vector2.ZERO:
+					overlaps += 1
+		check(overlaps == 0, "layout %d has %d overlaps" % [s, overlaps])
+	print("slowest layout: %d ms" % slowest)

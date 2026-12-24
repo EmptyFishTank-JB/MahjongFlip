@@ -1,0 +1,41 @@
+# Mahjong Flip
+
+A memory game with a full set of mahjong tiles, for 1 to 4 players on one
+device. Built with Godot 4.8 for Android.
+
+## Rules
+
+- All 144 tiles (no jokers) are tossed on a mat. Some land face-up, some face-down.
+- A turn is two picks. Each is a face-down tile, which flips over, or one that
+  is already face-up. Picks can't be taken back.
+- Match: the player keeps the pair. Any flower matches any flower, and any
+  season matches any season.
+- No match: tiles flipped this turn go face-down again in the same spot. Tiles
+  that were already face-up stay up.
+- The turn always passes. There are no extra turns.
+- Solo play counts turns and remembers your best.
+
+## Run it
+
+    godot --path .
+
+## Test it
+
+    godot_console --headless --path . --script res://tests/run_tests.gd
+    godot_console --path . --script res://tests/play_through.gd -- turns
+    godot_console --path . --script res://tests/play_through.gd -- solo
+
+## Layout
+
+- `scripts/game_rules.gd`: rules only, no graphics
+- `scripts/tile_layout.gd`: tosses the tiles without overlaps
+- `scripts/tile_view.gd`: tile drawing (placeholder art) and animation
+- `scripts/board.gd`: the mat, tapping, zooming and panning
+- `scripts/main.gd`: screens, turn flow and saving
+- `tabletop-simulator/`: the earlier Tabletop Simulator version (untested)
+
+## To do
+
+- Android build
+- Banner ads and a "remove ads" purchase
+- Final tile art and sound

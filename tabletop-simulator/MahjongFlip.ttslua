@@ -1,0 +1,327 @@
+--[[
+  Mahjong-Flip (麻将翻牌 / "Mahjong Flip") — Global Script
+  ---------------------------------------------------------
+  A memory-match game played with a full Mahjong tile set on a mat.
+
+  SETUP (see README.md for full walkthrough):
+    1. Tag every tile object with:              MahjongTile
+    2. Tag the foam mat object with:             MahjongMat
+    3. Tag the bag that holds the tiles with:    TileBag
+    4. Paste this whole file into the Global script (Scripting > Global).
+    5. Right-click the bag  -> "Shuffle & Scatter Tiles" to start/reset.
+    6. Right-click a tile   -> "Select Tile" to take your turn.
+
+  RULES IMPLEMENTED:
+    - A turn = selecting exactly 2 tiles (right-click "Select Tile").
+    - A selection may be a face-down tile (flipped as part of the action)
+      or an already face-up tile still sitting on the mat.
+    - Selections are final the instant they're made — no take-backs.
+    - Match  -> both tiles are removed to the claiming player's pile,
+                turn passes to the next player (no bonus turn).
+    - No match -> any tile(s) that were face-down and got flipped THIS
+                  turn are flipped back face-down in their exact spot.
+                  Tiles that were already face-up are left untouched.
+    - Turn always passes after resolution, win or lose.
+]]--
+
+-- ===================== CONFIGURATION =====================
+
+local TILE_TAG   = "MahjongTile"
+local MAT_TAG    = "MahjongMat"
+local BAG_TAG    = "TileBag"
+
+local MARGIN            = 0.5   -- inches kept clear from the mat's edge when scattering
+local DROP_HEIGHT        = 3.0   -- world-units above the mat tiles are dropped from
+local SETTLE_WAIT         = 3.0   -- seconds to let physics settle after dropping
+local RESOLVE_WAIT        = 0.8   -- seconds to let the 2nd tile's flip animation play before resolving
+local RETURN_WAIT         = 0.6   -- seconds to let a flip-back animation play before snapping home
+
+-- Where claimed pairs get stacked, relative to table center, per seat color.
+-- Adjust to match your table layout.
+local SCORE_PILE_BASE = {
+  White  = {x = -14, y = 1, z = -10},
+  Red    = {x =  14, y = 1, z = -10},
+  Blue   = {x = -14, y = 1, z =  10},
+  Green  = {x =  14, y = 1, z =  10},
+  Yellow = {x = -18, y = 1, z =   0},
+  Purple = {x =  18, y = 1, z =   0},
+}
+
+-- ===================== STATE =====================
+
+local tileHome    = {}   -- [guid] = {pos = Vector, rot = Vector}
+local tileClaimed = {}   -- [guid] = true once matched & removed from play
+local selections  = {}   -- up to 2 entries: {guid=, obj=, wasFaceUp=bool}
+local scores      = {}   -- [color] = number of pairs claimed
+local scorePileCount = {} -- [color] = number of pairs stacked, for offsetting
+local turnBusy    = false
+local totalTiles  = 0
+
+-- ===================== LOAD =====================
+
+function onLoad()
+  Turns.enable = true
+  Turns.type = 1
+  broadcastToAll("Mahjong-Flip loaded. Right-click the tile bag and choose 'Shuffle & Scatter Tiles' to begin.", {1,1,1})
+end
+
+-- ===================== HELPERS =====================
+
+function getTaggedObjects(tag)
+  local out = {}
+  for _, obj in ipairs(getAllObjects()) do
+    if obj.hasTag(tag) then table.insert(out, obj) end
+  end
+  return out
+end
+
+function getFirstTagged(tag)
+  for _, obj in ipairs(getAllObjects()) do
+    if obj.hasTag(tag) then return obj end
+  end
+  return nil
+end
+
+function tileKey(obj)
+  local n = obj.getName()
+  if n ~= nil and n ~= "" then return n end
+  local d = obj.getDescription()
+  if d ~= nil and d ~= "" then return d end
+  return obj.getGUID() -- fallback: unique per tile, will never "match" -- see README
+end
+
+function msgTo(color, text, tint)
+  broadcastToColor(text, color, tint or {1,1,1})
+end
+
+-- ===================== SCATTER / SETUP =====================
+
+function bagContextMenu(bag)
+  bag.addContextMenuItem("Shuffle & Scatter Tiles", function(color) scatterTiles(bag, color) end)
+end
+
+function matContextMenu(mat)
+  mat.addContextMenuItem("Reset Game (gather tiles to bag)", function(color) resetGame(color) end)
+end
+
+function scatterTiles(bag, color)
+  if turnBusy then return end
+  local mat = getFirstTagged(MAT_TAG)
+  if not mat then
+    broadcastToAll("No object tagged '" .. MAT_TAG .. "' found — cannot scatter.", {1,0.3,0.3})
+    return
+  end
+
+  -- Gather any loose tiles into the bag first, then shuffle.
+  for _, obj in ipairs(getTaggedObjects(TILE_TAG)) do
+    if obj.getGUID() ~= bag.getGUID() then
+      bag.putObject(obj)
+    end
+  end
+  bag.shuffle()
+
+  local matBounds = mat.getBounds()
+  local center = mat.getPosition()
+  local spanX = math.max(matBounds.size.x - MARGIN * 2, 1)
+  local spanZ = math.max(matBounds.size.z - MARGIN * 2, 1)
+
+  local count = bag.getQuantity()
+  if count <= 0 then
+    broadcastToAll("Bag tagged '" .. BAG_TAG .. "' is empty — nothing to scatter.", {1,0.3,0.3})
+    return
+  end
+
+  tileHome = {}
+  tileClaimed = {}
+  selections = {}
+  scores = {}
+  scorePileCount = {}
+  turnBusy = true
+
+  local dropped = {}
+  for i = 1, count do
+    local obj = bag.takeObject({
+      position = {
+        x = center.x + (math.random() - 0.5) * spanX,
+        y = center.y + DROP_HEIGHT + i * 0.05,
+        z = center.z + (math.random() - 0.5) * spanZ,
+      },
+      rotation = {x = 0, y = math.random(0, 359), z = 0},
+      smooth = false,
+    })
+    if obj then
+      obj.addTag(TILE_TAG)
+      -- Randomize which face lands up, same as a real toss-and-flatten:
+      -- roughly half the tiles end up face-up, half face-down.
+      if math.random() < 0.5 then obj.flip() end
+      table.insert(dropped, obj)
+    end
+  end
+
+  totalTiles = #dropped
+  broadcastToAll("Scattering " .. totalTiles .. " tiles...", {1,1,1})
+
+  -- Let them fall and land naturally (mixed face-up/face-down), then lock
+  -- them in place and record each tile's resting spot as its "home".
+  Wait.time(function() lockAndIndex(dropped) end, SETTLE_WAIT)
+end
+
+function lockAndIndex(tiles)
+  for _, obj in ipairs(tiles) do
+    tileHome[obj.getGUID()] = {pos = obj.getPosition(), rot = obj.getRotation()}
+    obj.setLock(true)
+    attachTileMenu(obj)
+  end
+  turnBusy = false
+  broadcastToAll("Tiles are scattered and ready — a mix of face-up and face-down, just like a real toss. " .. (Turns.turn_color or "First player") .. " goes first — right-click a tile and choose 'Select Tile'.", {0.6,1,0.6})
+end
+
+function resetGame(color)
+  if turnBusy then return end
+  local bag = getFirstTagged(BAG_TAG)
+  if not bag then
+    broadcastToAll("No object tagged '" .. BAG_TAG .. "' found — cannot reset.", {1,0.3,0.3})
+    return
+  end
+  for _, obj in ipairs(getTaggedObjects(TILE_TAG)) do
+    obj.setLock(false)
+    if obj.is_face_down ~= nil and not obj.is_face_down then obj.flip() end
+    bag.putObject(obj)
+  end
+  tileHome = {}
+  tileClaimed = {}
+  selections = {}
+  scores = {}
+  scorePileCount = {}
+  broadcastToAll("Tiles gathered back into the bag. Right-click the bag to scatter again.", {1,1,1})
+end
+
+-- ===================== TILE SELECTION / TURN LOGIC =====================
+
+function attachTileMenu(obj)
+  obj.addContextMenuItem("Select Tile", function(color) trySelect(obj, color) end)
+end
+
+function trySelect(obj, color)
+  local guid = obj.getGUID()
+
+  if turnBusy then
+    msgTo(color, "Resolving the previous selection, please wait a moment.", {1,0.8,0.2})
+    return
+  end
+  if Turns.enable and Turns.turn_color ~= "" and Turns.turn_color ~= color then
+    msgTo(color, "It isn't your turn — waiting on " .. Turns.turn_color .. ".", {1,0.4,0.4})
+    return
+  end
+  if tileClaimed[guid] then
+    msgTo(color, "That tile has already been claimed.", {1,0.4,0.4})
+    return
+  end
+  for _, sel in ipairs(selections) do
+    if sel.guid == guid then
+      msgTo(color, "You already picked that tile this turn.", {1,0.8,0.2})
+      return
+    end
+  end
+
+  local wasFaceUp = not obj.is_face_down
+  table.insert(selections, {guid = guid, obj = obj, wasFaceUp = wasFaceUp})
+
+  if not wasFaceUp then
+    obj.flip()
+  end
+  obj.highlightOn({1, 1, 0}, 5)
+
+  if #selections == 2 then
+    turnBusy = true
+    local resolvingColor = color
+    Wait.time(function() resolveTurn(resolvingColor) end, RESOLVE_WAIT)
+  end
+end
+
+function resolveTurn(color)
+  local a, b = selections[1], selections[2]
+  a.obj.highlightOff()
+  b.obj.highlightOff()
+
+  local matched = tileKey(a.obj) == tileKey(b.obj)
+
+  if matched then
+    claimPair(a, b, color)
+  else
+    if not a.wasFaceUp then returnHome(a.obj) end
+    if not b.wasFaceUp then returnHome(b.obj) end
+    broadcastToAll(color .. " did not find a match.", {1,1,1})
+  end
+
+  selections = {}
+  turnBusy = false
+
+  if Turns.enable then Turns.endTurn() end
+  checkGameEnd()
+end
+
+function returnHome(obj)
+  local guid = obj.getGUID()
+  local home = tileHome[guid]
+  obj.flip()
+  Wait.time(function()
+    if home then
+      obj.setPositionSmooth(home.pos, false, true)
+      obj.setRotationSmooth(home.rot, false, true)
+    end
+  end, RETURN_WAIT)
+end
+
+function claimPair(a, b, color)
+  scores[color] = (scores[color] or 0) + 1
+  scorePileCount[color] = (scorePileCount[color] or 0)
+  tileClaimed[a.guid] = true
+  tileClaimed[b.guid] = true
+
+  local base = SCORE_PILE_BASE[color] or {x = 0, y = 5, z = 0}
+  local stackIndex = scorePileCount[color]
+  scorePileCount[color] = stackIndex + 1
+
+  local dest1 = {x = base.x, y = base.y + stackIndex * 0.4, z = base.z}
+  local dest2 = {x = base.x + 0.7, y = base.y + stackIndex * 0.4, z = base.z + 0.3}
+
+  a.obj.setLock(false)
+  b.obj.setLock(false)
+  a.obj.setPositionSmooth(dest1, false, true)
+  b.obj.setPositionSmooth(dest2, false, true)
+
+  broadcastToAll(color .. " matched a pair! (" .. scores[color] .. " total)", {0.4,1,0.4})
+end
+
+function checkGameEnd()
+  local claimedCount = 0
+  for _ in pairs(tileClaimed) do claimedCount = claimedCount + 1 end
+  if totalTiles > 0 and claimedCount >= totalTiles then
+    local best, bestColor = -1, nil
+    local tie = false
+    for c, s in pairs(scores) do
+      if s > best then best, bestColor, tie = s, c, false
+      elseif s == best then tie = true end
+    end
+    if tie then
+      broadcastToAll("Game over! It's a tie at " .. best .. " pairs each.", {1,1,0.4})
+    elseif bestColor then
+      broadcastToAll("Game over! " .. bestColor .. " wins with " .. best .. " pairs!", {1,1,0.4})
+    end
+    Turns.enable = false
+  end
+end
+
+-- ===================== ATTACH MENUS ON LOAD/SPAWN =====================
+
+function onObjectSpawn(obj)
+  if obj.hasTag(BAG_TAG) then bagContextMenu(obj) end
+  if obj.hasTag(MAT_TAG) then matContextMenu(obj) end
+  if obj.hasTag(TILE_TAG) and not tileClaimed[obj.getGUID()] then attachTileMenu(obj) end
+end
+
+Wait.frames(function()
+  for _, obj in ipairs(getTaggedObjects(BAG_TAG)) do bagContextMenu(obj) end
+  for _, obj in ipairs(getTaggedObjects(MAT_TAG)) do matContextMenu(obj) end
+end, 5)
