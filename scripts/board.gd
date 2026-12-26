@@ -17,6 +17,7 @@ var tiles: Dictionary = {}  # index -> Tile, only tiles still on the mat
 var _stage := Stage.new()
 var _world := Node3D.new()  # turned sideways in landscape
 var _mat := MeshInstance3D.new()
+var _side := MeshInstance3D.new()  # the darker edge under it, so it looks thick
 var _trim := MeshInstance3D.new()
 var foam_color := Color("23262a")
 static var fabric := ""  # see Looks.FABRICS
@@ -39,9 +40,14 @@ func _init() -> void:
 	_stage.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_stage)
 	_stage.table.add_child(_world)
-	_mat.position = Vector3(Layout.MAT.x / 2, -10, Layout.MAT.y / 2) * Tile.UNIT
+	_mat.position = Vector3(Layout.MAT.x / 2, -4, Layout.MAT.y / 2) * Tile.UNIT
 	_mat.material_override = StandardMaterial3D.new()
 	_world.add_child(_mat)
+	_side.position = Vector3(Layout.MAT.x / 2, -28, Layout.MAT.y / 2) * Tile.UNIT
+	_side.material_override = StandardMaterial3D.new()
+	_side.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_side.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world.add_child(_side)
 	_trim.material_override = StandardMaterial3D.new()
 	_trim.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_trim.material_override.vertex_color_use_as_albedo = true
@@ -69,7 +75,10 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 	if fabric != "":
 		foam.albedo_color = foam.albedo_color.lightened(0.12)
 	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if Stage.flat else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	_mat.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + EDGE * 2, 20, Layout.MAT.y + EDGE * 2) * Tile.UNIT / 2.0, 0.08)
+	_side.visible = not Stage.flat
+	_side.material_override.albedo_color = foam_color.darkened(0.45)
+	_side.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + EDGE * 2, 50, Layout.MAT.y + EDGE * 2) * Tile.UNIT / 2.0, 0.08)
+	_mat.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + EDGE * 2, 8, Layout.MAT.y + EDGE * 2) * Tile.UNIT / 2.0, 0.035)
 	_trim.visible = Trim.style != "" or Trim.stitching != ""
 	if _trim.visible:
 		var pale := foam_color.get_luminance() > 0.4  # gold wouldn't show on a light mat

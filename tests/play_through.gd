@@ -137,7 +137,7 @@ func play_turns() -> void:
 		if args[0] in OS.get_cmdline_user_args():
 			app._set_stat("look", "table", args[1])
 	app._apply_settings()
-	check(app._table._surface.visible == (app.Table.style != ""), "table is shown unless plain")
+	check(app._table._stage.visible and app._table._top.mesh != null, "table is shown")
 	if "flat" in OS.get_cmdline_user_args():  # covers the other faces and numbers
 		app._set_stat("look", "faces", "classic")
 		app._set_stat("look", "wear", 1)
@@ -424,7 +424,8 @@ func check_menu() -> void:
 			check(not app.Ads.preview or not part.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "menu: %s keeps clear of the ad" % part.get_class())
 	check(app._ads.visible == app.Ads.preview, "menu: ad only when there are ads")
 	var tiles: Array = app._table._stage.table.get_children()
-	check(tiles.size() > 8 and app._table._stage.visible, "menu tiles: %d" % tiles.size())
+	var scenes: int = app._table._decor.scenes.get_children().filter(func(piece: Node3D) -> bool: return piece.visible).size()
+	check(tiles.size() + scenes > 8 and tiles.size() > 5 and app._table._stage.visible, "menu tiles: %d, scenes: %d" % [tiles.size(), scenes])
 	check_decor()
 	for tile: Node3D in tiles:
 		var middle: Vector2 = app._table._stage.to_screen(Vector2(tile.position.x, tile.position.z) / app.Tile.UNIT, 29.0)
@@ -442,7 +443,7 @@ func check_decor() -> void:
 	check(out.size() >= 3 if holiday != "" else out.is_empty(), "%d scenes out for '%s'" % [out.size(), holiday])
 	check(app._table._decor._bulbs.is_empty() == (holiday == ""), "lights only on a holiday")
 	for piece: Node3D in out:
-		var at: Vector2 = app._table._stage.to_screen(Vector2(piece.position.x, piece.position.z) / app.Tile.UNIT, 0.0)
+		var at: Vector2 = app._table._stage.to_screen(Vector2(piece.position.x, piece.position.z) / app.Tile.UNIT, piece.position.y / app.Tile.UNIT)
 		for part: Control in app._menu.get_children() + [app._ads]:
 			if part.visible:
 				check(not part.get_global_rect().grow(20).has_point(at), "a scene stands clear of %s" % part.get_class())

@@ -47,6 +47,22 @@ func _init() -> void:
 		wood.texture = TRAY
 		wood.set_texture_margin_all(32)
 		rim.add_theme_stylebox_override("panel", wood)
+		if not Stage.flat:  # the front of the tray, and its shadow
+			var front := Panel.new()
+			front.show_behind_parent = true
+			front.set_anchors_preset(PRESET_FULL_RECT)
+			front.mouse_filter = MOUSE_FILTER_IGNORE
+			var side := StyleBoxFlat.new()
+			side.bg_color = Color("3b2010")
+			side.set_corner_radius_all(16)
+			side.expand_margin_bottom = 11
+			side.border_width_bottom = 3
+			side.border_color = Color("1d0f07")
+			side.shadow_color = Color(0, 0, 0, 0.6)
+			side.shadow_size = 14
+			side.shadow_offset = Vector2(6, 5)
+			front.add_theme_stylebox_override("panel", side)
+			add_child(front)
 		add_child(rim)
 	resized.connect(func() -> void:
 		if _glide:

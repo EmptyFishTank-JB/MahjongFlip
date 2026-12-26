@@ -4,18 +4,20 @@ extends Control
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
-const WOOD := preload("res://assets/table/wood.png")
-const FELT := preload("res://assets/table/felt.png")
+const Top := preload("res://scripts/table_top.gd")
 const Flourish := preload("res://scripts/flourish.gd")
 const Decor := preload("res://scripts/decor.gd")
 const TILE_PIXELS := 1.35  # game units per layout unit for the menu's tiles
+const EDGE := 100.0  # how much of the screen shows the front of the table, on the menu
 const CLEAR := 26.0  # room between those tiles and the menu's text and buttons
 
 ## "" plain, "wood" or "felt". The trays come with a table.
 static var style := ""
 
-var _surface := TextureRect.new()
-var _shade := TextureRect.new()
+var _top := Top.new()
+var _shadows := Node3D.new()
+var _background := Color.BLACK
+var _spots: Array[Vector3] = []  # what lies on the table: x, y and how much room it takes
 var _taken := Rect2()
 var _last := []
 var _fallen := Control.new()  # the season's petals, leaves or snow on the table
@@ -26,26 +28,13 @@ var _falling := CPUParticles2D.new()  # only behind the menu, so nothing moves d
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for part: Control in [_surface, _shade, _fallen, _stage]:
+	for part: Control in [_stage, _fallen]:
 		part.set_anchors_preset(PRESET_FULL_RECT)
 		part.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(part)
-	_surface.stretch_mode = TextureRect.STRETCH_TILE
-	_surface.texture_repeat = TEXTURE_REPEAT_ENABLED
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.45, 1.0])
-	fade.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.5)])
-	var corners := GradientTexture2D.new()
-	corners.gradient = fade
-	corners.fill = GradientTexture2D.FILL_RADIAL
-	corners.fill_from = Vector2(0.5, 0.5)
-	corners.fill_to = Vector2(1.0, 1.0)
-	corners.width = 128
-	corners.height = 128
-	_shade.texture = corners
-	_shade.stretch_mode = TextureRect.STRETCH_SCALE
-	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_stage.cast_shadows(false)
+	_stage.cast_shadows(false)  # the table draws its own, softer ones
+	_stage.viewport.add_child(_top)
+	_stage.viewport.add_child(_shadows)
 	_stage.viewport.add_child(_decor.scenes)
 	add_child(_decor)
 	_fallen.draw.connect(_draw_fallen)
@@ -57,11 +46,8 @@ func _init() -> void:
 
 
 func apply_style(background: Color) -> void:
-	_surface.visible = style != ""
-	_shade.visible = style != ""
-	_surface.texture = FELT if style == "felt" else WOOD
-	_surface.self_modulate = background * 2.1 if style == "felt" else Color.WHITE
-	_surface.self_modulate.a = 1.0
+	_background = background
+	_last = []
 	_stage.apply_style()
 	_fallen.queue_redraw()
 
@@ -81,8 +67,8 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 		old.queue_free()
 	_decor.ad = ad
 	_decor.covered = busy
+	_decor.lip = EDGE - 6.0 if taken.has_area() and not Stage.flat else 0.0
 	_decor.clear(taken.has_area())
-	_stage.visible = taken.has_area() or (not busy.is_empty() and Decor.holiday != "")
 	_falling.visible = Flourish.season != "" and taken.has_area()
 	if _falling.visible:
 		_falling.texture = Flourish.PIECES[Flourish.SEASONS[Flourish.season]]
@@ -92,14 +78,23 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 		_falling.gravity = Vector2.ZERO
 	if _falling.emitting != _falling.visible:
 		_falling.emitting = _falling.visible
-	if not _stage.visible:
+	_spots.clear()
+	for old in _shadows.get_children():
+		old.queue_free()
+	if size.x < 1.0:
 		return
 	_stage.look(Vector2.ZERO, TILE_PIXELS)
+	var edge := EDGE if taken.has_area() and not Stage.flat else 0.0
+	_top.build(_stage, size, TILE_PIXELS, edge, style, _background)
+	_stage.draw_once()
+	if not taken.has_area() and busy.is_empty():
+		return
+	var room := Vector2(size.x, size.y - (EDGE if taken.has_area() else 0.0))
 	var chance := RandomNumberGenerator.new()
 	chance.seed = 8  # the same arrangement every time
 	var radius := Layout.TILE.length() / 2.0 * TILE_PIXELS
 	var clear := taken.grow(CLEAR)
-	var spots: Array[Vector3] = []  # x, y and how much room it takes
+	var spots := _spots
 	var words: Array[Rect2] = [clear]
 	if not taken.has_area():
 		words = busy
@@ -108,18 +103,21 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 		while tries < 900:  # smaller each time it finds no room
 			var big: float = ([1.0, 0.8, 0.64] if taken.has_area() else [0.66, 0.54, 0.44])[tries / 300]
 			var reach: float = piece[1] / Tile.UNIT * TILE_PIXELS * big
-			var at := Vector2(chance.randf_range(reach, size.x - reach), chance.randf_range(reach, size.y - reach))
+			var at := Vector2(chance.randf_range(reach, room.x - reach), chance.randf_range(reach, room.y - reach))
 			tries += 1
 			if _blocked(at, reach, words, ad, spots):
 				continue
 			spots.append(Vector3(at.x, at.y, reach))
-			_decor.place(piece[0], _stage.to_table(at + Vector2(0, reach * 0.42), 0.0), _stage, big)
+			var foot := _stage.to_table(at + Vector2(0, reach * 0.42), 0.0)
+			_decor.place(piece[0], foot, _stage, big)
+			var wide: float = piece[1] * big / Tile.UNIT
+			_shade(foot + Vector2(wide * 0.16, wide * 0.05), Vector2(wide * 0.88, wide * 0.52), 0.0, wide * 0.30, 0.7)
 			break
 	if not taken.has_area():
 		_stage.draw_once()
 		return
 	for attempt in 1500:
-		var at := Vector2(chance.randf_range(0, size.x), chance.randf_range(0, size.y))
+		var at := Vector2(chance.randf_range(0, room.x), chance.randf_range(0, room.y - radius * 0.9))
 		if _blocked(at, radius, words, ad, spots):
 			continue
 		spots.append(Vector3(at.x, at.y, radius))
@@ -128,7 +126,15 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 		tile.face_up = chance.randf() < 0.7
 		tile.lay(_stage.to_table(at, Tile.THICKNESS / 2.0), chance.randf_range(-0.6, 0.6))
 		_stage.table.add_child(tile)
+		var spot := Vector2(tile.position.x, tile.position.z) / Tile.UNIT
+		_shade(spot, Layout.TILE / 2.0, tile.rotation.y, 9.0, 0.6)
+		_shade(spot + Vector2(17, 4), Layout.TILE / 2.0, tile.rotation.y, 24.0, 0.6)
 	_stage.draw_once()
+
+
+func _shade(at: Vector2, half: Vector2, turn: float, blur: float, dark: float) -> void:
+	if not Stage.flat:
+		_shadows.add_child(Top.shadow(at, half, turn, blur, dark))
 
 
 func _blocked(at: Vector2, reach: float, words: Array[Rect2], ad: Rect2, spots: Array[Vector3]) -> bool:
@@ -152,7 +158,9 @@ func _draw_fallen() -> void:
 		at.x = pow(at.x * 2.0, 2.2) / 2.0 if at.x < 0.5 else 1.0 - pow((1.0 - at.x) * 2.0, 2.2) / 2.0
 		var turn := chance.randf() * TAU
 		var scale_by := Vector2.ONE * chance.randf_range(0.35, 0.75)
-		if words.has_point(at * size):
+		if words.has_point(at * size) or at.y * size.y > size.y - EDGE - 24.0:
+			continue
+		if _spots.any(func(spot: Vector3) -> bool: return Vector2(spot.x, spot.y).distance_to(at * size) < spot.z + 20.0):
 			continue
 		_fallen.draw_set_transform(at * size + Vector2(3, 5), turn, scale_by)
 		_fallen.draw_texture(piece, -piece.get_size() / 2.0, Color(0, 0, 0, 0.35))

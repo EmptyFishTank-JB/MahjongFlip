@@ -29,6 +29,7 @@ static var _materials := {}
 
 var scenes := Node3D.new()  # lives in the table's 3D view
 var ad := Rect2()  # nothing twinkles next to an ad
+var lip := 0.0  # height of the table's front edge on screen
 var covered: Array[Rect2] = []  # the lights pass behind these
 var _built := {}  # name -> scene, made once and moved around
 var _bulbs: Array = []  # place, way in, colour
@@ -87,6 +88,8 @@ func place(piece: String, spot: Vector2, stage: Stage, big := 1.0) -> void:
 	made.show()
 	made.scale = Vector3.ONE
 	made.position = Vector3(spot.x, 0, spot.y) * Tile.UNIT
+	# Straight towards the camera, which looks the same but keeps its back above the table.
+	made.position += Vector3(0, stage.flatten, stage.rise) * 2.0
 	# Leaning back shows more of its front than the table's steep view would.
 	made.rotation.x = -(1.0 - (0.0 if Stage.flat else Stage.TILT))
 	made.scale = Vector3.ONE * big
@@ -111,8 +114,16 @@ func _string_lights() -> void:
 	var area := Rect2(Vector2.ZERO, size).grow(-9)
 	var corners := [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]
 	for side in 4:
+		if side == 2 and lip > 0.0:  # hanging off the front of the table
+			_string(Vector2(area.position.x, size.y - lip), Vector2(area.end.x, size.y - lip), 0.6)
+			continue
 		var gap := Vector2(0, 46.0 * (1 if side == 1 else -1)) if side % 2 == 1 else Vector2.ZERO  # no bulbs on top of each other in the corners
-		_string(corners[side] + gap, corners[(side + 1) % 4] - gap)
+		var from: Vector2 = corners[side] + gap
+		var to: Vector2 = corners[(side + 1) % 4] - gap
+		if lip > 0.0:
+			from.y = minf(from.y, size.y - lip - 40.0)
+			to.y = minf(to.y, size.y - lip - 40.0)
+		_string(from, to)
 	if covered.size() == 3:  # upright, the mat fills the width: hang some below it
 		var mat := covered[2]
 		var trays := covered[1]
@@ -243,7 +254,6 @@ func _add(to: Node3D, mesh: Mesh, at: Vector3, material: Material, turn := Vecto
 	part.rotation = turn
 	part.scale = stretch
 	part.material_override = material
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	to.add_child(part)
 	return part
 
