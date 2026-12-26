@@ -186,6 +186,7 @@ func play_turns() -> void:
 	check(app._continue.visible, "saved game can be continued")
 	check_menu()
 	await shot("1b_menu_continue")
+	await check_tally()
 	await check_letters()
 	await check_shop()
 	app.continue_game()
@@ -294,6 +295,33 @@ func check_shop() -> void:
 	check(not app.Ads.removed and app._remove_ads.visible and not app._overlay.visible, "a refund brings ads back")
 	check((app._ads.room(500) > 0.0) == app.Ads.preview, "and their space")
 	check(app._ads.visible == app.Ads.preview, "and the ad itself")
+
+
+## Every visit to the menu shows the next decoration, and none touches the words.
+func check_tally() -> void:
+	var seen := {}
+	for visit in app.Tally.STYLES.size():
+		var before: int = app.Tally.style
+		app.show_menu()
+		check(app.Tally.style != before, "the menu's decoration changes")
+		seen[app.Tally.style] = true
+		for frame in 3:
+			await process_frame
+		if app.Table.style != "":
+			await shot("1e_" + app.Tally.STYLES[app.Tally.style])
+	check(seen.size() == 4, "all four decorations take a turn")
+	if app.Table.style == "":
+		return
+	for i in 4:
+		var button: Button = app._menu_buttons.get_child(i)
+		var box := button.get_theme_stylebox("normal")
+		var words := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+		var room := button.size.x - box.content_margin_left - box.content_margin_right
+		var start := box.content_margin_left + (room - words) / 2
+		var taken: float = app.Tally.CENTER + app.Tally.REACH
+		check(start > taken, "decoration is clear of the words: " + button.text)
+		check(app._is_landscape() or start + words < button.size.x - taken, "and at the other end")
+		check(words <= room, "the words fit")
 
 
 func check_letters() -> void:

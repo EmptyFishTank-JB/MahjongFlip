@@ -11,6 +11,7 @@ const Stage := preload("res://scripts/tile_stage.gd")
 const Scores := preload("res://scripts/scores.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const Store := preload("res://scripts/store.gd")
+const Tally := preload("res://scripts/tally.gd")
 const BRUSH: FontFile = preload("res://assets/table/letters_brush.ttf")
 const CLEAR: FontFile = preload("res://assets/table/letters_clear.ttf")
 const Ads := preload("res://scripts/ads.gd")
@@ -534,6 +535,9 @@ func show_menu() -> void:
 	_overlay.hide()
 	_game.hide()
 	_menu.show()
+	Tally.next()
+	for button: Button in _menu_buttons.get_children():
+		button.queue_redraw()
 	_scatter()
 	_continue.visible = FileAccess.file_exists(save_path)
 	_remove_ads.visible = _store.exists() and not Ads.removed
@@ -731,6 +735,7 @@ func _build_ui() -> void:
 		var text := "Solo" if players == 1 else "%d players" % players
 		var button := _button(text, _show_setup.bind(players))
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.draw.connect(_draw_tally.bind(button, players))
 		_menu_buttons.add_child(button)
 	for button: Button in [_button("Solo scoreboard", _show_scores), _button("Settings", _show_settings)]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -838,7 +843,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 		box.texture_margin_top = 24
 		box.texture_margin_bottom = 56
 		box.expand_margin_top = -sink
-		box.content_margin_left = 10
+		box.content_margin_left = Tally.CENTER + Tally.REACH + 6 if _is_landscape() and button.get_index() < 4 and button.get_parent() == _menu_buttons else 10.0
 		box.content_margin_right = 10
 		box.content_margin_top = 14 + sink
 		box.content_margin_bottom = 45 - sink
@@ -855,6 +860,14 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	bold.variation_embolden = lettering[1]
 	button.add_theme_font_override("font", bold)
 	button.add_theme_font_size_override("font_size", lettering[2])
+
+
+## Counts the players at the ends of a menu tile, and sinks along with it.
+func _draw_tally(button: Button, players: int) -> void:
+	if Table.style == "":
+		return
+	var pressed := button.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED]
+	Tally.draw(button, players, (button.size.y - 31) / 2 + (9 if pressed else 0), not _is_landscape())
 
 
 ## A gold frame inside the pop-up's edge, with interlocking squares at the corners.
@@ -975,6 +988,7 @@ func _on_screen_changed() -> void:
 	_card.add_theme_stylebox_override("panel", _panel(Color("16302a"), 34 if wide else 50))
 	_card_column.add_theme_constant_override("separation", 18 if wide else 34)
 	_overlay_text.add_theme_font_size_override("font_size", 32 if wide else 40)
+	_style_buttons()  # the words move over for the decorations in landscape
 	_apply_safe_area()
 	_arrange()
 	_place_ad()

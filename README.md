@@ -62,6 +62,7 @@ leave out `--install-android-build-template`.
   paints its pictures into `assets/table/`
 - `scripts/flourish.gd`: sparkles for a match, petals (or the season's leaves or snow) for a win
 - `tools/bake_buttons.gd`: photographs long blank tiles for the menu buttons
+- `scripts/tally.gd`: decorations on the menu that count the players
 - `scripts/ads.gd`: keeps a strip free for the banner ad
 - `scripts/store.gd`: the one-time "remove ads" purchase (Play product `remove_ads`)
 - `addons/mahjong_ads/`: our Android plugin that shows the banner and sells its removal, and the export step that
