@@ -198,11 +198,33 @@ func _draw_perched_bird() -> void:
 	_stroke([Vector2(-16, -33), Vector2(-10, -31), Vector2(-6, -34)], 2.6)
 
 
+## A border whose outer corners have the very tip cut off.
+func _blunt_frame(area: Rect2, wide: float, cut: float) -> void:
+	var rim := area.grow(wide / 2)
+	var hole := area.grow(-wide / 2)
+	var middle := area.get_center()
+	var around := PackedVector2Array()
+	var within := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var tip := middle + rim.size / 2 * corner
+		var ends := [tip - Vector2(corner.x * cut, 0), tip - Vector2(0, corner.y * cut)]
+		if corner.x * corner.y > 0:
+			ends.reverse()
+		around.append_array(ends)
+		var inside := middle + hole.size / 2 * corner
+		within.append_array([inside, inside])
+	for i in 8:
+		var n := (i + 1) % 8
+		draw_colored_polygon(PackedVector2Array([around[i], around[n], within[i]]), BLACK)
+		if within[i] != within[n]:
+			draw_colored_polygon(PackedVector2Array([around[n], within[n], within[i]]), BLACK)
+
+
 func _draw_frame() -> void:
 	var outer := Rect2(-24, -32, 54, 82)
-	draw_rect(outer, BLACK, false, 4.0)
+	_blunt_frame(outer, 4.0, 1.7)
 	var inner := outer.grow(-6.5)
-	draw_rect(inner, BLACK, false, 2.6)
+	_blunt_frame(inner, 2.6, 1.0)
 	for x: float in [0.0, 1.0]:
 		for y: float in [0.0, 1.0]:
 			var corner := inner.position + inner.size * Vector2(x, y)

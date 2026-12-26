@@ -10,11 +10,13 @@ const MARGIN := 1.0  # pixels
 const SHARP := 4
 
 
+const Looks := preload("res://scripts/looks.gd")
+
+
 func _init() -> void:
 	await process_frame
 	var Tile: GDScript = load("res://scripts/tile_3d.gd")
 	var Stage: GDScript = load("res://scripts/tile_stage.gd")
-	var colors: Dictionary = load("res://scripts/main.gd").BACK_COLORS
 	var stage: Control = Stage.new()
 	root.add_child(stage)
 	stage.cast_shadows(false)
@@ -33,12 +35,16 @@ func _init() -> void:
 	paint.set_shader_parameter("size", Vector2(half.x, half.z) * 2.0)
 	body.material_override = paint
 	stage.table.add_child(body)
-	for color: String in colors:
-		paint.set_shader_parameter("back", colors[color])
+	paint.set_shader_parameter("body", load("res://assets/backs/ivory.png"))
+	for color: String in Looks.BACKS:
+		paint.set_shader_parameter("back", Looks.BACKS[color])
+		var solid: bool = color in Looks.SOLID
+		paint.set_shader_parameter("back_kind", 2 if solid else 0)
+		paint.set_shader_parameter("picture", load("res://assets/backs/%s.png" % Looks.file_name(color)) if solid else null)
 		for frame in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var image: Image = stage.viewport.get_texture().get_image()
 		image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
-		print("baked ", color, " ", image.get_size(), " ", error_string(image.save_png("res://assets/table/button_%s.png" % color.to_lower())))
+		print("baked ", color, " ", image.get_size(), " ", error_string(image.save_png("res://assets/table/button_%s.png" % Looks.file_name(color))))
 	quit()

@@ -12,6 +12,8 @@ const Scores := preload("res://scripts/scores.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const Store := preload("res://scripts/store.gd")
 const Tally := preload("res://scripts/tally.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Trim := preload("res://scripts/mat_trim.gd")
 const BRUSH: FontFile = preload("res://assets/table/letters_brush.ttf")
 const CLEAR: FontFile = preload("res://assets/table/letters_clear.ttf")
 const Ads := preload("res://scripts/ads.gd")
@@ -21,17 +23,10 @@ const GOLD := Color("d9a94e")
 const CHINESE_NAME := preload("res://assets/table/name.png")
 const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
 const MATCH_SECONDS := 0.8
-const BOARD_COLORS := {
-	"Charcoal": Color("23262a"), "Felt": Color("14402b"), "Navy": Color("1b3157"),
-	"Burgundy": Color("57202d"), "Walnut": Color("4d3423"), "Slate": Color("566069"),
-}
+const FLIP_BACK_SECONDS := 0.5  # until missed tiles lie still again
 const BACKGROUND_COLORS := {
 	"Forest": Color("0f1f1c"), "Black": Color("050606"), "Midnight": Color("0e1730"),
 	"Plum": Color("25142d"), "Cocoa": Color("261a13"), "Graphite": Color("2c2f33"),
-}
-const BACK_COLORS := {
-	"Green": Color("1a8061"), "Blue": Color("2563b0"), "Red": Color("b03030"),
-	"Bamboo": Color("c9a15a"), "Purple": Color("7443a6"), "Black": Color("33363b"),
 }
 const CLOCKS := {"Off": 0, "Count up": -1, "5 min": 300, "10 min": 600}
 const COLORS: Array[Color] = [Color("4aa3ff"), Color("ff6b5e"), Color("5fd38a"), Color("ffc845")]
@@ -56,6 +51,7 @@ var rules := Rules.new()
 var spots: Array[Vector3] = []
 var _game_id := 0  # goes up when a game is left, so its pending timers do nothing
 var _resolving := false
+var _matched: Array = []  # a solo pair still on show while the next turn is open
 var _stat_clock := 0  # 0 off, -1 counting up, otherwise seconds allowed
 var _clock_second := -1
 
@@ -93,6 +89,8 @@ var _overlay_center := CenterContainer.new()
 var _overlay_top := 0.0
 var _was_wide := false
 var _again := Callable()  # shows the open end-of-game screen again, after turning the phone
+var _preview_scale := 1.0
+var _preview := Board.new()  # how the chosen looks turn out
 var _overlay_rows := GridContainer.new()  # settings and game setup
 var _overlay_buttons := GridContainer.new()
 
@@ -183,6 +181,7 @@ func _enter_game(toss: bool) -> void:
 	_stat_clock = -1 if _stat("game", "clock", 0) == -1 and rules.limit == 0.0 else int(rules.limit)
 	_game_id += 1
 	_resolving = false
+	_matched = []
 	_overlay.hide()
 	_menu.hide()
 	_scatter()
@@ -198,6 +197,7 @@ func _enter_game(toss: bool) -> void:
 func _on_tile_tapped(index: int) -> void:
 	if _resolving or not rules.pick(index):
 		return
+	_matched = []
 	_board.tiles[index].marked = true
 	if index in rules.flipped:
 		_board.tiles[index].flip_to(true)
@@ -224,6 +224,9 @@ func _finish_turn() -> void:
 				_sounds.buzz(120, 0.9)
 				for tile: int in picked:
 					_flourish.sparkle(_board.get_global_transform() * _board.screen_of(tile)))
+	if matched and rules.player_count == 1 and rules.pairs_claimed() + 1 < rules.pair_count():
+		_finish_quickly(picked)
+		return
 	_set_status("Match!" if matched else "No match", rules.current)
 	await get_tree().create_timer(MATCH_SECONDS if matched else MISS_SECONDS).timeout
 	if game != _game_id:
@@ -237,12 +240,39 @@ func _finish_turn() -> void:
 			_board.tiles[tile].flip_to(false)
 	if not matched and not flipped.is_empty():
 		_sounds.play("flip")
+	if not matched and rules.player_count == 1:
+		_save()
+		await get_tree().create_timer(FLIP_BACK_SECONDS).timeout
+		if game != _game_id:
+			return
 	_resolving = false
 	if rules.is_over():
 		_finish_game()
 	else:
 		_save()
 	_refresh()
+
+
+## Playing alone, a match opens the next turn at once. The pair is claimed straight
+## away, but stays on show for a moment while the player carries on.
+func _finish_quickly(pair: Array) -> void:
+	var game := _game_id
+	rules.resolve()
+	_resolving = false
+	_matched = pair
+	_save()
+	_refresh()
+	_set_status("Match!", 0)
+	await get_tree().create_timer(MATCH_SECONDS).timeout
+	if game != _game_id:
+		return
+	for tile: int in pair:
+		if _board.tiles.has(tile):
+			_board.tiles[tile].marked = false
+			_board.claim(tile)
+	if _matched == pair:  # nothing picked since
+		_matched = []
+		_refresh()
 
 
 func _finish_game() -> void:
@@ -254,7 +284,7 @@ func _finish_game() -> void:
 	var place := -1
 	if rules.player_count == 1 and rules.is_cleared():
 		var board := _solo_scores(_is_half())
-		place = Scores.add(board, rules.turns, Scores.today(), rules.used[0])
+		place = Scores.add(board, rules.turns, Scores.today(), rules.used[0], _stat("solo", "name", ""))
 		_set_stat("solo", "scores_half" if _is_half() else "scores", board)
 	_show_result(place)
 
@@ -283,12 +313,23 @@ func _show_result(place: int) -> void:
 			text = " and ".join(names) + " share first place."
 	_show_overlay(title, text, buttons, _show_result.bind(place))
 	_add_stats()
+	if place >= 0:
+		_add_score_name(place)
+
+
+## Whose result this is on the solo scoreboard. The last name used is filled in.
+func _add_score_name(place: int) -> void:
+	var half := _is_half()
+	var row := _settings_row("Your name")
+	row.add_child(_name_box(_solo_scores(half)[place].get("name", ""), func(text: String) -> void:
+		var board := _solo_scores(half)
+		board[place].name = text
+		_set_stat("solo", "scores_half" if half else "scores", board)
+		_set_stat("solo", "name", text)))
 
 
 func _show_result_scores(place: int) -> void:
-	_show_overlay("Solo best: %d tiles" % rules.kinds.size(), Scores.as_text(_solo_scores(_is_half()), place), [
-		["Back", _show_result.bind(place)],
-	], _show_result_scores.bind(place))
+	_show_board(_is_half(), [["Back", _show_result.bind(place)]], _show_result_scores.bind(place), place)
 
 
 ## A table with one column per player. In landscape it's split in two, side by side.
@@ -391,29 +432,61 @@ func _set_stat(section: String, key: String, value: Variant) -> void:
 
 
 func _show_scores(half := false) -> void:
-	_show_overlay("Solo best: %d tiles" % (72 if half else 144), Scores.as_text(_solo_scores(half)), [
+	_show_board(half, [
 		["Show %d tiles" % (144 if half else 72), _show_scores.bind(not half)],
 		["Close", _overlay.hide],
-	])
+	], _show_scores.bind(half))
+
+
+## The solo scoreboard, with the newest result (if any) picked out in gold.
+func _show_board(half: bool, buttons: Array, again: Callable, newest := -1) -> void:
+	var rows := Scores.as_rows(_solo_scores(half))
+	_show_overlay("Solo best: %d tiles" % (72 if half else 144), "No finished solo games yet." if rows.is_empty() else "", buttons, again)
+	if rows.is_empty():
+		return
+	var table := GridContainer.new()
+	table.columns = 5
+	table.size_flags_horizontal = SIZE_EXPAND_FILL
+	table.add_theme_constant_override("h_separation", 24)
+	table.add_theme_constant_override("v_separation", 6)
+	_overlay_rows.columns = 1
+	_overlay_rows.add_child(table)
+	for i in rows.size():
+		for column in 5:
+			var label := Label.new()
+			label.text = rows[i][column]
+			label.add_theme_font_size_override("font_size", 34)
+			label.add_theme_color_override("font_color", Color("ffd23f") if i == newest else Color.WHITE)
+			if column == 1:  # names take whatever room is left
+				label.size_flags_horizontal = SIZE_EXPAND_FILL
+				label.clip_text = true
+				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			elif column != 0:
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			table.add_child(label)
 
 
 # --- Settings ---
 
 func _apply_settings() -> void:
 	Stage.flat = _stat("look", "flat", false)
-	Tile.set_back(BACK_COLORS.get(_stat("look", "back", ""), BACK_COLORS.Green))
+	Looks.dress(Tile, _back(), _known(Looks.BODIES, _stat("look", "body", ""), "ivory"))
 	_sounds.enabled = _stat("sound", "effects", true)
 	_sounds.vibration = _stat("sound", "vibration", true)
 	Tile.set_faces(_faces(), _stat("look", "clear_numbers", false), clampi(_stat("look", "wear", 0), 0, 2))
 	_sounds.track = _stat("sound", "track", "")
 	_sounds.music = _stat("sound", "music", false)
-	_board.foam_color = BOARD_COLORS.get(_stat("look", "board", ""), BOARD_COLORS.Charcoal)
+	_board.foam_color = Looks.MATS.get(_stat("look", "board", ""), Looks.MATS.Linen)
+	Board.fabric = _known(Looks.FABRICS, _stat("look", "fabric", ""), "")
+	Trim.style = _known(Trim.BORDERS, _stat("look", "border", ""), "")
+	Trim.stitching = _known(Trim.STITCHES, _stat("look", "stitching", "simple"), "simple")
 	var background: Color = BACKGROUND_COLORS.get(_stat("look", "background", ""), BACKGROUND_COLORS.Forest)
 	RenderingServer.set_default_clear_color(background)
 	Table.style = _stat("look", "table", "wood")
 	Flourish.season = _stat("look", "season", "")
 	_flourish.enabled = _stat("look", "sparkles", true)
 	_table.apply_style(background)
+	Tally.faces = _faces()
 	_style_buttons()
 	_card.queue_redraw()
 	_chinese.visible = Table.style != ""
@@ -427,20 +500,63 @@ func _apply_settings() -> void:
 
 
 func _show_settings() -> void:
-	_show_overlay("Settings", "", [["Sound & music", _show_sound_settings], ["Done", _overlay.hide]])
-	_add_choice("Tiles", "look", "flat", {"3D": false, "Flat": true}, false)
-	_add_swatches("Tile backs", "back", BACK_COLORS, "Green")
-	_add_swatches("Board", "board", BOARD_COLORS, "Charcoal")
+	_show_overlay("Settings", "", [["Tiles", _show_tiles], ["Mat", _show_mat], ["Sound & music", _show_sound_settings], ["Done", _overlay.hide]])
+	_add_choice("View", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
 	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
 	_add_choice("Sparkles", "look", "sparkles", {"On": true, "Off": false}, true)
-	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces())
-	if _faces() == "":  # the others have their own numbers
-		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
-	_add_choice("Wear", "look", "wear", {"New": 0, "Light": 1, "Heavy": 2}, 0)
 	_add_choice("Collections", "look", "collections_right", {"Left": false, "Right": true}, false)
 	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
 		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
+
+
+func _show_tiles() -> void:
+	_show_overlay("Tiles", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_add_stepper("Tile backs", "back", Looks.BACKS.keys(), Looks.BACKS.keys(), _back(), _show_tiles)
+	_add_stepper("Tile type", "body", Looks.BODIES.keys(), Looks.BODIES.values(), _known(Looks.BODIES, _stat("look", "body", ""), "ivory"), _show_tiles)
+	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces(), _show_tiles)
+	if _faces() == "":  # the others have their own numbers
+		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false, _show_tiles)
+	_add_choice("Wear", "look", "wear", {"New": 0, "Light": 1, "Heavy": 2}, 0, _show_tiles)
+	_show_preview(1.6)
+
+
+func _show_mat() -> void:
+	_show_overlay("Mat", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_add_swatches("Color", "board", Looks.MATS, "Linen", _show_mat)
+	for list: Array in [["Mat type", "fabric", Looks.FABRICS, Board.fabric], ["Border", "border", Trim.BORDERS, Trim.style], ["Stitching", "stitching", Trim.STITCHES, Trim.stitching]]:
+		_add_stepper(list[0], list[1], list[2].keys(), list[2].values(), list[3], _show_mat)
+	_show_preview(1.0)
+
+
+## A close-up of the mat with a few tiles on it.
+func _show_preview(closeness: float) -> void:
+	_preview_scale = closeness
+	_preview.show()
+	_preview.foam_color = _board.foam_color
+	var kinds: Array[int] = [31, 0, 9, 34, 0, 20]
+	var up: Array[bool] = [true, false, true, true, false, true]
+	var claimed: Array[int] = [-1, -1, -1, -1, -1, -1]
+	var places: Array[Vector3] = []
+	for i in 6:
+		places.append(Vector3(75 + i * 128, 100 + 22 * (i % 2), [-0.12, 0.08, 0.2, -0.06, -0.22, 0.1][i]))
+	_preview.setup(kinds, up, claimed, places, false)
+	_fit_preview()
+
+
+func _fit_preview() -> void:
+	_preview.custom_minimum_size.y = 210 if _is_landscape() else 330
+	if _preview.is_visible_in_tree() and _preview.size.x > 0.0:
+		_preview.show_corner(_preview_scale)
+
+
+func _back() -> String:
+	var back: String = _stat("look", "back", "Green")
+	return back if Looks.BACKS.has(back) else "Green"
+
+
+func _known(choices: Dictionary, value: Variant, fallback: Variant) -> Variant:
+	return value if value in choices.values() else fallback
 
 
 func _show_sound_settings() -> void:
@@ -469,11 +585,29 @@ func _add_choice(title: String, section: String, key: String, choices: Dictionar
 		row.add_child(_option(text, Color("23876a") if chosen else Color("2b4a43"), chosen, section, key, choices[text], refresh))
 
 
-func _add_swatches(title: String, key: String, colors: Dictionary, fallback: String) -> void:
+func _add_swatches(title: String, key: String, colors: Dictionary, fallback: String, refresh := _show_settings) -> void:
 	var row := _settings_row(title)
 	for color_name: String in colors:
 		var chosen: bool = _stat("look", key, fallback) == color_name
-		row.add_child(_option("", colors[color_name], chosen, "look", key, color_name, _show_settings))
+		row.add_child(_option("", colors[color_name], chosen, "look", key, color_name, refresh))
+
+
+## Steps through a longer list with arrows.
+func _add_stepper(title: String, key: String, names: Array, values: Array, chosen: Variant, refresh: Callable) -> void:
+	var row := _settings_row(title)
+	var at := values.find(chosen)
+	for step: int in [-1, 1]:
+		var arrow := _option("<" if step < 0 else ">", Color("23876a"), false, "look", key, values[posmod(at + step, values.size())], refresh)
+		arrow.size_flags_horizontal = SIZE_FILL
+		arrow.custom_minimum_size.x = 110
+		row.add_child(arrow)
+	var name_label := Label.new()
+	name_label.text = names[at]
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
+	name_label.add_theme_font_size_override("font_size", 36)
+	row.add_child(name_label)
+	row.move_child(name_label, 2)
 
 
 func _settings_row(title: String) -> HBoxContainer:
@@ -572,16 +706,20 @@ func _show_setup(players: int) -> void:
 func _add_name_field(player: int) -> void:
 	var row := _settings_row("Player %d" % (player + 1))
 	row.get_child(0).add_theme_color_override("font_color", COLORS[player])
+	row.add_child(_name_box(_stat("names", str(player), ""), func(text: String) -> void: _set_stat("names", str(player), text)))
+
+
+func _name_box(text: String, changed: Callable) -> LineEdit:
 	var field := LineEdit.new()
 	field.placeholder_text = "Name (optional)"
-	field.text = _stat("names", str(player), "")
+	field.text = text
 	field.max_length = 12
 	field.size_flags_horizontal = SIZE_EXPAND_FILL
 	field.custom_minimum_size.y = 100
 	field.add_theme_font_size_override("font_size", 36)
-	field.text_changed.connect(func(text: String) -> void: _set_stat("names", str(player), text.strip_edges()))
+	field.text_changed.connect(func(now: String) -> void: changed.call(now.strip_edges()))
 	field.text_submitted.connect(func(_text: String) -> void: field.release_focus())
-	row.add_child(field)
+	return field
 
 
 func _player_name(player: int) -> String:
@@ -611,9 +749,10 @@ func _build_collections() -> void:
 func _refresh() -> void:
 	for p in rules.player_count:
 		_collections.get_child(p).show_kinds(rules.collected[p])
-	_display.show_kinds(rules.picks.map(func(tile: int) -> int: return rules.kinds[tile]))
+	var shown := rules.picks if _matched.is_empty() else _matched
+	_display.show_kinds(shown.map(func(tile: int) -> int: return rules.kinds[tile]))
 	var names: Array[String] = []
-	for tile in rules.picks:
+	for tile: int in shown:
 		names.append(Rules.tile_name(rules.kinds[tile]))
 	_picked.text = "  +  ".join(names)
 	_refresh_chips()
@@ -675,6 +814,7 @@ func _add_chip(text: String, color: Color, active: bool) -> void:
 func _show_overlay(title: String, text: String, buttons: Array, again := Callable()) -> void:
 	_again = again
 	_in_shop = false
+	_preview.hide()
 	_overlay_title.text = title
 	_overlay_text.text = text
 	_overlay_text.visible = text != ""
@@ -736,7 +876,9 @@ func _build_ui() -> void:
 		var text := "Solo" if players == 1 else "%d players" % players
 		var button := _button(text, _show_setup.bind(players))
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.draw.connect(_draw_tally.bind(button, players))
+		var tally := Tally.new(players)
+		button.add_child(tally)
+		button.draw.connect(_place_tally.bind(button, tally))
 		_menu_buttons.add_child(button)
 	for button: Button in [_button("Solo scoreboard", _show_scores), _button("Settings", _show_settings)]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -798,6 +940,10 @@ func _build_ui() -> void:
 	_card_column.add_child(_overlay_text)
 	_overlay_rows.add_theme_constant_override("h_separation", 44)
 	_overlay_rows.add_theme_constant_override("v_separation", 22)
+	_preview.mouse_filter = MOUSE_FILTER_IGNORE
+	_preview.hide()
+	_preview.resized.connect(_fit_preview)
+	_card_column.add_child(_preview)
 	_card_column.add_child(_overlay_rows)
 	_overlay_rows.child_order_changed.connect(_fit_columns)
 	_overlay_buttons.child_order_changed.connect(_fit_columns)
@@ -834,11 +980,10 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	button.remove_theme_font_size_override("font_size")
 	if Table.style == "":
 		return
-	var back: String = _stat("look", "back", "Green")
 	for state: String in states:
 		var sink := 9.0 if state == "pressed" else 0.0
 		var box := StyleBoxTexture.new()
-		box.texture = load("res://assets/table/button_%s.png" % (back if BACK_COLORS.has(back) else "Green").to_lower())
+		box.texture = load("res://assets/table/button_%s.png" % Looks.file_name(_back()))
 		box.texture_margin_left = 24
 		box.texture_margin_right = 24
 		box.texture_margin_top = 24
@@ -864,11 +1009,12 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 
 
 ## Counts the players at the ends of a menu tile, and sinks along with it.
-func _draw_tally(button: Button, players: int) -> void:
-	if Table.style == "":
-		return
+func _place_tally(button: Button, tally: Tally) -> void:
+	tally.visible = Table.style != ""
 	var pressed := button.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED]
-	Tally.draw(button, players, (button.size.y - 31) / 2 + (9 if pressed else 0), not _is_landscape())
+	tally.middle = (button.size.y - 31) / 2 + (9 if pressed else 0)
+	tally.both_ends = not _is_landscape()
+	tally.queue_redraw()
 
 
 ## A gold frame inside the pop-up's edge, with interlocking squares at the corners.
@@ -1017,7 +1163,7 @@ func _content() -> Rect2:
 
 ## Width of the left side in landscape.
 func _side(area: Vector2) -> float:
-	var mat := Layout.MAT + Vector2(40, 40)
+	var mat := Board.room()
 	return area.x - minf(area.y * mat.y / mat.x, area.x * 0.58) - 20
 
 
@@ -1058,7 +1204,7 @@ func _arrange() -> void:
 	var wide := _is_landscape()
 	var ad := _ads.room(_ad_width())
 	var info_height := _info.get_combined_minimum_size().y
-	var mat := Layout.MAT + Vector2(40, 40)
+	var mat := Board.room()
 	_board.turned = wide
 	_collections.columns = rules.player_count
 	if wide:

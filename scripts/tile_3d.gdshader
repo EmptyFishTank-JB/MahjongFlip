@@ -1,30 +1,91 @@
 shader_type spatial;
 
+const float SEAM = -0.07;  // the ivory is above this, the back below
+const float BOTTOM = -0.29;
+const vec3 IVORY = vec3(0.940, 0.896, 0.775);  // the faces' own background, as light
+
 uniform sampler2D faces : source_color, filter_linear_mipmap_anisotropic;
 uniform vec2 cell;  // column and row of this face in the sheet
 uniform vec2 size;
 uniform bool flat_look = false;
-uniform vec3 ivory : source_color = vec3(0.973, 0.953, 0.894);
+uniform sampler2D body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 back : source_color = vec3(0.10, 0.50, 0.38);
+// 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin
+uniform int back_kind = 0;
+uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D flecks : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool glitter = false;
 
 varying vec3 local;
-varying float upward;
+varying vec3 facing;
+varying vec3 ray;  // the way the camera looks, seen from the tile
 
 void vertex() {
 	local = VERTEX;
-	upward = NORMAL.y;
+	facing = NORMAL;
+	ray = normalize(transpose(mat3(MODEL_MATRIX)) * -INV_VIEW_MATRIX[2].xyz);
+}
+
+// Wraps a material around the tile, with its grain along the length.
+vec2 wrap(vec3 at, vec3 n) {
+	vec3 a = abs(n);
+	vec2 uv = a.y > 0.6 ? at.xz : (a.x > a.z ? vec2(at.y + 0.4, at.z) : at.xy);
+	return uv / 1.3 + 0.5;
+}
+
+// Looks into the resin to the picture stuck on the back of the ivory.
+vec3 resin(vec3 n) {
+	// Rounded edges would show slivers of the picture twice, so they bend it less.
+	bool top = n.y < -0.25;
+	vec3 way = refract(ray, top ? normalize(vec3(n.x * 0.12, n.y, n.z * 0.12)) : n, 0.67);
+	vec2 inside = size * 0.5 - 0.012;
+	vec3 seen = mix(back, vec3(0.93, 0.97, 0.98), 0.5);  // light through the clear edge
+	if (way.y > 0.02) {
+		vec2 hit = local.xz + way.xz * (SEAM - local.y) / way.y;
+		if (top && abs(hit.x) < inside.x && abs(hit.y) < inside.y) {
+			seen = texture(picture, vec2(-hit.x, hit.y) / size + 0.5).rgb;  // the tile turns over sideways
+		} else {
+			// past the edge, the wall only catches the picture's colours
+			vec2 near = clamp(hit, -inside * 0.9, inside * 0.9);
+			seen = mix(textureLod(picture, vec2(-near.x, near.y) / size + 0.5, 5.5).rgb, seen, 0.4);
+		}
+	}
+	if (glitter) {
+		for (int i = 0; i < 2; i++) {  // two layers hanging in the resin
+			float level = mix(SEAM, BOTTOM, 0.4 + 0.45 * float(i));
+			vec2 at = way.y > 0.02 ? local.xz + way.xz * (level - local.y) / way.y : vec2(local.x + local.z, local.y * 1.5);
+			vec4 fleck = texture(flecks, at / size * (i == 0 ? 1.0 : 0.8) + vec2(0.37 * float(i)));
+			seen = mix(seen, fleck.rgb, fleck.a);
+		}
+	}
+	float rim = 1.0 - clamp(dot(n, -ray), 0.0, 1.0);
+	float slant = local.x * 0.8 + local.z * 0.6;
+	float sheen = smoothstep(-0.34, -0.30, slant) * (1.0 - smoothstep(-0.20, -0.16, slant)) + 0.6 * smoothstep(-0.13, -0.10, slant) * (1.0 - smoothstep(-0.08, -0.05, slant));
+	return mix(seen, vec3(1.0), 0.03 + 0.7 * rim * rim + 0.09 * sheen * step(n.y, -0.9));
 }
 
 void fragment() {
-	ALBEDO = local.y > -0.07 ? ivory : back;
-	if (upward > 0.6) {
+	vec3 n = normalize(facing);
+	vec3 material = texture(body, wrap(local, n)).rgb;
+	bool clear = false;
+	ALBEDO = material;
+	if (n.y > 0.6) {
 		vec2 uv = clamp(local.xz / size + 0.5, 0.01, 0.99);
-		ALBEDO = texture(faces, (cell + uv) / vec2(8.0, 6.0)).rgb;
+		ALBEDO = min(texture(faces, (cell + uv) / vec2(8.0, 6.0)).rgb / IVORY, vec3(1.0)) * material;
+	} else if (local.y < SEAM) {
+		if (back_kind == 0) {
+			ALBEDO = back;
+		} else if (back_kind == 2) {
+			ALBEDO = texture(picture, wrap(local, n)).rgb;
+		} else if (back_kind == 3) {
+			ALBEDO = resin(n);
+			clear = true;
+		}
 	}
-	ROUGHNESS = 0.45;
-	SPECULAR = 0.2;
+	ROUGHNESS = clear ? 0.12 : 0.45;
+	SPECULAR = clear ? 0.5 : 0.2;
 	if (flat_look) {
-		if (upward < 0.75) {
+		if (abs(n.y) < 0.75) {
 			ALBEDO *= 0.7;  // an outline, since there's no shading
 		}
 		EMISSION = ALBEDO;

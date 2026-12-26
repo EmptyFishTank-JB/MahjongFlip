@@ -1,0 +1,45 @@
+extends SceneTree
+## Paints assets/backs/*.png. Run without --headless, then --import:
+##   godot_console --path . --script res://tools/bake_backs.gd
+
+const Looks := preload("res://scripts/looks.gd")
+const Art := preload("res://tools/back_art.gd")
+const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood"]
+
+
+func _init() -> void:
+	await process_frame
+	for back: String in Looks.PICTURED + ["flecks"]:
+		var art := Art.new()
+		art.back = back
+		art.scale = Vector2.ONE * 4  # shrunk afterwards, for smooth edges
+		await _save(art, Vector2i(Art.SIZE * 4), Vector2i(Art.SIZE * 2), back, back == "flecks")
+	for kind in MATERIALS.size():
+		var area := ColorRect.new()
+		area.size = Vector2(512, 512)
+		var paint := ShaderMaterial.new()
+		paint.shader = load("res://tools/tile_material.gdshader")
+		paint.set_shader_parameter("kind", kind)
+		area.material = paint
+		await _save(area, Vector2i(512, 512), Vector2i(256, 256), MATERIALS[kind], false)
+	var ivory := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	ivory.fill(Color("f8f3e4"))
+	ivory.save_png("res://assets/backs/ivory.png")
+	quit()
+
+
+func _save(what: CanvasItem, size: Vector2i, small: Vector2i, name: String, see_through: bool) -> void:
+	var view := SubViewport.new()
+	view.size = size
+	view.transparent_bg = see_through
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	view.add_child(what)
+	for frame in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var picture := view.get_texture().get_image()
+	picture.resize(small.x, small.y, Image.INTERPOLATE_LANCZOS)
+	picture.convert(Image.FORMAT_RGBA8 if see_through else Image.FORMAT_RGB8)
+	print(name, " ", error_string(picture.save_png("res://assets/backs/%s.png" % Looks.file_name(name))))
+	view.queue_free()

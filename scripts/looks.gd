@@ -1,0 +1,53 @@
+extends RefCounted
+## The names and colours players can choose from for tile backs and mats.
+
+const MATS := {
+	"Linen": Color("a19a8b"), "Charcoal": Color("23262a"), "Felt": Color("14402b"), "Navy": Color("1b3157"),
+	"Burgundy": Color("57202d"), "Walnut": Color("4d3423"), "Slate": Color("566069"),
+}
+## What the mat is made of; the pictures are assets/table/mat_*.png.
+const FABRICS := {
+	"Foam": "", "Burlap": "burlap", "Cheesecloth": "cheesecloth", "Velvet": "velvet",
+	"Silk brocade": "brocade", "Leather": "leather", "Tatami": "tatami",
+}
+## The colour of the tile's lower layer.
+const BACKS := {
+	"Green": Color("1a8061"), "Blue": Color("2563b0"), "Red": Color("b03030"), "Bamboo": Color("c9a15a"),
+	"Purple": Color("7443a6"), "Black": Color("33363b"), "No color": Color("f8f3e4"),
+	"Clear glitter": Color("a9c8d4"), "Ruby glitter": Color("8c1a34"), "Ocean glitter": Color("14607f"),
+	"Koi pond": Color("0d4652"), "Dragon": Color("6e0f1a"), "Lanterns": Color("3a2350"), "Great wave": Color("16365c"),
+	"Blossoms": Color("e79ab4"), "Crane": Color("17545c"), "Mountains": Color("5d5c7a"), "Jade": Color("2f8a68"),
+	"Night sky": Color("1b1240"), "Rosewood": Color("4a1d14"),
+}
+## What the tiles are made of, in assets/backs.
+const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble"}
+## Backs made of another material.
+const SOLID := ["Bamboo", "Rosewood"]
+## Backs with a picture under clear resin.
+const PICTURED := [
+	"Clear glitter", "Ruby glitter", "Ocean glitter", "Koi pond", "Dragon", "Lanterns", "Great wave",
+	"Blossoms", "Crane", "Mountains", "Jade", "Night sky",
+]
+
+
+## Where a back's pictures are, such as "great_wave".
+static func file_name(back: String) -> String:
+	return back.to_lower().replace(" ", "_")
+
+
+## Dresses every tile in this back and material.
+static func dress(tile: GDScript, back: String, body: String) -> void:
+	var kind := 0
+	var picture: Texture2D = null
+	if back == "No color":
+		kind = 1
+	elif back in SOLID:
+		kind = 2
+	elif back in PICTURED:
+		kind = 3
+	if kind > 1:
+		picture = load("res://assets/backs/%s.png" % file_name(back))
+	tile.set_look({
+		"body": load("res://assets/backs/%s.png" % body), "back": BACKS[back], "back_kind": kind,
+		"picture": picture, "glitter": back.ends_with("glitter"), "flecks": load("res://assets/backs/flecks.png"),
+	})

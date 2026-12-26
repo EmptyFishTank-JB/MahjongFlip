@@ -2,7 +2,8 @@ extends SceneTree
 ## Renders every tile face into assets/tile_faces*.png: each set new, lightly worn
 ## (_worn1) and well worn (_worn2). Run after changing the art, then --import:
 ##   godot_console --path . --script res://tools/bake_faces.gd
-## Add 0, 1 or 2 after `--` for just one amount of wear.
+## Add 0, 1 or 2 after `--` for just one amount of wear, or `tally` for just the
+## menu's small pictures (assets/table/tally*.png).
 
 const WEAR := [0.0, 0.45, 0.85]
 const Art := preload("res://tools/tile_art.gd")
@@ -17,8 +18,12 @@ var wear := 0.0  # 0 is new, 1 is all but gone
 
 
 func _init() -> void:
+	var only := OS.get_cmdline_user_args()
+	if only.is_empty() or "tally" in only:
+		await bake_tally("tally", Art)
+		await bake_tally("tally_simple", SimpleArt)
+		await bake_tally("tally_classic", ClassicArt)
 	for level in WEAR.size():
-		var only := OS.get_cmdline_user_args()
 		if not only.is_empty() and str(level) not in only:
 			continue
 		wear = WEAR[level]
@@ -28,6 +33,43 @@ func _init() -> void:
 		await bake("tile_faces_simple" + ending, SimpleArt, true)
 		await bake("tile_faces_classic" + ending, ClassicArt, false)
 	quit()
+
+
+## The 1 to 4 of each suit and the flowers, without corner marks, each made to fit.
+func bake_tally(title: String, style: GDScript) -> void:
+	var sheet := SubViewport.new()
+	sheet.size = CELL * 4 * SMOOTH
+	sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(sheet)
+	for i in 16:
+		var art: Art = style.new()
+		art.kind = [0, 9, 18, 34][i / 4] + i % 4
+		art.bare = true
+		art.scale = Vector2(CELL * SMOOTH) / Art.SIZE
+		art.position = (Vector2(i % 4, i / 4) + Vector2(0.5, 0.5)) * Vector2(CELL * SMOOTH)
+		sheet.add_child(art)
+	for frame in 5:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := await engrave(sheet.get_texture().get_image())
+	image.convert(Image.FORMAT_RGB8)
+	image.resize(CELL.x * 4, CELL.y * 4, Image.INTERPOLATE_LANCZOS)
+	var small := Image.create(640, 640, false, Image.FORMAT_RGB8)
+	small.fill(Art.IVORY)
+	for i in 16:
+		var cell := image.get_region(Rect2i(Vector2i(i % 4, i / 4) * CELL, CELL))
+		var ink := Rect2i()
+		for y in CELL.y:
+			for x in CELL.x:
+				var p := cell.get_pixel(x, y)
+				if absf(p.r - Art.IVORY.r) + absf(p.g - Art.IVORY.g) + absf(p.b - Art.IVORY.b) > 0.12:
+					ink = Rect2i(x, y, 1, 1) if ink.size == Vector2i.ZERO else ink.merge(Rect2i(x, y, 1, 1))
+		var part := cell.get_region(ink.grow(2).intersection(Rect2i(Vector2i.ZERO, CELL)))
+		var grow := minf(154.0 / part.get_width(), 140.0 / part.get_height())
+		part.resize(int(part.get_width() * grow), int(part.get_height() * grow), Image.INTERPOLATE_LANCZOS)
+		small.blit_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(i % 4, i / 4) * 160 + (Vector2i(160, 160) - part.get_size()) / 2)
+	print("baked: ", error_string(small.save_png("res://assets/table/%s.png" % title)))
+	sheet.queue_free()
 
 
 func bake(title: String, style: GDScript, clear_numbers: bool) -> void:

@@ -7,31 +7,24 @@ const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 
 ## Adds a result and returns its place counting from 0, or -1 if it missed the board.
 ## A tie goes below the earlier result.
-static func add(board: Array, turns: int, date: String, seconds := 0.0) -> int:
+static func add(board: Array, turns: int, date: String, seconds := 0.0, name := "") -> int:
 	var place := 0
 	while place < board.size() and board[place].turns <= turns:
 		place += 1
 	if place >= KEEP:
 		return -1
-	board.insert(place, {"turns": turns, "date": date, "seconds": seconds})
+	board.insert(place, {"turns": turns, "date": date, "seconds": seconds, "name": name})
 	board.resize(mini(board.size(), KEEP))
 	return place
 
 
-static func as_text(board: Array, newest := -1) -> String:
-	if board.is_empty():
-		return "No finished solo games yet."
-	var lines: Array[String] = []
+## The board as lines of place, name, turns, time and date.
+static func as_rows(board: Array) -> Array:
+	var rows := []
 	for i in board.size():
-		var line := "%d.   %d turns" % [i + 1, board[i].turns]
-		if board[i].get("seconds", 0.0) > 0.0:
-			line += "   -   " + clock(board[i].seconds)
-		if board[i].date != "":
-			line += "   -   " + board[i].date
-		if i == newest:
-			line += "   (new)"
-		lines.append(line)
-	return "\n".join(lines)
+		var seconds: float = board[i].get("seconds", 0.0)
+		rows.append(["%d." % (i + 1), board[i].get("name", ""), "%d turns" % board[i].turns, clock(seconds) if seconds > 0.0 else "", board[i].date])
+	return rows
 
 
 static func clock(seconds: float) -> String:

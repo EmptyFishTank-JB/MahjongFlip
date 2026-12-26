@@ -14,7 +14,7 @@ const FLIP_SECONDS := 0.32
 
 static var _mesh: ArrayMesh
 static var _materials: Dictionary = {}
-static var _back := Color("1a8061")
+static var _look := {}
 static var _faces: Texture2D
 static var _glow_material: StandardMaterial3D
 
@@ -62,16 +62,22 @@ static func _material(for_kind: int) -> ShaderMaterial:
 		material.set_shader_parameter("size", Vector2(SIZE.x, SIZE.z))
 		_materials[for_kind] = material
 	_materials[for_kind].set_shader_parameter("flat_look", Stage.flat)
-	_materials[for_kind].set_shader_parameter("back", _back)
+	_apply_look(_materials[for_kind])
 	_materials[for_kind].set_shader_parameter("faces", _faces)
 	return _materials[for_kind]
 
 
-## Every tile shares these materials, so this recolours tiles already on show too.
-static func set_back(color: Color) -> void:
-	_back = color
+## The tile's material and back; see Looks.dress(). Every tile shares these, so this
+## changes tiles already on show too.
+static func set_look(look: Dictionary) -> void:
+	_look = look
 	for material: ShaderMaterial in _materials.values():
-		material.set_shader_parameter("back", color)
+		_apply_look(material)
+
+
+static func _apply_look(material: ShaderMaterial) -> void:
+	for part: String in _look:
+		material.set_shader_parameter(part, _look[part])
 
 
 ## Loads only the wanted picture sheet, since each takes a fair bit of memory.

@@ -58,6 +58,7 @@ const STALKS := [
 
 var kind := 0
 var clear_numbers := false
+var bare := false  # just the picture or numeral, for the menu
 var fit := 0.87  # shrinks the drawing to stay clear of the tile's rounded edge
 
 
@@ -100,6 +101,8 @@ func _draw() -> void:
 ## A number or letters in a top corner, the same height in every set. The brush font's
 ## own 1 looks like a 7 and its R like an A, so brush strokes stand in for them.
 func _mark(text: String, right: bool, color: Color) -> void:
+	if bare:
+		return
 	var font := CLEAR_NUMBERS if clear_numbers else GLYPHS
 	var tall := MARK_TALL / fit
 	var size := roundi(tall / (HEIGHTS.clear if clear_numbers else HEIGHTS.brush)[0 if text.is_valid_int() else 1])
@@ -128,6 +131,8 @@ func _mark(text: String, right: bool, color: Color) -> void:
 
 
 func _glyph(text: String, center: Vector2, size: int, color: Color, weight := 3, font := GLYPHS) -> void:
+	if bare and (kind >= 27 or not text in NUMERALS):
+		return
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	draw_string_outline(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, weight, color, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, SHARPNESS)
 	draw_string(font, center + Vector2(-width / 2, size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, SHARPNESS)

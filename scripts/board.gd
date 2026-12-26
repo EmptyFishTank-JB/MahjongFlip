@@ -7,6 +7,7 @@ const Layout := preload("res://scripts/tile_layout.gd")
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Table := preload("res://scripts/table.gd")
+const Trim := preload("res://scripts/mat_trim.gd")
 const EDGE := 14.0  # how far the mat reaches past where tiles can lie
 const MAX_ZOOM := 4.0
 const TAP_SLOP := 18.0  # finger movement still counted as a tap
@@ -16,8 +17,9 @@ var tiles: Dictionary = {}  # index -> Tile, only tiles still on the mat
 var _stage := Stage.new()
 var _world := Node3D.new()  # turned sideways in landscape
 var _mat := MeshInstance3D.new()
-var _stitching := MeshInstance3D.new()
+var _trim := MeshInstance3D.new()
 var foam_color := Color("23262a")
+static var fabric := ""  # see Looks.FABRICS
 var turned := false:  # mat lies sideways, for landscape
 	set(value):
 		if turned != value:
@@ -37,15 +39,21 @@ func _init() -> void:
 	_stage.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_stage)
 	_stage.table.add_child(_world)
-	_mat.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + 28, 20, Layout.MAT.y + 28) * Tile.UNIT / 2.0, 0.08)
 	_mat.position = Vector3(Layout.MAT.x / 2, -10, Layout.MAT.y / 2) * Tile.UNIT
 	_mat.material_override = StandardMaterial3D.new()
 	_world.add_child(_mat)
-	_stitching.mesh = _stitches()
-	_stitching.material_override = StandardMaterial3D.new()
-	_stitching.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_world.add_child(_stitching)
+	_trim.material_override = StandardMaterial3D.new()
+	_trim.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_trim.material_override.vertex_color_use_as_albedo = true
+	_trim.material_override.vertex_color_is_srgb = true
+	_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world.add_child(_trim)
 	resized.connect(_apply_view)
+
+
+## The mat with a little room around it, in layout units.
+static func room() -> Vector2:
+	return Layout.MAT + Vector2.ONE * (EDGE + 6.0) * 2.0
 
 
 func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spots: Array[Vector3], toss: bool) -> void:
@@ -55,9 +63,20 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 	foam.metallic_specular = 0.0
 	# In 3D the light dims the mat, so start brighter to end up at the chosen colour.
 	foam.albedo_color = foam_color if Stage.flat else Color(foam_color.r * 1.35, foam_color.g * 1.35, foam_color.b * 1.35)
+	foam.albedo_texture = load("res://assets/table/mat_%s.png" % fabric) if fabric != "" else null
+	foam.uv1_triplanar = fabric != ""  # the mat has no texture coordinates of its own
+	foam.uv1_scale = Vector3.ONE * 0.4  # the picture repeats every 2.5 inches
+	if fabric != "":
+		foam.albedo_color = foam.albedo_color.lightened(0.12)
 	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if Stage.flat else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	_stitching.visible = Table.style != ""
-	_stitching.material_override.albedo_color = foam_color.lerp(Color("e8c98a"), 0.55)
+	_mat.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + EDGE * 2, 20, Layout.MAT.y + EDGE * 2) * Tile.UNIT / 2.0, 0.08)
+	_trim.visible = Trim.style != "" or Trim.stitching != ""
+	if _trim.visible:
+		var pale := foam_color.get_luminance() > 0.4  # gold wouldn't show on a light mat
+		var gold := foam_color.lerp(Color("5a3312"), 0.8) if pale else foam_color.lerp(Color("d9a94e"), 0.72)
+		var thread := foam_color.lerp(Color("fbf3df"), 0.7)
+		Trim.shade = foam_color.darkened(0.5)
+		_trim.mesh = Trim.build(Layout.MAT, EDGE, Tile.UNIT, gold, thread)
 	for tile: Tile in tiles.values():
 		tile.queue_free()
 	tiles.clear()
@@ -107,8 +126,8 @@ func _mat_size() -> Vector2:
 
 ## Board pixels per mat unit.
 func _view_scale() -> float:
-	var room := _mat_size() + Vector2(40, 40)
-	return minf(size.x / room.x, size.y / room.y) * _zoom
+	var around := _mat_size() + Vector2.ONE * (EDGE + 6.0) * 2.0
+	return minf(size.x / around.x, size.y / around.y) * _zoom
 
 
 func _apply_view() -> void:
@@ -119,39 +138,12 @@ func _apply_view() -> void:
 		if spare >= 0.0:
 			_offset[axis] = spare / 2.0
 		else:
-			_offset[axis] = clampf(_offset[axis], spare - 20.0, 20.0)
+			var past := maxf(20.0, (EDGE + 6.0) * s)
+			_offset[axis] = clampf(_offset[axis], spare - past, past)
 	_world.position.x = Layout.MAT.y * Tile.UNIT if turned else 0.0
 	_world.rotation.y = -PI / 2 if turned else 0.0
 	_stage.look(_offset, s)
 	queue_redraw()
-
-
-## A row of short stitches just inside the mat's edge.
-func _stitches() -> ArrayMesh:
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var low := -Vector2.ONE * EDGE / 2.0
-	var high := Layout.MAT - low
-	for axis in 2:
-		var along := Vector2(1, 0) if axis == 0 else Vector2(0, 1)
-		var length := (high - low).dot(along)
-		var count := roundi(length / 36.0)
-		for side in 2:
-			for i in count:
-				var middle := along * (i + 0.5) * length / count + (Vector2.ONE - along) * (high - low) * side + low
-				var half := along * 11.0 + (Vector2.ONE - along) * 2.2
-				var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
-				for corner: Vector2 in corners:
-					var at := middle + corner * half
-					points.append(Vector3(at.x, 0.4, at.y) * Tile.UNIT)
-					normals.append(Vector3.UP)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
 
 
 ## The mat's shadow on the table.
@@ -165,7 +157,14 @@ func _draw() -> void:
 	box.shadow_size = 16
 	box.shadow_offset = Vector2(0, 5)
 	box.set_corner_radius_all(8)
-	draw_style_box(box, Rect2(_offset, _mat_size() * s).grow(EDGE * s * 0.8))
+	draw_style_box(box, Rect2(_offset, _mat_size() * s).grow(EDGE * s * 0.97))
+
+
+## Shows the mat's corner close up, for the settings.
+func show_corner(pixels: float) -> void:
+	_zoom = pixels * _zoom / _view_scale()
+	_offset = Vector2(size.x, size.y)
+	_apply_view()
 
 
 func _zoom_at(point: Vector2, factor: float) -> void:

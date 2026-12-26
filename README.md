@@ -18,6 +18,9 @@ device. Built with Godot 4.8 for Android.
 - The end screen shows stats for each player, such as wrong matches, flips and time
   between matches.
 - Three music tracks, which fade from one to the next, or loop one.
+- Twenty tile backs, from plain colours to koi, a dragon and glitter under clear resin
+- Tiles of ivory, bone, maple, cherry or marble
+- Mats in seven colours, seven materials, eight borders and five stitches
 - Three sets of tile faces, all etched: traditional (with brush or clear numbers), simple
   and classic. Each comes new, lightly worn or heavily worn
 - The half set has 72 tiles, for shorter games.

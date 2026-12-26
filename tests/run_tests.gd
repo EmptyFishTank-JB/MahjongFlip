@@ -198,7 +198,8 @@ func test_scores() -> void:
 		Scores.add(board, 100, "d")
 	check(board.size() == 10 and Scores.add(board, 101, "e") == -1, "too slow for a full board")
 	check(Scores.add(board, 70, "f") == 0 and board.size() == 10, "board keeps 10")
-	check(Scores.as_text(board, 0).begins_with("1.   70 turns   -   f   (new)"), "new result is marked")
+	check(Scores.add(board, 60, "g", 75.0, "Mom") == 0, "a result can have a name")
+	check(Scores.as_rows(board).slice(0, 2) == [["1.", "Mom", "60 turns", "1:15", "g"], ["2.", "", "70 turns", "", "f"]], "the board lists place, name, turns, time and date")
 
 
 func test_names() -> void:

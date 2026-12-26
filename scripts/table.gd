@@ -10,7 +10,7 @@ const Flourish := preload("res://scripts/flourish.gd")
 const TILE_PIXELS := 1.35  # game units per layout unit for the menu's tiles
 const CLEAR := 26.0  # room between those tiles and the menu's text and buttons
 
-## "" plain, "wood" or "felt". Trays, stitching and menu tiles come with a table.
+## "" plain, "wood" or "felt". Trays and menu tiles come with a table.
 static var style := ""
 
 var _surface := TextureRect.new()

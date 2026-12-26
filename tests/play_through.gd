@@ -109,17 +109,11 @@ func play_turns() -> void:
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
 	var wood: bool = app.Table.style == "wood"
-	check(app._overlay_rows.get_child_count() == (10 if wood else 11), "all settings shown")
-	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
-	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
-	if "flat" not in OS.get_cmdline_user_args():
-		app._set_stat("look", "board", "Charcoal")
-		app._apply_settings()
-	if not wood:  # the checks below count rows without Background
-		app._set_stat("look", "table", "wood")
-		app._show_settings()
+	check(app._overlay_rows.get_child_count() == (5 if wood else 6), "all settings shown")
+	await check_looks()
+	app._show_settings()
 	for piece: Array in [[2, "petal"], [3, "bamboo"], [4, "maple"], [5, "flake"], [1, "petal"]]:  # seasons
-		app._overlay_rows.get_child(4).get_child(piece[0]).pressed.emit()
+		app._overlay_rows.get_child(2).get_child(piece[0]).pressed.emit()
 		check(app.Flourish.SEASONS[app.Flourish.season] == piece[1], "season: " + piece[1])
 		if piece[0] > 1:
 			check(app._table._falling.texture == app.Flourish.PIECES[piece[1]] and app._table._falling.emitting, "the menu drops them")
@@ -128,7 +122,8 @@ func play_turns() -> void:
 			await shot("1_" + piece[1])
 			app._overlay.show()
 	check(not app._table._falling.visible, "no season, nothing falls")
-	for style: Array in [[6, 2, "simple"], [7, 2, "simple_worn1"], [7, 3, "simple_worn2"], [6, 3, "classic_worn2"], [6, 1, "faces_worn2"], [7, 2, "clear_worn2"], [8, 1, "clear"], [7, 1, "faces"]]:
+	app._show_tiles()
+	for style: Array in [[2, 2, "simple"], [3, 2, "simple_worn1"], [3, 3, "simple_worn2"], [2, 3, "classic_worn2"], [2, 1, "faces_worn2"], [3, 2, "clear_worn2"], [4, 1, "clear"], [3, 1, "faces"]]:
 		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
 		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
 	await check_music()
@@ -233,11 +228,45 @@ func play_turns() -> void:
 	tap_tile(one)
 	var other := find(false, one)
 	tap_tile(other if other != -1 else find(true, one))
+	check(app.rules.scores[0] == 1 and not app._resolving, "alone, a match opens the next turn at once")
+	check(app._display.visible and app._status.text == "Match!", "the pair stays on show")
 	await create_timer(0.55).timeout
 	check(app._flourish.get_child_count() == 2, "a match sparkles")
 	await shot("4b_match")
 	await create_timer(2.6).timeout
 	check(app._flourish.get_child_count() == 0 and app.rules.scores[0] == 1, "sparkles tidy up")
+	check(app._board.tiles.size() == 142 and not app._display.visible, "the pair leaves the mat")
+
+	# Alone: carry on straight after a match, but wait for a miss to turn back.
+	one = find(true)
+	other = find(true, one)
+	if other == -1:
+		one = find(false)
+		other = find(false, one)
+	tap_tile(one)
+	tap_tile(other if other != -1 else find(true, one))
+	var next := -1
+	for tile: int in app._board.tiles:
+		if not app.rules.face_up[tile] and app.rules.claimed_by[tile] == -1:
+			next = tile
+			break
+	tap_tile(next)
+	check(app.rules.scores[0] == 2 and app.rules.picks == [next], "the next pick lands before the pair is gone")
+	await create_timer(1.3).timeout
+	check(app._board.tiles.size() == 140 and app.rules.picks == [next] and app._display.visible, "the pair leaves without upsetting the new pick")
+	var wrong := -1
+	for tile: int in app._board.tiles:
+		if tile != next and not app.rules.face_up[tile] and Rules.match_group(app.rules.kinds[tile]) != Rules.match_group(app.rules.kinds[next]):
+			wrong = tile
+			break
+	tap_tile(wrong)
+	await create_timer(app.MISS_SECONDS + 0.15).timeout
+	tap_tile(wrong)
+	check(app._resolving and app.rules.picks.is_empty(), "no picking while a miss turns back")
+	await create_timer(app.FLIP_BACK_SECONDS + 0.2).timeout
+	check(absf(absf(app._board.tiles[wrong]._body.rotation.z) - PI) < 0.01, "missed tiles lie face-down again")
+	tap_tile(wrong)
+	check(app.rules.picks == [wrong], "then picking opens again")
 
 	app._set_stat("game", "half", true)
 	app.new_game(1)
@@ -324,16 +353,25 @@ func check_shop() -> void:
 ## Every visit to the menu shows the next decoration, and none touches the words.
 func check_tally() -> void:
 	var seen := {}
-	for visit in app.Tally.STYLES.size():
-		var before: int = app.Tally.style
+	for visit in app.Tally.SUITS.size():
+		var before: int = app.Tally.suit
 		app.show_menu()
-		check(app.Tally.style != before, "the menu's decoration changes")
-		seen[app.Tally.style] = true
+		check(app.Tally.suit != before, "the menu's decoration changes")
+		seen[app.Tally.suit] = true
 		for frame in 3:
 			await process_frame
 		if app.Table.style != "":
-			await shot("1e_" + app.Tally.STYLES[app.Tally.style])
-	check(seen.size() == 4, "all four decorations take a turn")
+			await shot("1e_" + app.Tally.SUITS[app.Tally.suit])
+			var screen := root.get_texture().get_image()
+			for i in 4:
+				var button: Control = app._menu_buttons.get_child(i)
+				var spot: Rect2 = root.get_final_transform() * Rect2(button.global_position + Vector2(20, 11), Vector2(76, 76))
+				var darkest := 1.0
+				for y in int(spot.size.y):
+					for x in int(spot.size.x):
+						darkest = minf(darkest, screen.get_pixelv(Vector2i(spot.position) + Vector2i(x, y)).get_luminance())
+				check(darkest < 0.5, "%s really show on button %d" % [app.Tally.SUITS[app.Tally.suit], i + 1])
+	check(seen.size() == 5, "all five decorations take a turn")
 	if app.Table.style == "":
 		return
 	for i in 4:
@@ -357,6 +395,7 @@ func check_letters() -> void:
 		app._apply_settings()
 		var font: Font = app._help.get_theme_font("font")
 		check(font.base_font == style[1], "menu lettering matches faces: " + style[0])
+		check(app.Tally.picture().resource_path.ends_with("tally%s.png" % ("_" + style[0] if style[0] != "" else "")), "menu counts match faces: " + style[0])
 		for button: Button in app._menu_buttons.get_children() + [app._continue, app._help, app._remove_ads]:
 			for letter in button.text:
 				check(letter == " " or style[1].has_char(letter.unicode_at(0)), "has the letter " + letter)
@@ -376,8 +415,8 @@ func check_menu() -> void:
 		for state: String in ["normal", "hover", "pressed"]:
 			var look: StyleBox = button.get_theme_stylebox(state)
 			check(not look is StyleBoxTexture or look.texture != null, "menu: %s has its tile picture (%s)" % [button.text, state])
-	for color: String in app.BACK_COLORS:
-		check(ResourceLoader.exists("res://assets/table/button_%s.png" % color.to_lower()), "menu tiles come in " + color)
+	for color: String in app.Looks.BACKS:
+		check(ResourceLoader.exists("res://assets/table/button_%s.png" % app.Looks.file_name(color)), "menu tiles come in " + color)
 	var room := Rect2(Vector2.ZERO, app.size)
 	for part: Control in app._menu.get_children():
 		if part.visible:
@@ -393,6 +432,49 @@ func check_menu() -> void:
 		for part: Control in app._menu.get_children():
 			if part.visible and part.get_global_rect().grow(70).has_point(middle):
 				check(false, "a menu tile covers %s" % part.get_class())
+
+
+## Steps through every tile back, tile type, mat type, border and stitch.
+func check_looks() -> void:
+	check(app._board.foam_color == app.Looks.MATS.Linen and app.Trim.style == "" and app.Trim.stitching == "simple", "a plain mat with simple stitches to start with")
+	app._show_tiles()
+	await check_looks_page("tiles", 5, [[0, app.Looks.BACKS], [1, app.Looks.BODIES]])
+	app._show_mat()
+	await check_looks_page("mat", 4, [[1, app.Looks.FABRICS], [2, app.Trim.BORDERS], [3, app.Trim.STITCHES]])
+	check(app._back() == "Green" and app.Board.fabric == "" and app.Trim.style == "" and app.Trim.stitching == "simple", "the looks come back around")
+	app._overlay_rows.get_child(0).get_child(4).pressed.emit()  # fourth mat colour
+	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.Looks.MATS.Navy, "mat colour is saved and used")
+	app._overlay_rows.get_child(2).get_child(1).pressed.emit()
+	check(app.Trim.style == "key", "the arrows go back too")
+	if "flat" in OS.get_cmdline_user_args():  # the rest of the game wears a fancy look
+		app._set_stat("look", "back", "Koi pond")
+		app._set_stat("look", "fabric", "brocade")
+		app._set_stat("look", "body", "maple")
+	else:
+		app._set_stat("look", "board", "Linen")
+		app._set_stat("look", "border", "")
+	app._apply_settings()
+
+
+func check_looks_page(page: String, rows: int, lists: Array) -> void:
+	await process_frame
+	await process_frame
+	await shot("2d_" + page)
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), page + " page fits the screen")
+	check(app._overlay_rows.get_child_count() == rows and app._preview.visible, page + " page has every choice and a preview")
+	for list: Array in lists:
+		var seen := {}
+		for step in list[1].size():
+			var name_label: Label = app._overlay_rows.get_child(list[0]).get_child(2)
+			seen[name_label.text] = true
+			check(name_label.get_minimum_size().x <= name_label.size.x + 1.0, name_label.text + " fits its row")
+			var back: String = app._back()
+			check((app.Tile._look.back_kind == 3) == (back in app.Looks.PICTURED) and (app.Tile._look.back_kind < 2 or app.Tile._look.picture != null), "tile back: " + back)
+			app._overlay_rows.get_child(list[0]).get_child(3).pressed.emit()
+			await process_frame
+			var mat: StandardMaterial3D = app._preview._mat.material_override
+			check((mat.albedo_texture != null) == (app.Board.fabric != ""), "the mat shows its material")
+		check(seen.size() == list[1].size(), "every choice can be reached on row %d" % list[0])
 
 
 func check_music() -> void:
@@ -529,7 +611,7 @@ func newest_is_drawn(panel: Control) -> bool:
 func play_solo() -> void:
 	var earlier := []
 	for i in 10:
-		earlier.append({"turns": 100 + i, "date": "30 Nov 2026", "seconds": 754.0})
+		earlier.append({"turns": 100 + i, "date": "30 Nov 2026", "seconds": 754.0, "name": "Wwwwwwwwwwww" if i % 2 == 0 else ""})
 	app._set_stat("solo", "scores", earlier)
 	app.new_game(1)
 	Engine.time_scale = 20.0
@@ -556,10 +638,18 @@ func play_solo() -> void:
 	check(app._solo_scores(false).size() == 10 and app._solo_scores(false)[0].turns == 72, "result is on the scoreboard")
 	await process_frame
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "end screen fits")
+	var name_row: Control = app._overlay_rows.get_child(-1)
+	check(name_row.get_child(0).text == "Your name", "a scoreboard result asks for a name")
+	name_row.get_child(1).text = "Grandmother"
+	name_row.get_child(1).text_changed.emit("Grandmother ")
+	check(app._solo_scores(false)[0].name == "Grandmother" and app._stat("solo", "name", "") == "Grandmother", "the name is saved, and kept for next time")
 	await shot("6_end")
 	app._overlay_buttons.get_child(1).pressed.emit()
 	await process_frame
 	await process_frame
-	check("(new)" in app._overlay_text.text and Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "scoreboard opens from the end screen")
+	var table: Control = app._overlay_rows.get_child(-1)
+	check(table.get_child_count() == 50 and table.get_child(1).get_theme_color("font_color") == Color("ffd23f") and Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "scoreboard opens from the end screen")
+	check(table.get_child(1).text == "Grandmother" and table.get_child(1).get_minimum_size().x <= table.get_child(1).size.x and table.get_child(1).size.x > 200.0, "the scoreboard shows the name, with room for it")
+	await shot("6b_scores")
 	app._overlay_buttons.get_child(0).pressed.emit()
-	check(app._overlay_title.text == "New best!", "and goes back")
+	check(app._overlay_title.text == "New best!" and app._overlay_rows.get_child(-1).get_child(1).text == "Grandmother", "and goes back")
