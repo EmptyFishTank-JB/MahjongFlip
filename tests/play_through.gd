@@ -123,9 +123,10 @@ func play_turns() -> void:
 			app._overlay.show()
 	check(not app._table._falling.visible, "no season, nothing falls")
 	app._show_tiles()
-	for style: Array in [[2, 2, "simple"], [3, 2, "simple_worn1"], [3, 3, "simple_worn2"], [2, 3, "classic_worn2"], [2, 1, "faces_worn2"], [3, 2, "clear_worn2"], [4, 1, "clear"], [3, 1, "faces"]]:
-		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
-		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
+	for wear: Array in [[2, "faces_worn1"], [3, "faces_worn2"], [1, "faces"]]:
+		app._overlay_rows.get_child(3).get_child(wear[0]).pressed.emit()
+		check(app.Tile._faces.resource_path.ends_with("_%s.png" % wear[1]), "tile faces: " + wear[1])
+	await check_faces()
 	await check_music()
 	for args: Array in [["flat", "felt"], ["plain", ""]]:
 		if args[0] in OS.get_cmdline_user_args():
@@ -133,7 +134,6 @@ func play_turns() -> void:
 	app._apply_settings()
 	check(app._table._surface.visible == (app.Table.style != ""), "table is shown unless plain")
 	if "flat" in OS.get_cmdline_user_args():  # covers the other faces and numbers
-		app._set_stat("look", "clear_numbers", true)
 		app._set_stat("look", "faces", "classic")
 		app._set_stat("look", "wear", 1)
 		app._apply_settings()
@@ -360,20 +360,17 @@ func check_tally() -> void:
 		seen[app.Tally.suit] = true
 		for frame in 3:
 			await process_frame
-		if app.Table.style != "":
-			await shot("1e_" + app.Tally.SUITS[app.Tally.suit])
-			var screen := root.get_texture().get_image()
-			for i in 4:
-				var button: Control = app._menu_buttons.get_child(i)
-				var spot: Rect2 = root.get_final_transform() * Rect2(button.global_position + Vector2(20, 11), Vector2(76, 76))
-				var darkest := 1.0
-				for y in int(spot.size.y):
-					for x in int(spot.size.x):
-						darkest = minf(darkest, screen.get_pixelv(Vector2i(spot.position) + Vector2i(x, y)).get_luminance())
-				check(darkest < 0.5, "%s really show on button %d" % [app.Tally.SUITS[app.Tally.suit], i + 1])
+		await shot("1e_" + app.Tally.SUITS[app.Tally.suit])
+		var screen := root.get_texture().get_image()
+		for i in 4:
+			var button: Control = app._menu_buttons.get_child(i)
+			var spot: Rect2 = root.get_final_transform() * Rect2(button.global_position + Vector2(20, 11), Vector2(76, 76))
+			var darkest := 1.0
+			for y in int(spot.size.y):
+				for x in int(spot.size.x):
+					darkest = minf(darkest, screen.get_pixelv(Vector2i(spot.position) + Vector2i(x, y)).get_luminance())
+			check(darkest < 0.5, "%s really show on button %d" % [app.Tally.SUITS[app.Tally.suit], i + 1])
 	check(seen.size() == 5, "all five decorations take a turn")
-	if app.Table.style == "":
-		return
 	for i in 4:
 		var button: Button = app._menu_buttons.get_child(i)
 		var box := button.get_theme_stylebox("normal")
@@ -387,15 +384,13 @@ func check_tally() -> void:
 
 
 func check_letters() -> void:
-	if app.Table.style == "":
-		return
 	var before: String = app._faces()
-	for style: Array in [["", app.BRUSH], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font]]:
+	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font]]:
 		app._set_stat("look", "faces", style[0])
 		app._apply_settings()
 		var font: Font = app._help.get_theme_font("font")
 		check(font.base_font == style[1], "menu lettering matches faces: " + style[0])
-		check(app.Tally.picture().resource_path.ends_with("tally%s.png" % ("_" + style[0] if style[0] != "" else "")), "menu counts match faces: " + style[0])
+		check(app.Tally.picture().resource_path.ends_with("tally%s.png" % ("_" + style[0] if style[0] not in ["", "clear"] else "")), "menu counts match faces: " + style[0])
 		for button: Button in app._menu_buttons.get_children() + [app._continue, app._help, app._remove_ads]:
 			for letter in button.text:
 				check(letter == " " or style[1].has_char(letter.unicode_at(0)), "has the letter " + letter)
@@ -411,7 +406,7 @@ func check_letters() -> void:
 
 func check_menu() -> void:
 	for button: Button in app._menu_buttons.get_children() + [app._continue, app._help, app._remove_ads]:
-		check((button.get_theme_stylebox("normal") is StyleBoxTexture) == (app.Table.style != ""), "menu: %s looks like a tile unless plain" % button.text)
+		check(button.get_theme_stylebox("normal") is StyleBoxTexture, "menu: %s looks like a tile" % button.text)
 		for state: String in ["normal", "hover", "pressed"]:
 			var look: StyleBox = button.get_theme_stylebox(state)
 			check(not look is StyleBoxTexture or look.texture != null, "menu: %s has its tile picture (%s)" % [button.text, state])
@@ -424,7 +419,7 @@ func check_menu() -> void:
 			check(not app.Ads.preview or not part.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "menu: %s keeps clear of the ad" % part.get_class())
 	check(app._ads.visible == app.Ads.preview, "menu: ad only when there are ads")
 	var tiles: Array = app._table._stage.table.get_children()
-	check(tiles.size() > 8 if app.Table.style != "" else not app._table._stage.visible, "menu tiles: %d" % tiles.size())
+	check(tiles.size() > 8 and app._table._stage.visible, "menu tiles: %d" % tiles.size())
 	for tile: Node3D in tiles:
 		var middle: Vector2 = app._table._stage.to_screen(Vector2(tile.position.x, tile.position.z) / app.Tile.UNIT, 29.0)
 		if app._ads.visible and app._ads.get_global_rect().grow(70).has_point(middle):
@@ -438,12 +433,13 @@ func check_menu() -> void:
 func check_looks() -> void:
 	check(app._board.foam_color == app.Looks.MATS.Linen and app.Trim.style == "" and app.Trim.stitching == "simple", "a plain mat with simple stitches to start with")
 	app._show_tiles()
-	await check_looks_page("tiles", 5, [[0, app.Looks.BACKS], [1, app.Looks.BODIES]])
+	await check_looks_page("tiles", 4, [[0, app.Looks.BACKS], [1, app.Looks.BODIES]])
 	var cuts := {}
 	for tile: Node3D in app._preview.tiles.values():
 		cuts[tile._body.get_instance_shader_parameter("cut")] = true
 	check(cuts.size() == app._preview.tiles.size(), "no two marble tiles are cut alike")
 	app._show_mat()
+	await check_mat_preview()
 	await check_looks_page("mat", 4, [[1, app.Looks.FABRICS], [2, app.Trim.BORDERS], [3, app.Trim.STITCHES]])
 	app._show_effects()
 	await check_looks_page("effects", 2, [[0, app.Looks.HIGHLIGHTS], [1, app.Flourish.BURSTS]])
@@ -470,6 +466,77 @@ func check_looks() -> void:
 		app._set_stat("look", "board", "Linen")
 		app._set_stat("look", "border", "")
 	app._apply_settings()
+
+
+## Behind the mat's settings, tiles fill the preview but never hide its edge.
+func check_mat_preview() -> void:
+	await process_frame
+	await process_frame
+	var deepest: float = 88.0 - app.Board.EDGE  # border and stitching together
+	var reach := Vector2.ZERO
+	for i: int in app._preview.tiles:
+		var tile: Node3D = app._preview.tiles[i]
+		var at: Vector2 = Vector2(tile.position.x, tile.position.z) / app.Tile.UNIT
+		var half: Vector2 = Vector2(absf(cos(tile.rotation.y)), absf(sin(tile.rotation.y))) * app.Layout.TILE.x / 2.0 + Vector2(absf(sin(tile.rotation.y)), absf(cos(tile.rotation.y))) * app.Layout.TILE.y / 2.0
+		var top: float = app._preview._stage.to_screen(at - half, app.Tile.THICKNESS).y
+		check(at.x - half.x > deepest and top > app._preview._stage.to_screen(Vector2.ONE * deepest, 0.0).y, "tile %d is clear of the mat's edge" % i)
+		reach = reach.max(app._preview._stage.to_screen(at, app.Tile.THICKNESS))
+	check(reach.x > app._preview.size.x - 130 and reach.y > app._preview.size.y - 130, "tiles fill the mat's preview")
+
+
+## The list of face styles: all there, each can be chosen, and it scrolls.
+func check_faces() -> void:
+	app._overlay_rows.get_child(2).get_child(1).pressed.emit()
+	await process_frame
+	await process_frame
+	await process_frame
+	await shot("2d_faces")
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "face styles fit the screen")
+	check(is_equal_approx(app._overlay.color.a, app.DIMMED_SETTINGS), "the table still shows behind the settings")
+	var scroll: ScrollContainer = app._overlay_rows.get_child(0)
+	var list: Control = scroll.get_child(0)
+	check(list.get_child_count() == app.Looks.FACES.size(), "every face style is listed")
+	var layout := menu_layout()
+	check(layout.size() > 8, "tiles lie around the menu")
+	var styles: Array = app.Looks.FACES.values()
+	for i: int in [1, 2, 3, 0]:
+		list.get_child(i).pressed.emit()
+		check(app.Tile._faces.resource_path.ends_with("tile_faces%s.png" % ("_" + styles[i] if styles[i] != "" else "")), "face style is used: " + styles[i])
+		for frame in 4:
+			await process_frame
+		check(menu_layout() == layout, "the same tiles stay in the same places: " + styles[i])
+		if i == 3:
+			await shot("2d_faces_classic")
+	if list.size.y > scroll.size.y:
+		var from := scroll.get_global_rect().get_center()
+		swipe(from, from + Vector2(0, -200))
+		await process_frame
+		check(scroll.scroll_vertical > 0 and app._faces() == "", "dragging scrolls without choosing")
+	app._set_stat("look", "clear_numbers", true)
+	app._update_old_stats()
+	check(app._faces() == "clear" and not app._stat("look", "clear_numbers", true), "clear numbers from an older version are kept")
+	app._set_stat("look", "faces", "")
+	app._apply_settings()
+
+
+func menu_layout() -> Array:
+	return app._table._stage.table.get_children().map(func(tile: Node3D) -> Array: return [tile.kind, tile.face_up, tile.position.snapped(Vector3.ONE * 0.001), snappedf(tile.rotation.y, 0.001)])
+
+
+func swipe(from: Vector2, to: Vector2) -> void:
+	var fit := root.get_final_transform()
+	for step in 8:
+		var event: InputEvent
+		var at := fit * from.lerp(to, clampf((step - 1) / 5.0, 0.0, 1.0))
+		if step == 0 or step == 7:
+			event = InputEventScreenTouch.new()
+			event.pressed = step == 0
+		else:
+			event = InputEventScreenDrag.new()
+			event.relative = fit.basis_xform(to - from) / 5.0
+		event.position = at
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func check_looks_page(page: String, rows: int, lists: Array) -> void:

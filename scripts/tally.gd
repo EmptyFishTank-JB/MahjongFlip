@@ -10,7 +10,7 @@ const REACH := 38.0  # the most a decoration takes either side of its centre
 const PAPER := Color("f8f3e4")  # the pictures' background
 
 static var suit := randi() % SUITS.size()
-static var faces := ""  # "", "simple" or "classic"
+static var faces := ""  # one of Looks.FACES
 
 var count := 1
 var _sheet: Texture2D  # kept, as drawing alone doesn't keep it loaded
@@ -35,7 +35,7 @@ func _init(players: int) -> void:
 
 
 static func picture() -> Texture2D:
-	return load("res://assets/table/tally%s.png" % ("_" + faces if faces != "" else ""))
+	return load("res://assets/table/tally%s.png" % ("_" + faces if faces not in ["", "clear"] else ""))  # those two only differ in their numbers
 
 
 func _draw() -> void:

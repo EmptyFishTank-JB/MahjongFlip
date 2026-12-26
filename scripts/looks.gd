@@ -19,6 +19,9 @@ const BACKS := {
 	"Blossoms": Color("e79ab4"), "Crane": Color("17545c"), "Mountains": Color("5d5c7a"), "Jade": Color("2f8a68"),
 	"Night sky": Color("1b1240"), "Rosewood": Color("4a1d14"),
 }
+## The pictures on the tiles: assets/tile_faces*.png and, for the list of styles,
+## assets/table/style_*.png. Add new ones at the end.
+const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.

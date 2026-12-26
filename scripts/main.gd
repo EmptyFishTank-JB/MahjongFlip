@@ -30,6 +30,9 @@ const BACKGROUND_COLORS := {
 }
 const CLOCKS := {"Off": 0, "Count up": -1, "5 min": 300, "10 min": 600}
 const COLORS: Array[Color] = [Color("4aa3ff"), Color("ff6b5e"), Color("5fd38a"), Color("ffc845")]
+const DIMMED := 0.75  # how dark it gets behind a pop-up
+const DIMMED_SETTINGS := 0.375  # lighter, to see the choices on the table behind
+const LETTER_ROOM := 64.0  # the height of a menu tile's lettering, whatever the font
 const HELP := """Find all the pairs.
 
 On your turn, pick 2 tiles. Each can be a face-down tile, which flips over, or one that is already face-up.
@@ -98,6 +101,7 @@ var _overlay_buttons := GridContainer.new()
 func _ready() -> void:
 	add_child(_sounds)
 	Ads.removed = _stat("store", "no_ads", false)
+	_update_old_stats()
 	_apply_settings()
 	_build_ui()
 	_board.tile_tapped.connect(_on_tile_tapped)
@@ -473,7 +477,7 @@ func _apply_settings() -> void:
 	Looks.dress(Tile, _back(), _known(Looks.BODIES, _stat("look", "body", ""), "ivory"))
 	_sounds.enabled = _stat("sound", "effects", true)
 	_sounds.vibration = _stat("sound", "vibration", true)
-	Tile.set_faces(_faces(), _stat("look", "clear_numbers", false), clampi(_stat("look", "wear", 0), 0, 2))
+	Tile.set_faces(_faces(), clampi(_stat("look", "wear", 0), 0, 2))
 	_sounds.track = _stat("sound", "track", "")
 	_sounds.music = _stat("sound", "music", false)
 	_board.foam_color = Looks.MATS.get(_stat("look", "board", ""), Looks.MATS.Linen)
@@ -490,7 +494,6 @@ func _apply_settings() -> void:
 	Tally.faces = _faces()
 	_style_buttons()
 	_card.queue_redraw()
-	_chinese.visible = Table.style != ""
 	for label: Label in [_status, _picked]:  # readable on wood grain
 		label.add_theme_constant_override("outline_size", 14 if Table.style != "" else 0)
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -502,6 +505,7 @@ func _apply_settings() -> void:
 
 func _show_settings() -> void:
 	_show_overlay("Settings", "", [["Tiles", _show_tiles], ["Mat", _show_mat], ["Effects", _show_effects], ["Sound & music", _show_sound_settings], ["Done", _overlay.hide]])
+	_overlay.color.a = DIMMED_SETTINGS
 	_add_choice("View", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
 	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
@@ -512,25 +516,101 @@ func _show_settings() -> void:
 
 func _show_tiles() -> void:
 	_show_overlay("Tiles", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_overlay.color.a = DIMMED_SETTINGS
 	_add_stepper("Tile backs", "back", Looks.BACKS.keys(), Looks.BACKS.keys(), _back(), _show_tiles)
 	_add_stepper("Tile type", "body", Looks.BODIES.keys(), Looks.BODIES.values(), _known(Looks.BODIES, _stat("look", "body", ""), "ivory"), _show_tiles)
-	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces(), _show_tiles)
-	if _faces() == "":  # the others have their own numbers
-		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false, _show_tiles)
+	var faces := _button(Looks.FACES.find_key(_faces()) + "  >", _show_faces)
+	faces.add_theme_font_size_override("font_size", 36)
+	faces.custom_minimum_size.y = 100
+	faces.size_flags_horizontal = SIZE_EXPAND_FILL
+	_settings_row("Faces").add_child(faces)
 	_add_choice("Wear", "look", "wear", {"New": 0, "Light": 1, "Heavy": 2}, 0, _show_tiles)
 	_show_preview(1.6)
 
 
+## A list to browse, with a row of tiles for each style.
+func _show_faces() -> void:
+	_show_overlay("Tile faces", "", [["Back", _show_tiles], ["Done", _overlay.hide]])
+	_overlay.color.a = DIMMED_SETTINGS
+	var wide := _is_landscape()
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 24  # a shaky tap still counts as a tap
+	scroll.custom_minimum_size.y = 620 if wide else 1050
+	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 18)
+	scroll.add_child(list)
+	_overlay_rows.add_child(scroll)
+	for style_name: String in Looks.FACES:
+		var style: String = Looks.FACES[style_name]
+		var row := _button("", func() -> void:
+			_set_stat("look", "faces", style)
+			_apply_settings()
+			_sounds.play("pick")
+			_sounds.buzz(25, 0.4)
+			_mark_faces(list))
+		row.mouse_filter = MOUSE_FILTER_PASS  # so a drag that starts here scrolls
+		row.custom_minimum_size.y = 236 if wide else 286
+		var inside := BoxContainer.new()
+		inside.vertical = not wide
+		inside.mouse_filter = MOUSE_FILTER_IGNORE
+		inside.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 24)
+		row.add_child(inside)
+		var label := Label.new()
+		label.text = style_name
+		label.add_theme_font_size_override("font_size", 36)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.custom_minimum_size.x = 260
+		inside.add_child(label)
+		var tiles := TextureRect.new()
+		tiles.texture = load("res://assets/table/style_%s.png" % (style if style != "" else "traditional"))
+		tiles.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tiles.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tiles.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tiles.size_flags_horizontal = SIZE_EXPAND_FILL
+		tiles.size_flags_vertical = SIZE_EXPAND_FILL
+		tiles.mouse_filter = MOUSE_FILTER_IGNORE
+		inside.add_child(tiles)
+		list.add_child(row)
+	_mark_faces(list)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(scroll) and scroll.is_inside_tree():
+		scroll.ensure_control_visible(list.get_child(Looks.FACES.values().find(_faces())))
+
+
+## Puts the gold edge around the chosen style.
+func _mark_faces(list: Control) -> void:
+	for i in list.get_child_count():
+		var chosen: bool = Looks.FACES.values()[i] == _faces()
+		var box := _panel(Color("23876a") if chosen else Color("2b4a43"), 6)
+		box.border_color = Color("ffd23f") if chosen else Color(1, 1, 1, 0.25)
+		box.set_border_width_all(7 if chosen else 2)
+		for state in ["normal", "hover", "pressed"]:
+			list.get_child(i).add_theme_stylebox_override(state, box)
+
+
 func _show_mat() -> void:
 	_show_overlay("Mat", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_overlay.color.a = DIMMED_SETTINGS
 	_add_swatches("Color", "board", Looks.MATS, "Linen", _show_mat)
 	for list: Array in [["Mat type", "fabric", Looks.FABRICS, Board.fabric], ["Border", "border", Trim.BORDERS, Trim.style], ["Stitching", "stitching", Trim.STITCHES, Trim.stitching]]:
 		_add_stepper(list[0], list[1], list[2].keys(), list[2].values(), list[3], _show_mat)
-	_show_preview(1.0)
+	var places: Array[Vector3] = []
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 5  # the same tiles every time, so only the mat changes
+	for row in 3:  # past the widest border; the last ones run off the edges
+		for column in 12:
+			places.append(Vector3(168 + column * 130, 196 + row * 158, chance.randf_range(-0.16, 0.16)))
+	_show_preview(1.0, places)
 
 
 func _show_effects() -> void:
 	_show_overlay("Effects", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_overlay.color.a = DIMMED_SETTINGS
 	_add_stepper("Highlight", "highlight", Looks.HIGHLIGHTS, Looks.HIGHLIGHTS, Looks.HIGHLIGHTS[Tile.highlight], _show_effects)
 	_add_stepper("Matches", "burst", Flourish.BURSTS.keys(), Flourish.BURSTS.keys(), _burst(), _show_effects)
 	_show_preview(1.6)
@@ -550,23 +630,28 @@ func _burst() -> String:
 	return chosen if Flourish.BURSTS.has(chosen) else fallback
 
 
-## A close-up of the mat with a few tiles on it.
-func _show_preview(closeness: float) -> void:
+## A close-up of the mat with a few tiles on it, or with tiles at these `places`.
+func _show_preview(closeness: float, places: Array[Vector3] = []) -> void:
 	_preview_scale = closeness
 	_preview.show()
 	_preview.foam_color = _board.foam_color
-	var kinds: Array[int] = [31, 0, 9, 34, 0, 20]
-	var up: Array[bool] = [true, false, true, true, false, true]
-	var claimed: Array[int] = [-1, -1, -1, -1, -1, -1]
-	var places: Array[Vector3] = []
-	for i in 6:
-		places.append(Vector3(75 + i * 128, 100 + 22 * (i % 2), [-0.12, 0.08, 0.2, -0.06, -0.22, 0.1][i]))
+	if places.is_empty():
+		for i in 6:
+			places.append(Vector3(75 + i * 128, 100 + 22 * (i % 2), [-0.12, 0.08, 0.2, -0.06, -0.22, 0.1][i]))
+	var kinds: Array[int] = []
+	var up: Array[bool] = []
+	var claimed: Array[int] = []
+	for i in places.size():
+		kinds.append([31, 0, 9, 34, 0, 20, 4, 0, 27, 38, 13, 0, 32][i % 13])
+		up.append(kinds[i] != 0)
+		claimed.append(-1)
 	_preview.setup(kinds, up, claimed, places, false)
 	_fit_preview()
 
 
 func _fit_preview() -> void:
-	_preview.custom_minimum_size.y = 210 if _is_landscape() else 330
+	var tall := _overlay_title.text == "Mat"  # room for a border and more tiles
+	_preview.custom_minimum_size.y = (300 if tall else 210) if _is_landscape() else (480 if tall else 330)
 	if _preview.is_visible_in_tree() and _preview.size.x > 0.0:
 		_preview.show_corner(_preview_scale)
 
@@ -582,6 +667,7 @@ func _known(choices: Dictionary, value: Variant, fallback: Variant) -> Variant:
 
 func _show_sound_settings() -> void:
 	_show_overlay("Sound & music", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_overlay.color.a = DIMMED_SETTINGS
 	_add_choice("Sound", "sound", "effects", {"On": true, "Off": false}, true, _show_sound_settings)
 	_add_choice("Vibration", "sound", "vibration", {"On": true, "Off": false}, true, _show_sound_settings)
 	_add_choice("Music", "sound", "music", {"On": true, "Off": false}, false, _show_sound_settings)
@@ -596,7 +682,15 @@ func _show_sound_settings() -> void:
 
 ## Version 0.6 only had a switch for the simple ones.
 func _faces() -> String:
-	return _stat("look", "faces", "simple" if _stat("look", "simple_faces", false) else "")
+	return _known(Looks.FACES, _stat("look", "faces", "simple" if _stat("look", "simple_faces", false) else ""), "")
+
+
+## Up to version 0.17 clear numbers were a switch of their own.
+func _update_old_stats() -> void:
+	if _stat("look", "clear_numbers", false):
+		if _faces() == "":
+			_set_stat("look", "faces", "clear")
+		_set_stat("look", "clear_numbers", false)
 
 
 func _add_choice(title: String, section: String, key: String, choices: Dictionary, fallback: Variant, refresh := _show_settings) -> void:
@@ -835,6 +929,7 @@ func _add_chip(text: String, color: Color, active: bool) -> void:
 func _show_overlay(title: String, text: String, buttons: Array, again := Callable()) -> void:
 	_again = again
 	_in_shop = false
+	_overlay.color.a = DIMMED
 	_preview.hide()
 	_overlay_title.text = title
 	_overlay_text.text = text
@@ -943,7 +1038,7 @@ func _build_ui() -> void:
 	_overlay.visibility_changed.connect(_place_ad)
 	_menu.visibility_changed.connect(_place_ad)
 
-	_overlay.color = Color(0, 0, 0, 0.75)
+	_overlay.color = Color(0, 0, 0, DIMMED)
 	_overlay.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_overlay)
 	_overlay_center.set_anchors_preset(PRESET_FULL_RECT)
@@ -973,17 +1068,15 @@ func _build_ui() -> void:
 	_card_column.add_child(_overlay_buttons)
 
 
-## Green buttons, with a thin gold edge when there's a decorated table.
+## Green buttons with a thin gold edge.
 func _style_buttons() -> void:
 	if theme == null:  # not built yet
 		return
 	var colors := {"normal": Color("23876a"), "hover": Color("2b9a7a"), "pressed": Color("176350")}
 	for state: String in colors:
-		var box := _panel(colors[state], 26)
-		if Table.style != "":
-			box.bg_color = colors[state].darkened(0.18)
-			box.border_color = Color(GOLD, 0.8)
-			box.set_border_width_all(3)
+		var box := _panel(colors[state].darkened(0.18), 26)
+		box.border_color = Color(GOLD, 0.8)
+		box.set_border_width_all(3)
 		theme.set_stylebox(state, "Button", box)
 	for button: Button in _menu_buttons.get_children() + [_continue, _help, _remove_ads]:
 		_style_as_tile(button, Color("b3261e") if button == _continue else Color("22262a"))
@@ -993,14 +1086,13 @@ func _style_buttons() -> void:
 func _style_as_tile(button: Button, ink: Color) -> void:
 	var states := ["normal", "hover", "pressed"]
 	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]
-	for state: String in states:
-		button.remove_theme_stylebox_override(state)
-	for part: String in inks + ["font_shadow_color"]:
-		button.remove_theme_color_override(part)
-	button.remove_theme_font_override("font")
-	button.remove_theme_font_size_override("font_size")
-	if Table.style == "":
-		return
+	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
+	var lettering: Array = {"": [BRUSH, 0.35, 48], "clear": [CLEAR, 0.9, 48], "simple": [CLEAR, 0.9, 48]}.get(_faces(), [ThemeDB.fallback_font, 0.7, 44])
+	var bold := FontVariation.new()
+	bold.base_font = lettering[0]
+	bold.variation_embolden = lettering[1]
+	# Every font takes the same room, so the tiles around the menu stay put.
+	var extra := (bold.get_height(lettering[2]) - LETTER_ROOM) / 2.0
 	for state: String in states:
 		var sink := 9.0 if state == "pressed" else 0.0
 		var box := StyleBoxTexture.new()
@@ -1012,26 +1104,20 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 		box.expand_margin_top = -sink
 		box.content_margin_left = Tally.CENTER + Tally.REACH + 6 if _is_landscape() and button.get_index() < 4 and button.get_parent() == _menu_buttons else 10.0
 		box.content_margin_right = 10
-		box.content_margin_top = 14 + sink
-		box.content_margin_bottom = 45 - sink
+		box.content_margin_top = 14 + sink - extra
+		box.content_margin_bottom = 45 - sink - extra
 		button.add_theme_stylebox_override(state, box)
 	for part: String in inks:
 		button.add_theme_color_override(part, ink)
 	button.add_theme_color_override("font_shadow_color", Color.WHITE)
 	button.add_theme_constant_override("shadow_offset_x", 1)
 	button.add_theme_constant_override("shadow_offset_y", 2)
-	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
-	var lettering: Array = {"": [BRUSH, 0.35, 48], "simple": [CLEAR, 0.9, 48]}.get(_faces(), [ThemeDB.fallback_font, 0.7, 44])
-	var bold := FontVariation.new()
-	bold.base_font = lettering[0]
-	bold.variation_embolden = lettering[1]
 	button.add_theme_font_override("font", bold)
 	button.add_theme_font_size_override("font_size", lettering[2])
 
 
 ## Counts the players at the ends of a menu tile, and sinks along with it.
 func _place_tally(button: Button, tally: Tally) -> void:
-	tally.visible = Table.style != ""
 	var pressed := button.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED]
 	tally.middle = (button.size.y - 31) / 2 + (9 if pressed else 0)
 	tally.both_ends = not _is_landscape()
@@ -1040,8 +1126,6 @@ func _place_tally(button: Button, tally: Tally) -> void:
 
 ## A gold frame inside the pop-up's edge, with interlocking squares at the corners.
 func _draw_frame() -> void:
-	if Table.style == "":
-		return
 	var area := Rect2(Vector2.ZERO, _card.size)
 	var edge := StyleBoxFlat.new()
 	edge.draw_center = false

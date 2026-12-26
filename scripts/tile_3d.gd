@@ -99,10 +99,9 @@ static func _apply_look(material: ShaderMaterial) -> void:
 
 
 ## Loads only the wanted picture sheet, since each takes a fair bit of memory.
-## `style` is empty for the traditional faces, or "simple" or "classic", which have their
-## own numbers. `wear` is 0 for new paint, 1 for lightly worn or 2 for well worn.
-static func set_faces(style: String, clear_numbers: bool, wear: int) -> void:
-	var set_name := "_" + style if style != "" else ("_clear" if clear_numbers else "")
+## `style` is one of Looks.FACES. `wear` is 0 for new paint, 1 for lightly worn or 2 for well worn.
+static func set_faces(style: String, wear: int) -> void:
+	var set_name := "_" + style if style != "" else ""
 	_faces = load("res://assets/tile_faces%s%s.png" % [set_name, "_worn%d" % wear if wear > 0 else ""])
 	for material: ShaderMaterial in _materials.values():
 		material.set_shader_parameter("faces", _faces)

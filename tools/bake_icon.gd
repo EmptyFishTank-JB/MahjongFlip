@@ -15,7 +15,7 @@ func _init() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
 	var idea := args[0]
-	Tile.set_faces("classic", false, 1)
+	Tile.set_faces("classic", 1)
 	var framed := idea == "square"
 	if framed:
 		idea = "pair"
