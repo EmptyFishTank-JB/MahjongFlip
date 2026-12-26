@@ -484,7 +484,8 @@ func _apply_settings() -> void:
 	RenderingServer.set_default_clear_color(background)
 	Table.style = _stat("look", "table", "wood")
 	Flourish.season = _stat("look", "season", "")
-	_flourish.enabled = _stat("look", "sparkles", true)
+	_flourish.burst = _burst()
+	Tile.highlight = maxi(0, Looks.HIGHLIGHTS.find(_stat("look", "highlight", "Gold")))
 	_table.apply_style(background)
 	Tally.faces = _faces()
 	_style_buttons()
@@ -500,11 +501,10 @@ func _apply_settings() -> void:
 
 
 func _show_settings() -> void:
-	_show_overlay("Settings", "", [["Tiles", _show_tiles], ["Mat", _show_mat], ["Sound & music", _show_sound_settings], ["Done", _overlay.hide]])
+	_show_overlay("Settings", "", [["Tiles", _show_tiles], ["Mat", _show_mat], ["Effects", _show_effects], ["Sound & music", _show_sound_settings], ["Done", _overlay.hide]])
 	_add_choice("View", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
 	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
-	_add_choice("Sparkles", "look", "sparkles", {"On": true, "Off": false}, true)
 	_add_choice("Collections", "look", "collections_right", {"Left": false, "Right": true}, false)
 	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
 		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
@@ -527,6 +527,27 @@ func _show_mat() -> void:
 	for list: Array in [["Mat type", "fabric", Looks.FABRICS, Board.fabric], ["Border", "border", Trim.BORDERS, Trim.style], ["Stitching", "stitching", Trim.STITCHES, Trim.stitching]]:
 		_add_stepper(list[0], list[1], list[2].keys(), list[2].values(), list[3], _show_mat)
 	_show_preview(1.0)
+
+
+func _show_effects() -> void:
+	_show_overlay("Effects", "", [["Back", _show_settings], ["Done", _overlay.hide]])
+	_add_stepper("Highlight", "highlight", Looks.HIGHLIGHTS, Looks.HIGHLIGHTS, Looks.HIGHLIGHTS[Tile.highlight], _show_effects)
+	_add_stepper("Matches", "burst", Flourish.BURSTS.keys(), Flourish.BURSTS.keys(), _burst(), _show_effects)
+	_show_preview(1.6)
+	for tile: int in [0, 2]:
+		_preview.tiles[tile].marked = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _preview.is_visible_in_tree() and _overlay_title.text == "Effects":
+		_flourish.clear()
+		for tile: int in [0, 2]:
+			_flourish.sparkle(_preview.get_global_transform() * _preview.screen_of(tile))
+
+
+func _burst() -> String:
+	var fallback := "Stars" if _stat("look", "sparkles", true) else "None"  # from before there were styles
+	var chosen: String = _stat("look", "burst", fallback)
+	return chosen if Flourish.BURSTS.has(chosen) else fallback
 
 
 ## A close-up of the mat with a few tiles on it.

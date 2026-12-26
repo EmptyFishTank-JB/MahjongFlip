@@ -9,6 +9,8 @@ uniform vec2 cell;  // column and row of this face in the sheet
 uniform vec2 size;
 uniform bool flat_look = false;
 uniform sampler2D body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool veined = false;  // marble: every tile is cut from a different place
+instance uniform vec4 cut = vec4(0.0);  // where from (x, y), which way round, how dark
 uniform vec3 back : source_color = vec3(0.10, 0.50, 0.38);
 // 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin
 uniform int back_kind = 0;
@@ -66,7 +68,14 @@ vec3 resin(vec3 n) {
 
 void fragment() {
 	vec3 n = normalize(facing);
-	vec3 material = texture(body, wrap(local, n)).rgb;
+	vec2 grain = wrap(local, n);
+	if (veined) {
+		grain = mat2(vec2(cos(cut.z), sin(cut.z)), vec2(-sin(cut.z), cos(cut.z))) * grain + cut.xy;
+	}
+	vec3 material = texture(body, grain).rgb;
+	if (veined) {
+		material = mix(material, material * material, cut.w);  // deepens the veins most
+	}
 	bool clear = false;
 	ALBEDO = material;
 	if (n.y > 0.6) {

@@ -38,7 +38,9 @@ void fragment() {
 		c *= 0.94 + 0.09 * fine;
 	} else if (kind == 3) {  // marble
 		float cloud = layers(UV, vec2(3.0));
-		float vein = 1.0 - smoothstep(0.0, 0.05, abs(layers(UV + 0.13 * layers(UV.yx, vec2(4.0)), vec2(2.0)) - 0.52));
+		float course = layers(UV + 0.13 * layers(UV.yx, vec2(4.0)), vec2(2.0)) - 0.52;
+		float slope = length(vec2(dFdx(course), dFdy(course))) + 0.0004;  // an even width, with no dark pools
+		float vein = (1.0 - smoothstep(0.0, 6.0, abs(course) / slope)) * (0.5 + 0.7 * cloud);
 		float thin = 1.0 - smoothstep(0.0, 0.02, abs(layers(UV.yx + 0.7, vec2(3.0)) - 0.46));
 		c = mix(vec3(0.96, 0.96, 0.95), vec3(0.87, 0.88, 0.89), cloud) - 0.15 * vein - 0.10 * thin;
 	} else if (kind == 4) {  // bamboo: straight fibres and one joint

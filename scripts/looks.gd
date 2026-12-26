@@ -19,6 +19,8 @@ const BACKS := {
 	"Blossoms": Color("e79ab4"), "Crane": Color("17545c"), "Mountains": Color("5d5c7a"), "Jade": Color("2f8a68"),
 	"Night sky": Color("1b1240"), "Rosewood": Color("4a1d14"),
 }
+## The light around picked tiles, in the order highlight.gdshader knows them.
+const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
 const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble"}
 ## Backs made of another material.
@@ -48,6 +50,6 @@ static func dress(tile: GDScript, back: String, body: String) -> void:
 	if kind > 1:
 		picture = load("res://assets/backs/%s.png" % file_name(back))
 	tile.set_look({
-		"body": load("res://assets/backs/%s.png" % body), "back": BACKS[back], "back_kind": kind,
+		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "back": BACKS[back], "back_kind": kind,
 		"picture": picture, "glitter": back.ends_with("glitter"), "flecks": load("res://assets/backs/flecks.png"),
 	})

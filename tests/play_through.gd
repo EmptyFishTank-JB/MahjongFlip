@@ -109,7 +109,7 @@ func play_turns() -> void:
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
 	var wood: bool = app.Table.style == "wood"
-	check(app._overlay_rows.get_child_count() == (5 if wood else 6), "all settings shown")
+	check(app._overlay_rows.get_child_count() == (4 if wood else 5), "all settings shown")
 	await check_looks()
 	app._show_settings()
 	for piece: Array in [[2, "petal"], [3, "bamboo"], [4, "maple"], [5, "flake"], [1, "petal"]]:  # seasons
@@ -439,9 +439,23 @@ func check_looks() -> void:
 	check(app._board.foam_color == app.Looks.MATS.Linen and app.Trim.style == "" and app.Trim.stitching == "simple", "a plain mat with simple stitches to start with")
 	app._show_tiles()
 	await check_looks_page("tiles", 5, [[0, app.Looks.BACKS], [1, app.Looks.BODIES]])
+	var cuts := {}
+	for tile: Node3D in app._preview.tiles.values():
+		cuts[tile._body.get_instance_shader_parameter("cut")] = true
+	check(cuts.size() == app._preview.tiles.size(), "no two marble tiles are cut alike")
 	app._show_mat()
 	await check_looks_page("mat", 4, [[1, app.Looks.FABRICS], [2, app.Trim.BORDERS], [3, app.Trim.STITCHES]])
+	app._show_effects()
+	await check_looks_page("effects", 2, [[0, app.Looks.HIGHLIGHTS], [1, app.Flourish.BURSTS]])
+	check(app.Tile.highlight == 0 and app._flourish.burst == "Stars" and app._preview.tiles[0].marked, "gold and stars come back around")
+	app._flourish.clear()
+	app._set_stat("look", "sparkles", false)
+	forget("look", "burst")
+	check(app._burst() == "None", "sparkles turned off in an older version stay off")
+	app._set_stat("look", "sparkles", true)
 	check(app._back() == "Green" and app.Board.fabric == "" and app.Trim.style == "" and app.Trim.stitching == "simple", "the looks come back around")
+	app._show_mat()
+	await process_frame
 	app._overlay_rows.get_child(0).get_child(4).pressed.emit()  # fourth mat colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.Looks.MATS.Navy, "mat colour is saved and used")
 	app._overlay_rows.get_child(2).get_child(1).pressed.emit()
@@ -450,6 +464,8 @@ func check_looks() -> void:
 		app._set_stat("look", "back", "Koi pond")
 		app._set_stat("look", "fabric", "brocade")
 		app._set_stat("look", "body", "maple")
+		app._set_stat("look", "highlight", "Flames")
+		app._set_stat("look", "burst", "Lanterns")
 	else:
 		app._set_stat("look", "board", "Linen")
 		app._set_stat("look", "border", "")
@@ -475,6 +491,13 @@ func check_looks_page(page: String, rows: int, lists: Array) -> void:
 			var mat: StandardMaterial3D = app._preview._mat.material_override
 			check((mat.albedo_texture != null) == (app.Board.fabric != ""), "the mat shows its material")
 		check(seen.size() == list[1].size(), "every choice can be reached on row %d" % list[0])
+
+
+func forget(section: String, key: String) -> void:
+	var stats := ConfigFile.new()
+	stats.load(app.stats_path)
+	stats.erase_section_key(section, key)
+	stats.save(app.stats_path)
 
 
 func check_music() -> void:

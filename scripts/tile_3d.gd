@@ -5,6 +5,7 @@ extends Node3D
 const Layout := preload("res://scripts/tile_layout.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const SHADER: Shader = preload("res://scripts/tile_3d.gdshader")
+const GLOW_SHADER: Shader = preload("res://scripts/highlight.gdshader")
 const UNIT := 0.01
 const THICKNESS := 58.0  # layout units
 const SIZE := Vector3(Layout.TILE.x, THICKNESS, Layout.TILE.y) * UNIT
@@ -17,6 +18,8 @@ static var _materials: Dictionary = {}
 static var _look := {}
 static var _faces: Texture2D
 static var _glow_material: StandardMaterial3D
+static var _glow_sheet: PlaneMesh  # for every highlight but the plain gold one
+static var highlight := 0  # see Looks.HIGHLIGHTS
 
 var kind := 0:
 	set(value):
@@ -30,6 +33,8 @@ var marked := false:
 	set(value):
 		marked = value
 		_glow.visible = value
+		if value:
+			_light_up()
 		_move_to_rest(0.12)
 var level := 0  # 1 when lying on top of another tile
 var _body := MeshInstance3D.new()
@@ -43,15 +48,28 @@ func _init() -> void:
 		_glow_material = StandardMaterial3D.new()
 		_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_glow_material.albedo_color = Color("ffd23f")
+		_glow_sheet = PlaneMesh.new()
+		_glow_sheet.size = Vector2(SIZE.x, SIZE.z) + Vector2.ONE * 0.66
+		_glow_sheet.material = ShaderMaterial.new()
+		_glow_sheet.material.shader = GLOW_SHADER
+		_glow_sheet.material.set_shader_parameter("sheet", _glow_sheet.size)
+		_glow_sheet.material.set_shader_parameter("tile", Vector2(SIZE.x, SIZE.z))
 	_body.mesh = _mesh
+	# By chance alone, so marble never hints at the face.
+	_body.set_instance_shader_parameter("cut", Vector4(randf(), randf(), randf() * TAU, randf() * 0.7))
 	add_child(_body)
-	_glow.mesh = _mesh
-	_glow.material_override = _glow_material
-	_glow.scale = Vector3(1.2, 0.12, 1.15)
-	_glow.position.y = -SIZE.y / 2.0
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glow.visible = false
 	add_child(_glow)
+
+
+func _light_up() -> void:
+	var plain := highlight == 0
+	_glow.mesh = _mesh if plain else _glow_sheet
+	_glow.material_override = _glow_material if plain else null
+	_glow.scale = Vector3(1.2, 0.12, 1.15) if plain else Vector3.ONE
+	_glow.position.y = -SIZE.y / 2.0 + (0.0 if plain else 0.24)  # over its neighbours
+	_glow_sheet.material.set_shader_parameter("style", highlight)
 
 
 static func _material(for_kind: int) -> ShaderMaterial:

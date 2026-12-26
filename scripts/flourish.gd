@@ -5,43 +5,75 @@ extends Control
 const PIECES := {
 	"star": preload("res://assets/table/star.png"), "petal": preload("res://assets/table/petal.png"),
 	"bamboo": preload("res://assets/table/bamboo.png"), "maple": preload("res://assets/table/maple.png"),
-	"flake": preload("res://assets/table/flake.png"),
+	"flake": preload("res://assets/table/flake.png"), "coin": preload("res://assets/table/coin.png"),
+	"lantern": preload("res://assets/table/lantern.png"), "butterfly": preload("res://assets/table/butterfly.png"),
+	"paper": preload("res://assets/table/paper.png"), "spark": preload("res://assets/table/spark.png"),
+	"bubble": preload("res://assets/table/bubble.png"),
+}
+const PARTY := [Color("ff5a5a"), Color("ffc93c"), Color("4fd18b"), Color("5ab4ff"), Color("d98bff")]
+## What bursts from a match. `pull` is down, or up when negative.
+const BURSTS := {
+	"None": {}, "Stars": {"piece": "star"},
+	"Petals": {"piece": "petal", "pull": 260.0, "seconds": 1.3, "spin": 200.0, "late": 0.9},
+	"Coins": {"piece": "coin", "pull": 700.0, "seconds": 1.1, "spin": 260.0, "late": 1.0},
+	"Lanterns": {"piece": "lantern", "amount": 7, "pull": -330.0, "seconds": 1.6, "size": 1.15, "late": 0.9},
+	"Fireworks": {"piece": "spark", "amount": 36, "late": 0.8, "pull": 160.0, "seconds": 1.1, "colors": PARTY},
+	"Confetti": {"piece": "paper", "amount": 26, "pull": 420.0, "seconds": 1.4, "spin": 420.0, "size": 0.8, "late": 1.0, "colors": PARTY},
+	"Butterflies": {"piece": "butterfly", "amount": 8, "pull": -160.0, "seconds": 1.6, "spin": 40.0, "late": 0.9},
+	"Bubbles": {"piece": "bubble", "amount": 14, "pull": -240.0, "seconds": 1.5, "late": 1.0},
+	"Snowflakes": {"piece": "flake", "pull": 120.0, "seconds": 1.4, "spin": 120.0, "late": 0.8},
 }
 ## Which piece each choice of season drops.
 const SEASONS := {"": "petal", "spring": "petal", "summer": "bamboo", "autumn": "maple", "winter": "flake"}
 
 static var season := ""
 
-var enabled := true
+var burst := "Stars"
 
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
+## A burst over a matched tile, in the chosen style.
 func sparkle(at: Vector2) -> void:
-	if not enabled:
+	if burst == "None":
 		return
-	var burst := _particles("star", 14, 0.9)
-	burst.position = at
-	burst.explosiveness = 0.95
-	burst.spread = 180.0
-	burst.initial_velocity_min = 90.0
-	burst.initial_velocity_max = 330.0
-	burst.damping_min = 180.0
-	burst.damping_max = 260.0
-	burst.scale_amount_min = 0.35
-	burst.scale_amount_max = 0.85
+	var style: Dictionary = BURSTS[burst]
+	var made := _particles(style.piece, style.get("amount", 14), style.get("seconds", 0.9))
+	made.position = at
+	made.explosiveness = style.get("at_once", 0.95)
+	made.spread = 180.0
+	made.initial_velocity_min = 90.0
+	made.initial_velocity_max = 330.0
+	made.damping_min = 180.0
+	made.damping_max = 260.0
+	made.gravity = Vector2(0, style.get("pull", 980.0 if burst == "Stars" else 0.0))
+	var big: float = style.get("size", 1.0)
+	made.scale_amount_min = 0.35 * big
+	made.scale_amount_max = 0.85 * big
+	if style.has("spin"):
+		made.angle_max = 360.0 if style.spin > 0.0 else 0.0
+		made.angular_velocity_min = -style.spin
+		made.angular_velocity_max = style.spin
+	if style.has("colors"):
+		var mix := Gradient.new()
+		mix.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		mix.offsets = range(style.colors.size()).map(func(n: int) -> float: return n / float(style.colors.size()))
+		mix.colors = style.colors
+		made.color_initial_ramp = mix
 	var shrink := Curve.new()
 	shrink.add_point(Vector2(0, 0.3))
 	shrink.add_point(Vector2(0.2, 1))
+	if style.has("late"):  # stay big for longer
+		shrink.add_point(Vector2(0.65, style.late))
 	shrink.add_point(Vector2(1, 0))
-	burst.scale_amount_curve = shrink
-	burst.emitting = true
+	made.scale_amount_curve = shrink
+	made.emitting = true
 
 
 func shower() -> void:
-	if not enabled:
+	if burst == "None":
 		return
 	var fall := _particles(SEASONS[season], 80, 5.0)
 	drift(fall, size)

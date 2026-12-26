@@ -19,7 +19,8 @@ device. Built with Godot 4.8 for Android.
   between matches.
 - Three music tracks, which fade from one to the next, or loop one.
 - Twenty tile backs, from plain colours to koi, a dragon and glitter under clear resin
-- Tiles of ivory, bone, maple, cherry or marble
+- Tiles of ivory, bone, maple, cherry or marble (each marble tile has its own veins)
+- Eight highlights for picked tiles and nine effects for a match, or none
 - Mats in seven colours, seven materials, eight borders and five stitches
 - Three sets of tile faces, all etched: traditional (with brush or clear numbers), simple
   and classic. Each comes new, lightly worn or heavily worn
@@ -63,7 +64,7 @@ leave out `--install-android-build-template`.
 - `scripts/scores.gd`: solo scoreboard
 - `scripts/table.gd`: the wood or felt table and the menu's loose tiles; `tools/bake_table.gd`
   paints its pictures into `assets/table/`
-- `scripts/flourish.gd`: sparkles for a match, petals (or the season's leaves or snow) for a win
+- `scripts/flourish.gd`: the burst for a match, petals (or the season's leaves or snow) for a win
 - `tools/bake_buttons.gd`: photographs long blank tiles for the menu buttons
 - `scripts/tally.gd`: decorations on the menu that count the players
 - `scripts/ads.gd`: keeps a strip free for the banner ad

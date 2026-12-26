@@ -1,7 +1,8 @@
 extends SceneTree
 ## Paints assets/table/*.png. Run without --headless, then --import:
 ##   godot_console --path . --script res://tools/bake_table.gd -- C:/path/to/YujiBoku.ttf
-## The font is only needed for the Chinese name on the menu.
+## The font is only needed for the Chinese name on the menu. Give `pieces` instead for
+## just the small loose pieces.
 
 const Pieces := preload("res://tools/pieces_art.gd")
 const NAME := "麻將翻牌"
@@ -9,7 +10,8 @@ const NAME := "麻將翻牌"
 
 func _init() -> void:
 	await process_frame
-	for job: Array in [["wood", 0, 1024], ["felt", 1, 512], ["tray", 2, 192]]:
+	var path: String = OS.get_cmdline_user_args()[0]
+	for job: Array in ([["wood", 0, 1024], ["felt", 1, 512], ["tray", 2, 192]] if path != "pieces" else []):
 		var area := ColorRect.new()
 		var paint := ShaderMaterial.new()
 		paint.shader = load("res://tools/table.gdshader")
@@ -24,7 +26,9 @@ func _init() -> void:
 		art.scale = Vector2.ONE * 4
 		holder.add_child(art)
 		await save(holder, Vector2i(384, 384), piece, 96)
-	var path: String = OS.get_cmdline_user_args()[0]
+	if path == "pieces":
+		quit()
+		return
 	var font := FontFile.new()
 	font.load_dynamic_font(path)
 	var label := Label.new()
@@ -55,5 +59,11 @@ func save(what: Control, size: Vector2i, name: String, shrink := 0) -> void:
 	var image := view.get_texture().get_image()
 	if shrink > 0:
 		image.resize(shrink, shrink, Image.INTERPOLATE_LANCZOS)
+	if name in ["spark", "bubble", "lantern"]:  # see-through parts come out darkened
+		for y in image.get_height():
+			for x in image.get_width():
+				var c := image.get_pixel(x, y)
+				if c.a > 0.0:
+					image.set_pixel(x, y, Color(minf(c.r / c.a, 1.0), minf(c.g / c.a, 1.0), minf(c.b / c.a, 1.0), c.a))
 	print("baked ", name, ": ", error_string(image.save_png("res://assets/table/%s.png" % name)))
 	view.queue_free()

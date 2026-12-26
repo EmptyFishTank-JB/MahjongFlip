@@ -1,7 +1,7 @@
 extends Node2D
 ## Draws one small loose piece in a 96 unit square: see KINDS.
 
-const KINDS := ["star", "petal", "bamboo", "maple", "flake"]
+const KINDS := ["star", "petal", "bamboo", "maple", "flake", "coin", "lantern", "butterfly", "paper", "spark", "bubble"]
 
 var kind := ""
 
@@ -51,6 +51,45 @@ func _draw() -> void:
 					for side: float in [-1.0, 1.0]:
 						draw_line(way * at, way * at + way.rotated(side * 0.95) * (at * -0.28 + 17.0), Color("dff2ff"), 3.4, true)
 			draw_circle(Vector2.ZERO, 6, Color.WHITE)
+		"coin":  # an old one, with a square hole
+			draw_circle(Vector2.ZERO, 36, Color("8a5a12"))
+			draw_circle(Vector2.ZERO, 33, Color("f0bd45"))
+			draw_arc(Vector2.ZERO, 26, 0, TAU, 48, Color("b57d1c"), 2.5, true)
+			for i in 4:
+				var way := Vector2.from_angle(i * PI / 2)
+				draw_line(way * 16 + way.orthogonal() * 5, way * 23 - way.orthogonal() * 5, Color("9a6614"), 3.5, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, -10), Vector2(10, -10), Vector2(10, 10), Vector2(-10, 10)]), Color("5a3608"))
+			draw_arc(Vector2.ZERO, 30, 3.5, 4.8, 16, Color("fff0b8"), 3.5, true)
+		"lantern":
+			for i in 8:
+				draw_circle(Vector2(0, -4), 46 - i * 2.5, Color(1.0, 0.55, 0.15, 0.05))
+			for part: Array in [[30.0, "c62a22"], [20.0, "ee5a30"], [9.0, "ffb04a"]]:
+				draw_set_transform(Vector2(0, -4), 0.0, Vector2(part[0] / 26.0, 1))
+				draw_circle(Vector2.ZERO, 25, Color(part[1]))
+			draw_set_transform(Vector2.ZERO)
+			draw_rect(Rect2(-12, -32, 24, 6), Color("f0c050"))
+			draw_rect(Rect2(-12, 18, 24, 6), Color("f0c050"))
+			for x: float in [-5.0, 0.0, 5.0]:
+				draw_line(Vector2(x * 0.6, 24), Vector2(x, 40), Color("f0c050"), 2.5, true)
+		"butterfly":
+			for side: float in [-1.0, 1.0]:
+				for part: Array in [[Vector2(20, -14), 21.0, 0.6, "2f62c8"], [Vector2(15, 15), 15.0, -0.5, "2f62c8"], [Vector2(20, -14), 13.0, 0.6, "7fc4ff"], [Vector2(15, 15), 8.5, -0.5, "ffd36a"]]:
+					draw_set_transform(Vector2(part[0].x * side, part[0].y), part[2] * -side, Vector2(1.0, 0.78))
+					draw_circle(Vector2.ZERO, part[1], Color(part[3]))
+				draw_set_transform(Vector2.ZERO)
+				draw_polyline(PackedVector2Array([Vector2(0, -16), Vector2(6 * side, -28), Vector2(12 * side, -34)]), Color("2a2436"), 2.0, true)
+			draw_line(Vector2(0, -18), Vector2(0, 22), Color("2a2436"), 6.0, true)
+		"paper":  # confetti: white here, coloured in the game
+			draw_colored_polygon(PackedVector2Array([Vector2(-26, -8), Vector2(-4, -13), Vector2(26, -6), Vector2(24, 9), Vector2(-3, 3), Vector2(-28, 9)]), Color.WHITE)
+		"spark":  # a point of light, coloured in the game
+			for i in 12:
+				draw_circle(Vector2.ZERO, 40 - i * 3, Color(1, 1, 1, 0.055))
+			draw_circle(Vector2.ZERO, 9, Color.WHITE)
+		"bubble":
+			draw_circle(Vector2.ZERO, 34, Color(0.6, 0.88, 1.0, 0.20))
+			draw_arc(Vector2.ZERO, 33, 0, TAU, 48, Color(0.75, 0.95, 1.0, 0.9), 3.0, true)
+			draw_arc(Vector2.ZERO, 24, 3.5, 4.6, 14, Color.WHITE, 5.0, true)
+			draw_circle(Vector2(13, 15), 4, Color(1, 1, 1, 0.8))
 
 
 func _star(reach: float, waist: float, color: Color) -> void:
