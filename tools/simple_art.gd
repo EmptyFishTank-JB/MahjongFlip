@@ -7,6 +7,7 @@ const ROWS := [[1], [1, 1], [1, 1, 1], [2, 2], [2, 1, 2], [2, 2, 2], [2, 3, 2], 
 
 func _init() -> void:
 	fit = 0.9
+	clear_numbers = true
 
 
 func _draw_dots() -> void:
@@ -18,7 +19,7 @@ func _draw_bamboo() -> void:
 
 
 func _draw_white_dragon() -> void:
-	draw_rect(Rect2(-SIZE / 2.0, SIZE).grow(-17), BLUE, false, 6.0)
+	draw_rect(Rect2(-23, -29, 58, 82), BLUE, false, 6.0)
 
 
 func _draw_pips(count: int, bamboo: bool) -> void:

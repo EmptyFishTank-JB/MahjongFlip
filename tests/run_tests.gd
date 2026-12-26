@@ -234,7 +234,7 @@ func test_faces_fit() -> void:
 	var over := {}
 	var cell := Vector2i(64, 84)
 	var flat := Vector2(cell) / 2.0 * (Vector2.ONE - Vector2.ONE * Tile.EDGE * 2.0 / Layout.TILE)
-	for path in ["", "_clear", "_simple", "_simple_clear", "_classic"]:
+	for path in ["", "_clear", "_simple", "_classic", "_worn2", "_clear_worn2", "_simple_worn2", "_classic_worn2"]:
 		var image: Image = load("res://assets/tile_faces%s.png" % path).get_image()
 		image.clear_mipmaps()
 		image.resize(cell.x * 8, cell.y * 6, Image.INTERPOLATE_TRILINEAR)

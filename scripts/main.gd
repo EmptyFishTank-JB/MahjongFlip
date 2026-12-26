@@ -404,7 +404,7 @@ func _apply_settings() -> void:
 	Tile.set_back(BACK_COLORS.get(_stat("look", "back", ""), BACK_COLORS.Green))
 	_sounds.enabled = _stat("sound", "effects", true)
 	_sounds.vibration = _stat("sound", "vibration", true)
-	Tile.set_faces(_faces(), _stat("look", "clear_numbers", false))
+	Tile.set_faces(_faces(), _stat("look", "clear_numbers", false), clampi(_stat("look", "wear", 0), 0, 2))
 	_sounds.track = _stat("sound", "track", "")
 	_sounds.music = _stat("sound", "music", false)
 	_board.foam_color = BOARD_COLORS.get(_stat("look", "board", ""), BOARD_COLORS.Charcoal)
@@ -435,8 +435,9 @@ func _show_settings() -> void:
 	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
 	_add_choice("Sparkles", "look", "sparkles", {"On": true, "Off": false}, true)
 	_add_choice("Faces", "look", "faces", {"Traditional": "", "Simple": "simple", "Classic": "classic"}, _faces())
-	if _faces() != "classic":  # has its own numbers
+	if _faces() == "":  # the others have their own numbers
 		_add_choice("Numbers", "look", "clear_numbers", {"Brush": false, "Clear": true}, false)
+	_add_choice("Wear", "look", "wear", {"New": 0, "Light": 1, "Heavy": 2}, 0)
 	_add_choice("Collections", "look", "collections_right", {"Left": false, "Right": true}, false)
 	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
 		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
@@ -1029,7 +1030,7 @@ func _ad_width() -> float:
 ## The ad is always at the top, away from the phone's home button: on the menu,
 ## during a game and on the end-of-game screen, but never over other pop-ups.
 func _place_ad() -> void:
-	if not is_inside_tree():
+	if not _ads.is_inside_tree():  # still starting up
 		return
 	var area := _content()
 	var room := _ads.room(_ad_width())

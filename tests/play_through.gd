@@ -64,6 +64,9 @@ func run() -> void:
 	await process_frame
 	DirAccess.make_dir_recursive_absolute("user://shots")
 	var part := "solo" if "solo" in OS.get_cmdline_user_args() else "turns"
+	var fake_ads := FakeAds.new()
+	if "ads" in OS.get_cmdline_user_args():  # like on a phone, from the very start
+		Engine.register_singleton("MahjongAds", fake_ads)
 	app = load("res://scenes/main.tscn").instantiate()
 	app.Ads.preview = "ads" in OS.get_cmdline_user_args()
 	app.save_path = "user://test_%s_%d.save" % [part, OS.get_process_id()]
@@ -80,6 +83,10 @@ func run() -> void:
 	else:
 		await play_turns()
 	clean_up()
+	if "ads" in OS.get_cmdline_user_args():
+		Engine.unregister_singleton("MahjongAds")
+	app._ads._plugin = null
+	fake_ads.free()
 	print("%s FAILED" % part if failures else "%s passed" % part)
 	quit(1 if failures else 0)
 
@@ -93,6 +100,8 @@ func clean_up() -> void:
 func play_turns() -> void:
 	await shot("1_menu")
 	check_menu()
+	if app._ads._plugin:
+		check(app._ads._plugin.shown, "the phone is told to show the ad")
 	app._show_help()
 	check(not app._ads.visible, "no ad over other pop-ups")
 	await shot("2_help")
@@ -100,7 +109,7 @@ func play_turns() -> void:
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
 	var wood: bool = app.Table.style == "wood"
-	check(app._overlay_rows.get_child_count() == (9 if wood else 10), "all settings shown")
+	check(app._overlay_rows.get_child_count() == (10 if wood else 11), "all settings shown")
 	app._overlay_rows.get_child(2).get_child(3).pressed.emit()  # third board colour
 	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.BOARD_COLORS.Navy, "board colour is saved and used")
 	if "flat" not in OS.get_cmdline_user_args():
@@ -119,7 +128,7 @@ func play_turns() -> void:
 			await shot("1_" + piece[1])
 			app._overlay.show()
 	check(not app._table._falling.visible, "no season, nothing falls")
-	for style: Array in [[6, 2, "simple"], [7, 2, "simple_clear"], [6, 3, "classic"], [6, 1, "clear"], [7, 1, "faces"]]:
+	for style: Array in [[6, 2, "simple"], [7, 2, "simple_worn1"], [7, 3, "simple_worn2"], [6, 3, "classic_worn2"], [6, 1, "faces_worn2"], [7, 2, "clear_worn2"], [8, 1, "clear"], [7, 1, "faces"]]:
 		app._overlay_rows.get_child(style[0]).get_child(style[1]).pressed.emit()
 		check(app.Tile._faces.resource_path.ends_with("_%s.png" % style[2]), "tile faces: " + style[2])
 	await check_music()
@@ -131,6 +140,7 @@ func play_turns() -> void:
 	if "flat" in OS.get_cmdline_user_args():  # covers the other faces and numbers
 		app._set_stat("look", "clear_numbers", true)
 		app._set_stat("look", "faces", "classic")
+		app._set_stat("look", "wear", 1)
 		app._apply_settings()
 	app._set_stat("names", "0", "Grandmother")
 	app._set_stat("names", "1", "Mom")
@@ -239,6 +249,20 @@ func play_turns() -> void:
 
 
 ## The menu's loose tiles must never hide its text or buttons.
+## Stands in for the phone's ad code.
+class FakeAds extends Object:
+	var shown := false
+
+	func bannerHeight(width: int) -> int:
+		return 71 if width > 0 else 0
+
+	func showBanner(_x: int, _y: int, _width: int) -> void:
+		shown = true
+
+	func hideBanner() -> void:
+		shown = false
+
+
 ## Stands in for Google Play.
 class FakePlay extends RefCounted:
 	signal priced(text: String)

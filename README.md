@@ -18,8 +18,8 @@ device. Built with Godot 4.8 for Android.
 - The end screen shows stats for each player, such as wrong matches, flips and time
   between matches.
 - Three music tracks, which fade from one to the next, or loop one.
-- Three sets of tile faces: traditional, simple and classic. The first two have two
-  number styles.
+- Three sets of tile faces, all etched: traditional (with brush or clear numbers), simple
+  and classic. Each comes new, lightly worn or heavily worn
 - The half set has 72 tiles, for shorter games.
 - Optional clock, like chess: each player's time only runs while they choose. With
   a limit, a player who runs out misses their remaining turns but keeps their pairs.

@@ -75,11 +75,11 @@ static func set_back(color: Color) -> void:
 
 
 ## Loads only the wanted picture sheet, since each takes a fair bit of memory.
-## `style` is empty for the traditional faces, or "simple" or "classic".
-static func set_faces(style: String, clear_numbers: bool) -> void:
-	if style == "classic":  # has its own numbers
-		clear_numbers = false
-	_faces = load("res://assets/tile_faces%s%s.png" % ["_" + style if style != "" else "", "_clear" if clear_numbers else ""])
+## `style` is empty for the traditional faces, or "simple" or "classic", which have their
+## own numbers. `wear` is 0 for new paint, 1 for lightly worn or 2 for well worn.
+static func set_faces(style: String, clear_numbers: bool, wear: int) -> void:
+	var set_name := "_" + style if style != "" else ("_clear" if clear_numbers else "")
+	_faces = load("res://assets/tile_faces%s%s.png" % [set_name, "_worn%d" % wear if wear > 0 else ""])
 	for material: ShaderMaterial in _materials.values():
 		material.set_shader_parameter("faces", _faces)
 

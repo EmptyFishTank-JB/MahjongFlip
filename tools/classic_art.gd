@@ -7,7 +7,6 @@ const LEAF := Color("1f5427")
 const BLACK := Color("17181b")
 const GROOVE := Color("e6e1d3")  # the bare tile inside an engraved shape
 const BIG_FIVE := "伍"
-const WIND_LETTERS := ["E", "S", "W", "N"]
 const DRAGON_LETTERS := ["C", "F", "P"]
 const LABELS := ["SPR", "SUM", "AUT", "WIN"]
 ## Dots, 2 to 9: groups of [colour, radius, columns, centres]. Dots in a group are joined.
@@ -34,6 +33,7 @@ const STICKS := [
 	[],
 	[29, [Vector2(-17, -31), Vector2(25, -31), Vector2(-17, 2), Vector2(25, 2), Vector2(-17, 35), Vector2(25, 35)], [Vector2(4, -31), Vector2(4, 2), Vector2(4, 35)]],
 ]
+
 
 
 func _init() -> void:
@@ -65,10 +65,10 @@ func _draw() -> void:
 		_stretched(BIG_FIVE if kind == 22 else NUMERALS[kind - 18], Vector2(6, -28), 52, Vector2(1.08, 0.8), BLACK)
 		_stretched("萬", Vector2(0, 24), 62, Vector2(1.05, 1.0), PAINT)
 	elif kind < 31:
-		_print(WIND_LETTERS[kind - 27], Vector2(-30 if kind == 29 else -34, -46), 26, PAINT)
+		_print(WIND_LETTERS[kind - 27], Vector2(-31 if kind == 29 else -35, -47), 25, PAINT)
 		_stretched(WINDS[kind - 27], Vector2(1, 10), 66, Vector2(1.05, 1.12), BLACK)
 	elif kind < 34:
-		_print(DRAGON_LETTERS[kind - 31], Vector2(-35, -46), 26, PAINT)
+		_print(DRAGON_LETTERS[kind - 31], Vector2(-35, -47), 25, PAINT)
 		if kind == 31:
 			_stretched("中", Vector2(2, 8), 66, Vector2(0.95, 1.38), PAINT)
 		elif kind == 32:
@@ -77,11 +77,12 @@ func _draw() -> void:
 			_draw_frame()
 	elif kind < 38:
 		_glyph(FLOWERS[kind - 34], Vector2(-25, -39), 35, BLACK, 1)
-		_print(str(kind - 33), Vector2(32, -40), 34, PAINT)
+		_print(str(kind - 33), Vector2(36, -47), 25, PAINT)
 		[_plum, _orchid, _chrysanthemum, _bamboo][kind - 34].call()
 	else:
-		_print(str(kind - 37), Vector2(-33, -39), 36, BLACK)
-		_print(LABELS[kind - 38], Vector2(20, -47), 21, PAINT)
+		_print(str(kind - 37), Vector2(-37, -47), 25, BLACK)
+		var label: String = LABELS[kind - 38]
+		_print(label, Vector2(43 - ThemeDB.fallback_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x / 2, -47), 25, PAINT)
 		[_spring, _summer, _autumn, _winter][kind - 38].call()
 
 
@@ -233,32 +234,31 @@ func _grass(points: Array, wide: float) -> void:
 ## A solid leaf with a carved vein.
 func _veined(base: Vector2, tip: Vector2, wide: float) -> void:
 	_leaf(base, tip, wide, LEAF)
-	_leaf(base.lerp(tip, 0.18), base.lerp(tip, 0.8), 0.75, GROOVE)
+	_leaf(base.lerp(tip, 0.18), base.lerp(tip, 0.8), 0.75, IVORY)
 
 
 func _open_leaf(base: Vector2, tip: Vector2, wide: float) -> void:
 	_leaf(base, tip, wide, LEAF)
-	_leaf(base.lerp(tip, 0.2), base.lerp(tip, 0.82), wide * 0.5, GROOVE)
+	_leaf(base.lerp(tip, 0.2), base.lerp(tip, 0.82), wide * 0.5, IVORY)
 
 
 func _bud(at: Vector2, radius: float) -> void:
 	_dot(at, radius, LEAF)
-	_dot(at, radius * 0.45, GROOVE)
+	_dot(at, radius * 0.45, IVORY)
 
 
 ## A blossom with outlined petals and a ring of stamens.
 func _bloom(center: Vector2, radius: float, petals: int, turn := -PI / 2) -> void:
-	var tint := PAINT.lerp(IVORY, 0.55)
 	var out := radius * 0.6
 	var wide := out * sin(PI / petals) * 1.2
 	for i in petals:
 		_dot(center + Vector2.from_angle(TAU * i / petals + turn) * out, wide, PAINT)
 	for i in petals:
 		var way := Vector2.from_angle(TAU * i / petals + turn)
-		_dot(center + way * out, wide - 1.9, tint)
+		_dot(center + way * out, wide - 1.9, IVORY)
 		_leaf(center + way * radius * 0.35, center + way * radius * 0.85, 0.9, PAINT)
 	_dot(center, radius * 0.4, PAINT)
-	_dot(center, radius * 0.26, tint)
+	_dot(center, radius * 0.26, IVORY)
 	_dot(center, radius * 0.11, PAINT)
 
 
@@ -285,12 +285,11 @@ func _orchid() -> void:
 	_grass([Vector2(6, 14), Vector2(17, -4), Vector2(32, -8)], 3.0)
 	_stroke([Vector2(14, 53), Vector2(17, 40), Vector2(19, 27)], 2.6)
 	var heart := Vector2(19, 21)
-	var tint := PAINT.lerp(IVORY, 0.55)
 	for petal: Array in [[Vector2(7, 18), 4.6], [Vector2(31, 15), 4.6], [Vector2(20, 4), 5.0], [Vector2(11, 33), 4.4], [Vector2(28, 32), 4.4]]:
 		_leaf(heart, petal[0], petal[1], PAINT)
-		_leaf(heart.lerp(petal[0], 0.2), heart.lerp(petal[0], 0.82), petal[1] * 0.5, tint)
+		_leaf(heart.lerp(petal[0], 0.2), heart.lerp(petal[0], 0.82), petal[1] * 0.5, IVORY)
 	_dot(heart, 3.2, PAINT)
-	_dot(heart, 1.5, GROOVE)
+	_dot(heart, 1.5, IVORY)
 
 
 func _chrysanthemum() -> void:
@@ -310,13 +309,13 @@ func _bamboo() -> void:
 		var from := Vector2(-14, -10).lerp(Vector2(24, 48), part / 4.0)
 		var to := Vector2(-14, -10).lerp(Vector2(24, 48), (part + 0.9) / 4.0)
 		draw_line(from, to, LEAF, 13.0, true)
-		draw_line(from.lerp(to, 0.2), to.lerp(from, 0.2), GROOVE, 7.0, true)
+		draw_line(from.lerp(to, 0.2), to.lerp(from, 0.2), IVORY, 7.0, true)
 	for spray: Array in [[Vector2(18, -14), [Vector2(6, -23), Vector2(38, -22), Vector2(36, -4), Vector2(2, -6), Vector2(18, 4)]], [Vector2(-20, 30), [Vector2(-39, 24), Vector2(-4, 22), Vector2(-34, 50), Vector2(-20, 52), Vector2(-6, 42)]]]:
 		for tip: Vector2 in spray[1]:
 			_veined(spray[0], tip, 4.2)
 	for ring: Vector2 in [Vector2(18, -14), Vector2(-33, 11)]:
 		_dot(ring, 5.4, LEAF)
-		_dot(ring, 3.0, GROOVE)
+		_dot(ring, 3.0, IVORY)
 	for leaf: Array in [[Vector2(14, 18), Vector2(34, 8)], [Vector2(18, 26), Vector2(39, 28)], [Vector2(2, 34), Vector2(-2, 54)], [Vector2(10, 42), Vector2(10, 57)]]:
 		_veined(leaf[0], leaf[1], 3.2)
 
@@ -327,13 +326,12 @@ func _spring() -> void:
 	_open_leaf(Vector2(12, 28), Vector2(34, 10), 8.0)
 	_open_leaf(Vector2(15, 36), Vector2(-14, 44), 7.5)
 	# a rose: petals wrapped round a spiral
-	var tint := PAINT.lerp(IVORY, 0.55)
 	for petal: Array in [[Vector2(-10, -8), 15.0], [Vector2(3, -6), 14.0], [Vector2(-3, 2), 13.0]]:
 		_dot(petal[0], petal[1], PAINT)
-		_dot(petal[0], petal[1] - 2.4, tint)
+		_dot(petal[0], petal[1] - 2.4, IVORY)
 	for ring: Array in [[Vector2(-3, -7), 10.5], [Vector2(-2, -7), 5.6]]:
 		_dot(ring[0], ring[1], PAINT)
-		_dot(ring[0], ring[1] - 2.4, tint)
+		_dot(ring[0], ring[1] - 2.4, IVORY)
 	_dot(Vector2(-2, -7), 1.6, PAINT)
 
 
@@ -357,10 +355,9 @@ func _autumn() -> void:
 	_stroke([Vector2(-6, 43), Vector2(-2, 57)], 3.2)
 	_open_leaf(Vector2(-18, 42), Vector2(-36, 28), 5.0)
 	_open_leaf(Vector2(20, 38), Vector2(39, 46), 6.0)
-	var tint := PAINT.lerp(IVORY, 0.55)
 	for fruit: Array in [[Vector2(14, 20), 12.0], [Vector2(-1, 23), 13.5]]:
 		_dot(fruit[0], fruit[1], PAINT)
-		_dot(fruit[0], fruit[1] - 2.4, tint)
+		_dot(fruit[0], fruit[1] - 2.4, IVORY)
 	draw_line(Vector2(-7, 23), Vector2(5, 23), PAINT, 2.2, true)
 	draw_line(Vector2(-1, 17), Vector2(-1, 29), PAINT, 2.2, true)
 

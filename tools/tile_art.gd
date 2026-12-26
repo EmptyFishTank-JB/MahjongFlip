@@ -18,12 +18,19 @@ const ORANGE := Color("d9771e")
 const GOLD := Color("f7d154")
 const NUMERALS := ["一", "二", "三", "四", "五", "六", "七", "八", "九"]
 const WINDS := ["東", "南", "西", "北"]
+const WIND_LETTERS := ["E", "S", "W", "N"]
 const FLOWERS := ["梅", "蘭", "菊", "竹"]
 const SEASONS := ["春", "夏", "秋", "冬"]
 const SEASON_LABELS := ["SPR", "SUM", "FAL", "WIN"]
+const DRAGON_LABELS := ["C", "F", "P"]
 const SHARPNESS := 9.0  # letters are made this much bigger, as the bake enlarges them
-const LEFT := Vector2(-33, -46)
-const RIGHT := Vector2(33, -46)
+## Corner numbers and letters, in finished tile units whatever a set's `fit` is.
+const MARK_TALL := 16.4
+const MARK_Y := -43.2
+const MARK_EDGE := 39.0
+const FLOWER_NAME := 32.2  # the flowers' Chinese characters are bigger, to be readable
+## How tall each font's numbers and capitals are, as a part of their size.
+const HEIGHTS := {"brush": [0.671, 0.693], "clear": [0.736, 0.736], "one": 0.895}
 ## Dots, 1 to 9: x, y, radius, colour.
 const DOTS := [
 	[],
@@ -58,7 +65,7 @@ func _draw() -> void:
 	var rect := Rect2(-SIZE / 2.0, SIZE)
 	draw_rect(rect, IVORY)
 	if kind < 27:
-		_number(kind % 9 + 1, LEFT, RED)
+		_mark(str(kind % 9 + 1), false, RED)
 	if kind < 9:
 		_draw_dots()
 	elif kind < 18:
@@ -67,38 +74,57 @@ func _draw() -> void:
 		_glyph(NUMERALS[kind - 18], Vector2(6, -23), 54, INK)
 		_glyph("萬", Vector2(0, 30), 64, RED)
 	elif kind < 31:
-		_glyph(WINDS[kind - 27], Vector2.ZERO, 92, INK)
+		_mark(WIND_LETTERS[kind - 27], false, RED)
+		_glyph(WINDS[kind - 27], Vector2(3, 11), 78, INK)
 	elif kind == 31:
-		_glyph("中", Vector2.ZERO, 98, RED)
+		_glyph("中", Vector2(4, 9), 84, RED)
 	elif kind == 32:
-		_glyph("發", Vector2.ZERO, 92, GREEN)
+		_glyph("發", Vector2(2, 12), 78, GREEN)
 	elif kind == 33:
 		_draw_white_dragon()
 	elif kind < 38:
 		_draw_flower(kind - 34)
-		_glyph(FLOWERS[kind - 34], Vector2(-25, -42), 36, PINK, 1)
-		_number(kind - 33, RIGHT, RED)
+		_glyph(FLOWERS[kind - 34], Vector2(-25, -41), roundi(FLOWER_NAME / fit), PINK, 1)
+		_mark(str(kind - 33), true, RED)
 	else:
 		draw_set_transform(Vector2(0, 23), 0.0, Vector2(0.9, 0.9))
 		_draw_season(kind - 38)
 		draw_set_transform(Vector2.ZERO)
 		_glyph(SEASONS[kind - 38], Vector2(0, 43), 38, INK, 2)
-		_number(kind - 37, LEFT, INK)
-		# always the clear letters: the brush R looks like an A
-		var width := CLEAR_NUMBERS.get_string_size(SEASON_LABELS[kind - 38], HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-		_glyph(SEASON_LABELS[kind - 38], Vector2(42 - width / 2, -46), 25, RED, 2, CLEAR_NUMBERS)
+		_mark(str(kind - 37), false, INK)
+		_mark(SEASON_LABELS[kind - 38], true, RED)
+	if kind in [31, 32, 33]:
+		_mark(DRAGON_LABELS[kind - 31], false, RED)
 
 
-## The brush font's own 1 looks like a 7, so an upright brush stroke stands in for it.
-func _number(number: int, center: Vector2, color: Color) -> void:
-	if clear_numbers:
-		_glyph(str(number), center, 31, color, 3, CLEAR_NUMBERS)
-	elif number == 1:
+## A number or letters in a top corner, the same height in every set. The brush font's
+## own 1 looks like a 7 and its R like an A, so brush strokes stand in for them.
+func _mark(text: String, right: bool, color: Color) -> void:
+	var font := CLEAR_NUMBERS if clear_numbers else GLYPHS
+	var tall := MARK_TALL / fit
+	var size := roundi(tall / (HEIGHTS.clear if clear_numbers else HEIGHTS.brush)[0 if text.is_valid_int() else 1])
+	var wide := 0.0
+	for letter in text:
+		wide += font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var squash := minf(1.0, 56.0 / fit / wide)
+	var x := MARK_EDGE / fit - wide * squash / 2
+	var center := Vector2(x if right else -x, MARK_Y / fit)
+	if text == "1" and not clear_numbers:
 		draw_set_transform(center, PI / 2)
-		_glyph("一", Vector2.ZERO, 27, color)
+		_glyph("一", Vector2.ZERO, roundi(tall / HEIGHTS.one), color)
 		draw_set_transform(Vector2.ZERO)
-	else:
-		_glyph(str(number), center, 32, color)
+		return
+	draw_set_transform(center, 0.0, Vector2(squash, 1))
+	var at := Vector2(-wide / 2, tall / 2 - size * 0.36)
+	for letter in text:
+		var step := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var middle := at + Vector2(step / 2, 0)
+		var stand_in := letter == "R" and not clear_numbers
+		_glyph("P" if stand_in else letter, middle, size, color, 3, font)
+		if stand_in:
+			_leaf(middle + Vector2(-0.10, 0.02) * size, middle + Vector2(0.30, 0.38) * size, size * 0.085, color)
+		at.x += step
+	draw_set_transform(Vector2.ZERO)
 
 
 func _glyph(text: String, center: Vector2, size: int, color: Color, weight := 3, font := GLYPHS) -> void:
@@ -206,12 +232,12 @@ func _draw_bird() -> void:
 
 
 func _draw_white_dragon() -> void:
-	var outer := Rect2(-34, -48, 68, 96)
+	var outer := Rect2(-25, -31, 62, 86)
 	draw_rect(outer, BLUE, false, 6.0)
 	draw_rect(outer.grow(-9), BLUE, false, 2.5)
 	for x: float in [-1.0, 1.0]:
 		for y: float in [-1.0, 1.0]:
-			var corner := Vector2(x * 25, y * 39)
+			var corner := outer.get_center() + (outer.size / 2 - Vector2(9, 9)) * Vector2(x, y)
 			var inward := Vector2(-x, -y)
 			draw_colored_polygon(PackedVector2Array([corner, corner + Vector2(inward.x * 13, 0), corner + Vector2(0, inward.y * 13)]), BLUE)
 
