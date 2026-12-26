@@ -22,8 +22,10 @@ device. Built with Godot 4.8 for Android.
 - Tiles of ivory, bone, maple, cherry or marble (each marble tile has its own veins)
 - Eight highlights for picked tiles and nine effects for a match, or none
 - Mats in seven colours, seven materials, eight borders and five stitches
-- Four sets of tile faces, all etched, to browse in a list: traditional, traditional with
-  clear numbers, simple and classic. Each comes new, lightly worn or heavily worn
+- Six sets of tile faces, all etched, to browse in a list: traditional, traditional with
+  clear numbers, simple, classic, animals and dim sum. Each comes new, lightly worn or heavily worn
+- Holiday decorations for Christmas (December) and Halloween (October): string lights and
+  little 3D scenes. They come out by themselves, or can be picked or turned off in settings
 - The half set has 72 tiles, for shorter games.
 - Optional clock, like chess: each player's time only runs while they choose. With
   a limit, a player who runs out misses their remaining turns but keeps their pairs.

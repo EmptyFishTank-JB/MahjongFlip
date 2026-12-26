@@ -72,6 +72,11 @@ func run() -> void:
 	app.save_path = "user://test_%s_%d.save" % [part, OS.get_process_id()]
 	app.stats_path = "user://test_%s_%d.cfg" % [part, OS.get_process_id()]
 	clean_up()
+	var decor: GDScript = app.Decor
+	check(decor.on({month = 12, day = 26}) == "christmas" and decor.on({month = 10, day = 1}) == "halloween" and decor.on({month = 11, day = 1}) == "", "holidays go by the date")
+	# The same whatever today is: some runs with each holiday, some without.
+	var holiday := "christmas" if "ads" in OS.get_cmdline_user_args() else "halloween" if part == "solo" or "flat" in OS.get_cmdline_user_args() else ""
+	app._set_stat("look", "holiday", holiday)
 	if "flat" in OS.get_cmdline_user_args():
 		app._set_stat("look", "flat", true)
 		app._set_stat("look", "table", "felt")
@@ -109,7 +114,7 @@ func play_turns() -> void:
 	await shot("2b_settings")
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "settings fit the screen")
 	var wood: bool = app.Table.style == "wood"
-	check(app._overlay_rows.get_child_count() == (4 if wood else 5), "all settings shown")
+	check(app._overlay_rows.get_child_count() == (5 if wood else 6), "all settings shown")
 	await check_looks()
 	app._show_settings()
 	for piece: Array in [[2, "petal"], [3, "bamboo"], [4, "maple"], [5, "flake"], [1, "petal"]]:  # seasons
@@ -385,7 +390,7 @@ func check_tally() -> void:
 
 func check_letters() -> void:
 	var before: String = app._faces()
-	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font]]:
+	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR]]:
 		app._set_stat("look", "faces", style[0])
 		app._apply_settings()
 		var font: Font = app._help.get_theme_font("font")
@@ -420,6 +425,7 @@ func check_menu() -> void:
 	check(app._ads.visible == app.Ads.preview, "menu: ad only when there are ads")
 	var tiles: Array = app._table._stage.table.get_children()
 	check(tiles.size() > 8 and app._table._stage.visible, "menu tiles: %d" % tiles.size())
+	check_decor()
 	for tile: Node3D in tiles:
 		var middle: Vector2 = app._table._stage.to_screen(Vector2(tile.position.x, tile.position.z) / app.Tile.UNIT, 29.0)
 		if app._ads.visible and app._ads.get_global_rect().grow(70).has_point(middle):
@@ -427,6 +433,21 @@ func check_menu() -> void:
 		for part: Control in app._menu.get_children():
 			if part.visible and part.get_global_rect().grow(70).has_point(middle):
 				check(false, "a menu tile covers %s" % part.get_class())
+
+
+## Holiday scenes stay off the words, the ad and each other's tiles.
+func check_decor() -> void:
+	var out: Array = app._table._decor.scenes.get_children().filter(func(piece: Node3D) -> bool: return piece.visible)
+	var holiday: String = app.Decor.holiday
+	check(out.size() >= 3 if holiday != "" else out.is_empty(), "%d scenes out for '%s'" % [out.size(), holiday])
+	check(app._table._decor._bulbs.is_empty() == (holiday == ""), "lights only on a holiday")
+	for piece: Node3D in out:
+		var at: Vector2 = app._table._stage.to_screen(Vector2(piece.position.x, piece.position.z) / app.Tile.UNIT, 0.0)
+		for part: Control in app._menu.get_children() + [app._ads]:
+			if part.visible:
+				check(not part.get_global_rect().grow(20).has_point(at), "a scene stands clear of %s" % part.get_class())
+	for bulb: Array in app._table._decor._bulbs:
+		check(not app._ads.visible or not app._ads.get_global_rect().grow(20).has_point(bulb[0]), "lights keep clear of the ad")
 
 
 ## Steps through every tile back, tile type, mat type, border and stitch.
@@ -499,7 +520,7 @@ func check_faces() -> void:
 	var layout := menu_layout()
 	check(layout.size() > 8, "tiles lie around the menu")
 	var styles: Array = app.Looks.FACES.values()
-	for i: int in [1, 2, 3, 0]:
+	for i: int in [1, 2, 3, 4, 5, 0]:
 		list.get_child(i).pressed.emit()
 		check(app.Tile._faces.resource_path.ends_with("tile_faces%s.png" % ("_" + styles[i] if styles[i] != "" else "")), "face style is used: " + styles[i])
 		for frame in 4:

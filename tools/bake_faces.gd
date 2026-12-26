@@ -2,13 +2,18 @@ extends SceneTree
 ## Renders every tile face into assets/tile_faces*.png: each set new, lightly worn
 ## (_worn1) and well worn (_worn2). Run after changing the art, then --import:
 ##   godot_console --path . --script res://tools/bake_faces.gd
-## Add 0, 1 or 2 after `--` for just one amount of wear, or `tally` for just the
-## menu's small pictures (assets/table/tally*.png).
+## Add 0, 1 or 2 after `--` for just one amount of wear, `tally` for just the menu's
+## small pictures (assets/table/tally*.png), or names from SETS for just those.
 
 const WEAR := [0.0, 0.45, 0.85]
 const Art := preload("res://tools/tile_art.gd")
 const SimpleArt := preload("res://tools/simple_art.gd")
 const ClassicArt := preload("res://tools/classic_art.gd")
+## Name, how it's drawn, and whether it has the clear numbers.
+const SETS := {
+	"traditional": [Art, false], "clear": [Art, true], "simple": [SimpleArt, true], "classic": [ClassicArt, false],
+	"animals": [preload("res://tools/animals_art.gd"), true], "dim_sum": [preload("res://tools/dim_sum_art.gd"), true],
+}
 const CELL := Vector2i(256, 336)
 const GRID := Vector2i(8, 6)
 const SMOOTH := 3  # drawn this much bigger, then shrunk for smooth edges
@@ -23,15 +28,20 @@ func _init() -> void:
 		await bake_tally("tally", Art)
 		await bake_tally("tally_simple", SimpleArt)
 		await bake_tally("tally_classic", ClassicArt)
+		await bake_tally("tally_animals", SETS.animals[0])
+		await bake_tally("tally_dim_sum", SETS.dim_sum[0])
+	var levels := Array(only).filter(func(word: String) -> bool: return word.is_valid_int())
+	var sets := Array(only).filter(func(word: String) -> bool: return SETS.has(word))
+	if "tally" in only and sets.is_empty():
+		levels = ["none"]
 	for level in WEAR.size():
-		if not only.is_empty() and str(level) not in only:
+		if not levels.is_empty() and str(level) not in levels:
 			continue
 		wear = WEAR[level]
-		var ending := "" if level == 0 else "_worn%d" % level
-		await bake("tile_faces" + ending, Art, false)
-		await bake("tile_faces_clear" + ending, Art, true)
-		await bake("tile_faces_simple" + ending, SimpleArt, true)
-		await bake("tile_faces_classic" + ending, ClassicArt, false)
+		for title: String in SETS:
+			if sets.is_empty() or title in sets:
+				var ending := "_worn%d" % level if level > 0 else ""
+				await bake("tile_faces" + ("_" + title if title != "traditional" else "") + ending, SETS[title][0], SETS[title][1])
 	quit()
 
 

@@ -124,6 +124,12 @@ func _mat_size() -> Vector2:
 	return Vector2(across.x, across.y * _stage.flatten)
 
 
+## Where the whole mat lies when not zoomed in.
+func mat_rect() -> Rect2:
+	var s := _view_scale() / _zoom
+	return Rect2(position + (size - _mat_size() * s) / 2.0, _mat_size() * s).grow(EDGE * s)
+
+
 ## Board pixels per mat unit.
 func _view_scale() -> float:
 	var around := _mat_size() + Vector2.ONE * (EDGE + 6.0) * 2.0

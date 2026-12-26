@@ -7,6 +7,7 @@ const Layout := preload("res://scripts/tile_layout.gd")
 const WOOD := preload("res://assets/table/wood.png")
 const FELT := preload("res://assets/table/felt.png")
 const Flourish := preload("res://scripts/flourish.gd")
+const Decor := preload("res://scripts/decor.gd")
 const TILE_PIXELS := 1.35  # game units per layout unit for the menu's tiles
 const CLEAR := 26.0  # room between those tiles and the menu's text and buttons
 
@@ -16,8 +17,10 @@ static var style := ""
 var _surface := TextureRect.new()
 var _shade := TextureRect.new()
 var _taken := Rect2()
+var _last := []
 var _fallen := Control.new()  # the season's petals, leaves or snow on the table
 var _stage := Stage.new()
+var _decor := Decor.new()
 var _falling := CPUParticles2D.new()  # only behind the menu, so nothing moves during a game
 
 
@@ -43,6 +46,8 @@ func _init() -> void:
 	_shade.stretch_mode = TextureRect.STRETCH_SCALE
 	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_stage.cast_shadows(false)
+	_stage.viewport.add_child(_decor.scenes)
+	add_child(_decor)
 	_fallen.draw.connect(_draw_fallen)
 	_falling.amount = 16
 	_falling.lifetime = 14.0
@@ -62,14 +67,22 @@ func apply_style(background: Color) -> void:
 
 
 ## Scatters tiles around the menu, never under its text or buttons (`taken`) or
-## the ad.
-func scatter(taken: Rect2, ad: Rect2) -> void:
+## the ad. During a game `busy` is where the mat, trays and scores are, and only a few
+## holiday pieces stand around them.
+func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
+	var now := [taken, ad, busy, Decor.holiday, Stage.flat, size]
+	if not taken.has_area() and now == _last:
+		return
+	_last = now
 	_taken = taken
 	_fallen.queue_redraw()
 	for old in _stage.table.get_children():
 		_stage.table.remove_child(old)
 		old.queue_free()
-	_stage.visible = taken.has_area()
+	_decor.ad = ad
+	_decor.covered = busy
+	_decor.clear(taken.has_area())
+	_stage.visible = taken.has_area() or (not busy.is_empty() and Decor.holiday != "")
 	_falling.visible = Flourish.season != "" and taken.has_area()
 	if _falling.visible:
 		_falling.texture = Flourish.PIECES[Flourish.SEASONS[Flourish.season]]
@@ -86,22 +99,44 @@ func scatter(taken: Rect2, ad: Rect2) -> void:
 	chance.seed = 8  # the same arrangement every time
 	var radius := Layout.TILE.length() / 2.0 * TILE_PIXELS
 	var clear := taken.grow(CLEAR)
-	var spots: Array[Vector2] = []
+	var spots: Array[Vector3] = []  # x, y and how much room it takes
+	var words: Array[Rect2] = [clear]
+	if not taken.has_area():
+		words = busy
+	for piece: Array in (Decor.PIECES if taken.has_area() else Decor.SMALL).get(Decor.holiday, []):
+		var tries := 0
+		while tries < 900:  # smaller each time it finds no room
+			var big: float = ([1.0, 0.8, 0.64] if taken.has_area() else [0.66, 0.54, 0.44])[tries / 300]
+			var reach: float = piece[1] / Tile.UNIT * TILE_PIXELS * big
+			var at := Vector2(chance.randf_range(reach, size.x - reach), chance.randf_range(reach, size.y - reach))
+			tries += 1
+			if _blocked(at, reach, words, ad, spots):
+				continue
+			spots.append(Vector3(at.x, at.y, reach))
+			_decor.place(piece[0], _stage.to_table(at + Vector2(0, reach * 0.42), 0.0), _stage, big)
+			break
+	if not taken.has_area():
+		_stage.draw_once()
+		return
 	for attempt in 1500:
 		var at := Vector2(chance.randf_range(0, size.x), chance.randf_range(0, size.y))
-		if at.distance_to(at.clamp(clear.position, clear.end)) < radius:
+		if _blocked(at, radius, words, ad, spots):
 			continue
-		if ad.has_area() and at.distance_to(at.clamp(ad.position, ad.end)) < radius:
-			continue
-		if spots.any(func(other: Vector2) -> bool: return other.distance_to(at) < radius * 2.0):
-			continue
-		spots.append(at)
+		spots.append(Vector3(at.x, at.y, radius))
 		var tile := Tile.new()
 		tile.kind = chance.randi_range(0, 41)
 		tile.face_up = chance.randf() < 0.7
 		tile.lay(_stage.to_table(at, Tile.THICKNESS / 2.0), chance.randf_range(-0.6, 0.6))
 		_stage.table.add_child(tile)
 	_stage.draw_once()
+
+
+func _blocked(at: Vector2, reach: float, words: Array[Rect2], ad: Rect2, spots: Array[Vector3]) -> bool:
+	if words.any(func(part: Rect2) -> bool: return at.distance_to(at.clamp(part.position, part.end)) < reach):
+		return true
+	if ad.has_area() and at.distance_to(at.clamp(ad.position, ad.end)) < reach:
+		return true
+	return spots.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(at) < reach + other.z)
 
 
 ## Mostly near the edges, and never behind words.

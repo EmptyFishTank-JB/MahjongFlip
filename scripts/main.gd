@@ -19,6 +19,8 @@ const CLEAR: FontFile = preload("res://assets/table/letters_clear.ttf")
 const Ads := preload("res://scripts/ads.gd")
 const Table := preload("res://scripts/table.gd")
 const Flourish := preload("res://scripts/flourish.gd")
+const Decor := preload("res://scripts/decor.gd")
+const HOLIDAYS := {"Automatic": "auto", "Off": "", "Christmas": "christmas", "Halloween": "halloween"}
 const GOLD := Color("d9a94e")
 const CHINESE_NAME := preload("res://assets/table/name.png")
 const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
@@ -188,8 +190,8 @@ func _enter_game(toss: bool) -> void:
 	_matched = []
 	_overlay.hide()
 	_menu.hide()
-	_scatter()
 	_game.show()
+	_scatter()
 	_flourish.clear()
 	_build_collections()
 	_display.show_kinds([])
@@ -489,6 +491,8 @@ func _apply_settings() -> void:
 	Table.style = _stat("look", "table", "wood")
 	Flourish.season = _stat("look", "season", "")
 	_flourish.burst = _burst()
+	var holiday: String = _known(HOLIDAYS, _stat("look", "holiday", "auto"), "auto")
+	Decor.holiday = Decor.on(Time.get_date_dict_from_system()) if holiday == "auto" else holiday
 	Tile.highlight = maxi(0, Looks.HIGHLIGHTS.find(_stat("look", "highlight", "Gold")))
 	_table.apply_style(background)
 	Tally.faces = _faces()
@@ -509,6 +513,7 @@ func _show_settings() -> void:
 	_add_choice("View", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
 	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
+	_add_stepper("Holidays", "holiday", HOLIDAYS.keys(), HOLIDAYS.values(), _known(HOLIDAYS, _stat("look", "holiday", "auto"), "auto"), _show_settings)
 	_add_choice("Collections", "look", "collections_right", {"Left": false, "Right": true}, false)
 	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
 		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
@@ -800,7 +805,12 @@ func _scatter() -> void:
 		for part: Control in _menu.get_children():
 			if part.visible and part.size.y > 0.0:
 				taken = part.get_global_rect() if not taken.has_area() else taken.merge(part.get_global_rect())
-	_table.scatter(taken, _ads.get_global_rect() if _ads.visible else Rect2())
+	var busy: Array[Rect2] = []
+	if _game.visible:
+		var from := _game.global_position
+		for part: Rect2 in [_info.get_rect(), _collections.get_rect(), _board.mat_rect()]:
+			busy.append(Rect2(from + part.position, part.size))
+	_table.scatter(taken, _ads.get_global_rect() if _ads.visible else Rect2(), busy)
 
 
 ## Names, set size and clock, before a new game.
@@ -1087,7 +1097,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	var states := ["normal", "hover", "pressed"]
 	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]
 	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
-	var lettering: Array = {"": [BRUSH, 0.35, 48], "clear": [CLEAR, 0.9, 48], "simple": [CLEAR, 0.9, 48]}.get(_faces(), [ThemeDB.fallback_font, 0.7, 44])
+	var lettering: Array = {"": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
 	var bold := FontVariation.new()
 	bold.base_font = lettering[0]
 	bold.variation_embolden = lettering[1]
@@ -1327,6 +1337,8 @@ func _arrange() -> void:
 		_place(_board, Rect2(0, ad + info_height + 12, area.x, area.y - ad - info_height - shelf - 24))
 		_place(_collections, Rect2(0, area.y - shelf, area.x, shelf))
 	_place(_display, _collections.get_rect())
+	if _game.visible:
+		_scatter.call_deferred()
 
 
 func _place(part: Control, rect: Rect2) -> void:
