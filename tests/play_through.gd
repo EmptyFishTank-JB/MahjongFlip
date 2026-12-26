@@ -82,6 +82,8 @@ func run() -> void:
 		app._set_stat("look", "table", "felt")
 	if "plain" in OS.get_cmdline_user_args():
 		app._set_stat("look", "table", "")
+	if part == "solo":
+		app._set_stat("look", "burst", "Fireworks")
 	root.add_child(app)
 	if part == "solo":
 		await play_solo()
@@ -744,7 +746,10 @@ func play_solo() -> void:
 	app._overlay.show()
 	await shot("6a_shower")
 	await create_timer(0.6).timeout
-	check(app._flourish.get_child_count() > 0, "a shower for finishing")
+	check(app._flourish.get_child_count() > 0, "a show for finishing")
+	check(app._flourish.get_children().any(func(child: Node) -> bool: return child.has_method("launch")), "fireworks end the game")
+	await create_timer(1.6).timeout
+	await shot("6b_fireworks")
 	check(app.rules.turns == 72 and app._board.tiles.is_empty(), "solo game completes in 72 turns")
 	check(app._overlay.visible and not FileAccess.file_exists(app.save_path), "end screen shown, save cleared")
 	check(app._solo_scores(false).size() == 10 and app._solo_scores(false)[0].turns == 72, "result is on the scoreboard")

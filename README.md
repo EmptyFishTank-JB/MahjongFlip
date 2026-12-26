@@ -20,7 +20,7 @@ device. Built with Godot 4.8 for Android.
 - Three music tracks, which fade from one to the next, or loop one.
 - Twenty tile backs, from plain colours to koi, a dragon and glitter under clear resin
 - Tiles of ivory, bone, maple, cherry or marble (each marble tile has its own veins)
-- Eight highlights for picked tiles and nine effects for a match, or none
+- Eight highlights for picked tiles and nine effects for a match, or none. Fireworks end a game with a whole show
 - Mats in seven colours, seven materials, eight borders and five stitches
 - Six sets of tile faces, all etched, to browse in a list: traditional, traditional with
   clear numbers, simple, classic, animals and dim sum. Each comes new, lightly worn or heavily worn
