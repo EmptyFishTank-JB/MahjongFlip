@@ -85,6 +85,7 @@ func run() -> void:
 	if part == "solo":
 		app._set_stat("look", "burst", "Fireworks")
 	root.add_child(app)
+	await check_opening(part == "solo")
 	if part == "solo":
 		await play_solo()
 	else:
@@ -98,6 +99,49 @@ func run() -> void:
 	quit(1 if failures else 0)
 
 
+## All of it in one run, skipped with a tap in the other.
+func check_opening(whole: bool) -> void:
+	var opening: Control = app._intro
+	check(opening != null and not opening.tile.face_up, "the logo starts face down")
+	check(not app._ads._plugin or not app._ads._plugin.shown, "no ad over the opening")
+	var began := Time.get_ticks_msec()
+	await create_timer(0.45).timeout
+	await shot("0_opening_a")
+	if whole:
+		while app._intro and Time.get_ticks_msec() - began < 1100:
+			await process_frame
+		await shot("0_opening_b")
+		while app._intro and Time.get_ticks_msec() - began < 1800:
+			await process_frame
+		check(app._intro and opening.tile.face_up, "the logo turns over")
+		await shot("0_opening_c")
+	else:
+		touch(app.size / 2.0, true)
+		touch(app.size / 2.0, false)
+		check(opening._leaving, "a tap skips the opening")
+	while app._intro and Time.get_ticks_msec() - began < 8000:
+		await process_frame
+	check(app._intro == null and app._menu.visible and not app._overlay.visible, "the opening makes way for the menu")
+	await process_frame
+
+
+## The studio's tile on the menu opens the credits.
+func check_credits() -> void:
+	var logo: Button = app._table.logo
+	check(logo.visible and Rect2(Vector2.ZERO, app.size).encloses(logo.get_global_rect()), "the studio's tile is on the menu")
+	touch(logo.get_global_rect().get_center(), true)
+	touch(logo.get_global_rect().get_center(), false)
+	check(app._overlay.visible and app._overlay_title.text == "Credits", "tapping it shows the credits")
+	await shot("2c_credits")
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "credits fit the screen")
+	app._show_licenses()
+	await shot("2d_licenses")
+	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "licenses fit the screen")
+	var texts: Array = app._overlay_rows.get_child(0).get_child(0).get_children()
+	check(texts.size() > 10 and "SIL OPEN FONT LICENSE" in texts[0].text and "Yuji" in texts[0].text, "the licenses are there")
+	app._overlay.hide()
+
+
 func clean_up() -> void:
 	for path: String in [app.save_path, app.stats_path]:
 		if FileAccess.file_exists(path):
@@ -107,6 +151,7 @@ func clean_up() -> void:
 func play_turns() -> void:
 	await shot("1_menu")
 	check_menu()
+	await check_credits()
 	if app._ads._plugin:
 		check(app._ads._plugin.shown, "the phone is told to show the ad")
 	app._show_help()
@@ -524,7 +569,7 @@ func check_faces() -> void:
 	var list: Control = scroll.get_child(0)
 	check(list.get_child_count() == app.Looks.FACES.size(), "every face style is listed")
 	var layout := menu_layout()
-	check(layout.size() > 8, "tiles lie around the menu")
+	check(layout.size() > 5, "tiles lie around the menu")  # as in check_menu
 	var styles: Array = app.Looks.FACES.values()
 	for i: int in [1, 2, 3, 4, 5, 0]:
 		list.get_child(i).pressed.emit()

@@ -78,6 +78,7 @@ leave out `--install-android-build-template`.
 - `tools/`: draws the tile art and bakes it into `assets/tile_faces*.png`
 - `scripts/board.gd`: the mat, tapping, zooming and panning
 - `scripts/collection.gd`: a player's claimed pairs, stacked in swipeable blocks
+- `scripts/intro.gd`: the opening, where the studio's tile turns over (made by `tools/make_logo.py`)
 - `scripts/main.gd`: screens, turn flow and saving
 - `tabletop-simulator/`: the earlier Tabletop Simulator version (untested)
 
@@ -85,7 +86,6 @@ leave out `--install-android-build-template`.
 
 - Test on phones, then a signed release build for Google Play
 - Banner ads and a "remove ads" purchase
-- Credits screen with the Godot and font licences
 
 ## Credits
 

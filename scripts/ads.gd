@@ -9,6 +9,10 @@ const GAP := 40.0  # keeps the ad well away from things players tap
 static var removed := false  # the player paid for no ads
 static var preview := false  # shows an empty strip where there's no plugin
 
+var held := false:  # keeps its room but stays away, during the opening
+	set(value):
+		held = value
+		_sync()
 var _plugin: Object
 var _sent := []
 
@@ -51,7 +55,7 @@ func _sync() -> void:
 	if _plugin == null or not is_inside_tree():
 		return
 	var now := [false, 0, 0, 0]
-	if is_visible_in_tree():
+	if is_visible_in_tree() and not held:
 		var at := get_global_rect().position * _pixels()
 		now = [true, int(at.x), int(at.y), int(size.x * _pixels())]
 	if now == _sent:

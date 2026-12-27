@@ -12,6 +12,8 @@ const SIZE := Vector3(Layout.TILE.x, THICKNESS, Layout.TILE.y) * UNIT
 const EDGE := 8.0  # layout units; the face is only flat inside this rounded edge
 const LIFT := 0.35  # how far a picked tile rises
 const FLIP_SECONDS := 0.32
+const LOGO := 42  # the kind after the last real one: the studio's own tile
+const LOGO_FACE := preload("res://assets/logo_tile.png")
 
 static var _mesh: ArrayMesh
 static var _materials: Dictionary = {}
@@ -78,10 +80,13 @@ static func _material(for_kind: int) -> ShaderMaterial:
 		material.shader = SHADER
 		material.set_shader_parameter("cell", Vector2(for_kind % 8, for_kind / 8))
 		material.set_shader_parameter("size", Vector2(SIZE.x, SIZE.z))
+		if for_kind == LOGO:
+			material.set_shader_parameter("cell", Vector2.ZERO)
+			material.set_shader_parameter("cells", Vector2.ONE)
 		_materials[for_kind] = material
 	_materials[for_kind].set_shader_parameter("flat_look", Stage.flat)
 	_apply_look(_materials[for_kind])
-	_materials[for_kind].set_shader_parameter("faces", _faces)
+	_materials[for_kind].set_shader_parameter("faces", LOGO_FACE if for_kind == LOGO else _faces)
 	return _materials[for_kind]
 
 
@@ -103,8 +108,9 @@ static func _apply_look(material: ShaderMaterial) -> void:
 static func set_faces(style: String, wear: int) -> void:
 	var set_name := "_" + style if style != "" else ""
 	_faces = load("res://assets/tile_faces%s%s.png" % [set_name, "_worn%d" % wear if wear > 0 else ""])
-	for material: ShaderMaterial in _materials.values():
-		material.set_shader_parameter("faces", _faces)
+	for each: int in _materials:
+		if each != LOGO:
+			_materials[each].set_shader_parameter("faces", _faces)
 
 
 ## Lays the tile at a spot in layout units, turned by `angle` (clockwise).
@@ -132,16 +138,16 @@ func _move_to_rest(seconds: float) -> void:
 
 
 ## Turns the tile over in the air.
-func flip_to(up: bool) -> void:
+func flip_to(up: bool, seconds := FLIP_SECONDS) -> void:
 	if _motion:
 		_motion.kill()
 	var from := _body.rotation.z
 	face_up = up
 	_body.rotation.z = from
 	_motion = create_tween()
-	_motion.tween_property(self, "position:y", SIZE.y * 0.5 + 1.0, FLIP_SECONDS * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	_motion.parallel().tween_property(_body, "rotation:z", 0.0 if up else PI, FLIP_SECONDS).set_trans(Tween.TRANS_SINE)
-	_motion.tween_property(self, "position:y", _rest_height(), FLIP_SECONDS * 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_motion.tween_property(self, "position:y", SIZE.y * 0.5 + 1.0, seconds * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_motion.parallel().tween_property(_body, "rotation:z", 0.0 if up else PI, seconds).set_trans(Tween.TRANS_SINE)
+	_motion.tween_property(self, "position:y", _rest_height(), seconds * 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 func fly_off() -> void:

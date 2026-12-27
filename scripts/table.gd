@@ -1,6 +1,8 @@
 extends Control
 ## The tabletop behind everything, and the tiles lying on it behind the menu.
 
+signal logo_tapped
+
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
@@ -23,6 +25,7 @@ var _last := []
 var _fallen := Control.new()  # the season's petals, leaves or snow on the table
 var _stage := Stage.new()
 var _decor := Decor.new()
+var logo := Button.new()  # over the studio's tile, on the menu
 var _falling := CPUParticles2D.new()  # only behind the menu, so nothing moves during a game
 
 
@@ -42,6 +45,11 @@ func _init() -> void:
 	_falling.preprocess = 14.0
 	_falling.emitting = false
 	add_child(_falling)
+	logo.flat = true
+	logo.focus_mode = FOCUS_NONE
+	logo.hide()
+	logo.pressed.connect(logo_tapped.emit)
+	add_child(logo)
 
 
 func apply_style(background: Color) -> void:
@@ -75,6 +83,7 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 	if _falling.emitting != _falling.visible:
 		_falling.emitting = _falling.visible
 	_spots.clear()
+	logo.hide()
 	for old in _shadows.get_children():
 		old.queue_free()
 	if size.x < 1.0:
@@ -94,6 +103,8 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 	var words: Array[Rect2] = [clear]
 	if not taken.has_area():
 		words = busy
+	if taken.has_area():
+		_place_logo(room, radius, words, ad)
 	for piece: Array in Decor.pieces(taken.has_area()):
 		var tries := 0
 		var most := 300 if piece[0].begins_with("coin") and not taken.has_area() else 900  # no coins squeezed in beside the mat
@@ -115,15 +126,40 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 		if _blocked(at, radius, words, ad, spots):
 			continue
 		spots.append(Vector3(at.x, at.y, radius))
-		var tile := Tile.new()
-		tile.kind = chance.randi_range(0, 41)
-		tile.face_up = chance.randf() < 0.7
-		tile.lay(_stage.to_table(at, Tile.THICKNESS / 2.0), chance.randf_range(-0.6, 0.6))
-		_stage.table.add_child(tile)
-		var spot := Vector2(tile.position.x, tile.position.z) / Tile.UNIT
-		_shade(spot, Layout.TILE / 2.0, tile.rotation.y, 9.0, 0.6)
-		_shade(spot + Vector2(17, 4), Layout.TILE / 2.0, tile.rotation.y, 24.0, 0.6)
+		var kind := chance.randi_range(0, 41)
+		var face_up := chance.randf() < 0.7
+		_lay(kind, face_up, at, chance.randf_range(-0.6, 0.6))
 	_stage.draw_once()
+
+
+func _lay(kind: int, face_up: bool, at: Vector2, turn: float) -> void:
+	var tile := Tile.new()
+	tile.kind = kind
+	tile.face_up = face_up
+	tile.lay(_stage.to_table(at, Tile.THICKNESS / 2.0), turn)
+	_stage.table.add_child(tile)
+	var spot := Vector2(tile.position.x, tile.position.z) / Tile.UNIT
+	_shade(spot, Layout.TILE / 2.0, tile.rotation.y, 9.0, 0.6)
+	_shade(spot + Vector2(17, 4), Layout.TILE / 2.0, tile.rotation.y, 24.0, 0.6)
+
+
+## The studio's tile goes down first, so there's always room for all of it.
+func _place_logo(room: Vector2, radius: float, words: Array[Rect2], ad: Rect2) -> void:
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 5
+	for attempt in 2000:
+		# On a crowded screen it stands straighter, close beside the buttons.
+		var tight := attempt >= 1000
+		var reach := Layout.TILE.x * 0.58 * TILE_PIXELS if tight else radius
+		var at := Vector2(chance.randf_range(reach, room.x - reach), chance.randf_range(radius, room.y - radius))
+		if _blocked(at, reach, words, ad.grow(radius - reach) if ad.has_area() else ad, _spots):
+			continue
+		_spots.append(Vector3(at.x, at.y, radius))
+		_lay(Tile.LOGO, true, at, chance.randf_range(-0.3, 0.3) * (0.3 if tight else 1.0))
+		logo.size = Layout.TILE * TILE_PIXELS
+		logo.position = at - logo.size / 2.0
+		logo.show()
+		return
 
 
 func _shade(at: Vector2, half: Vector2, turn: float, blur: float, dark: float) -> void:

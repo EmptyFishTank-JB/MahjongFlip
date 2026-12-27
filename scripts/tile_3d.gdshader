@@ -6,6 +6,7 @@ const vec3 IVORY = vec3(0.940, 0.896, 0.775);  // the faces' own background, as 
 
 uniform sampler2D faces : source_color, filter_linear_mipmap_anisotropic;
 uniform vec2 cell;  // column and row of this face in the sheet
+uniform vec2 cells = vec2(8.0, 6.0);  // how many the sheet has
 uniform vec2 size;
 uniform bool flat_look = false;
 uniform sampler2D body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -80,7 +81,7 @@ void fragment() {
 	ALBEDO = material;
 	if (n.y > 0.6) {
 		vec2 uv = clamp(local.xz / size + 0.5, 0.01, 0.99);
-		ALBEDO = min(texture(faces, (cell + uv) / vec2(8.0, 6.0)).rgb / IVORY, vec3(1.0)) * material;
+		ALBEDO = min(texture(faces, (cell + uv) / cells).rgb / IVORY, vec3(1.0)) * material;
 	} else if (local.y < SEAM) {
 		if (back_kind == 0) {
 			ALBEDO = back;

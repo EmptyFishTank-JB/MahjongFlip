@@ -3,7 +3,8 @@ extends SceneTree
 ## (_worn1) and well worn (_worn2). Run after changing the art, then --import:
 ##   godot_console --path . --script res://tools/bake_faces.gd
 ## Add 0, 1 or 2 after `--` for just one amount of wear, `tally` for just the menu's
-## small pictures (assets/table/tally*.png), or names from SETS for just those.
+## small pictures (assets/table/tally*.png), `logo` for just the studio's tile (from
+## make_logo.py), or names from SETS for just those.
 
 const WEAR := [0.0, 0.45, 0.85]
 const Art := preload("res://tools/tile_art.gd")
@@ -30,9 +31,11 @@ func _init() -> void:
 		await bake_tally("tally_classic", ClassicArt)
 		await bake_tally("tally_animals", SETS.animals[0])
 		await bake_tally("tally_dim_sum", SETS.dim_sum[0])
+	if only.is_empty() or "logo" in only:
+		await bake_logo()
 	var levels := Array(only).filter(func(word: String) -> bool: return word.is_valid_int())
 	var sets := Array(only).filter(func(word: String) -> bool: return SETS.has(word))
-	if "tally" in only and sets.is_empty():
+	if ("tally" in only or "logo" in only) and sets.is_empty():
 		levels = ["none"]
 	for level in WEAR.size():
 		if not levels.is_empty() and str(level) not in levels:
@@ -43,6 +46,13 @@ func _init() -> void:
 				var ending := "_worn%d" % level if level > 0 else ""
 				await bake("tile_faces" + ("_" + title if title != "traditional" else "") + ending, SETS[title][0], SETS[title][1])
 	quit()
+
+
+func bake_logo() -> void:
+	var image := await engrave(Image.load_from_file("res://tools/logo_flat.png"), 6.0)
+	image.convert(Image.FORMAT_RGB8)
+	image.resize(CELL.x * 4, CELL.y * 4, Image.INTERPOLATE_LANCZOS)
+	print("baked: ", error_string(image.save_png("res://assets/logo_tile.png")))
 
 
 ## The 1 to 4 of each suit and the flowers, without corner marks, each made to fit.
@@ -109,7 +119,7 @@ func bake(title: String, style: GDScript, clear_numbers: bool) -> void:
 	sheet.queue_free()
 
 
-func engrave(flat: Image) -> Image:
+func engrave(flat: Image, depth := float(SMOOTH)) -> Image:
 	var sheet := SubViewport.new()
 	sheet.size = flat.get_size()
 	sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -120,7 +130,7 @@ func engrave(flat: Image) -> Image:
 	material.set_shader_parameter("art", texture)
 	material.set_shader_parameter("ivory", Art.IVORY)
 	material.set_shader_parameter("wear", wear)
-	material.set_shader_parameter("step_size", Vector2.ONE * SMOOTH / Vector2(flat.get_size()))
+	material.set_shader_parameter("step_size", Vector2.ONE * depth / Vector2(flat.get_size()))
 	var picture := TextureRect.new()
 	picture.texture = texture
 	picture.material = material

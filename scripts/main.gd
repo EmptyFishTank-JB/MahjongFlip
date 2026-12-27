@@ -20,6 +20,7 @@ const Ads := preload("res://scripts/ads.gd")
 const Table := preload("res://scripts/table.gd")
 const Flourish := preload("res://scripts/flourish.gd")
 const Decor := preload("res://scripts/decor.gd")
+const Intro := preload("res://scripts/intro.gd")
 const HOLIDAYS := {"Automatic": "auto", "Off": "", "Christmas": "christmas", "Halloween": "halloween"}
 const GOLD := Color("d9a94e")
 const CHINESE_NAME := preload("res://assets/table/name.png")
@@ -50,6 +51,22 @@ Any flower matches any flower, and any season matches any season.
 
 Pinch to zoom, drag to move around. Swipe a collection to see more of it."""
 
+const CREDITS := """Mahjong Flip
+A game by EmptyFishTank
+
+Made with Godot Engine
+Copyright 2014-present Godot Engine contributors
+Copyright 2007-2014 Juan Linietsky, Ariel Manzur
+
+Lettering
+Yuji Boku, by The Yuji Project Authors
+LXGW WenKai TC, by The LXGW WenKai Project Authors
+Open Sans, by The Open Sans Project Authors
+
+On Android, also AndroidX libraries, by The Android Open Source Project, under the Apache License 2.0
+
+Thank you for playing!"""
+
 var save_path := "user://game.save"
 var stats_path := "user://stats.cfg"
 var rules := Rules.new()
@@ -63,6 +80,7 @@ var _clock_second := -1
 var _table := Table.new()
 var _chinese := TextureRect.new()
 var _flourish := Flourish.new()
+var _intro: Intro  # the studio's logo, only while the app opens
 var _margin := MarginContainer.new()
 var _menu_area := MarginContainer.new()  # leaves room for the ad
 var _menu := VBoxContainer.new()
@@ -110,12 +128,25 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_screen_changed)
 	_on_screen_changed()
 	show_menu()
+	_open()
 	_store.checked.connect(_on_store_checked)
 	_store.priced.connect(func() -> void:
 		if _in_shop:
 			_show_shop())
 	_store.failed.connect(_on_store_failed)
 	_store.refresh()
+
+
+## The studio's tile turns over, then makes way for the menu.
+func _open() -> void:
+	_ads.held = true
+	_intro = Intro.new()
+	_intro.flipped.connect(_sounds.play.bind("flip"))
+	_intro.finished.connect(func() -> void:
+		_intro = null
+		_ads.held = false)
+	_intro.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_intro)
 
 
 func _process(delta: float) -> void:
@@ -152,7 +183,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and _game.visible and not rules.is_over():
 		_save()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _overlay.visible and not rules.is_over():
+		if _intro:
+			_intro.skip()
+		elif _overlay.visible and not rules.is_over():
 			_overlay.hide()
 		elif _game.visible:
 			show_menu()
@@ -968,8 +1001,13 @@ func _build_ui() -> void:
 	_style_buttons()
 
 	_table.set_anchors_preset(PRESET_FULL_RECT)
+	_table.logo_tapped.connect(func() -> void:
+		_sounds.play("pick")
+		_show_credits())
 	add_child(_table)
 	_margin.set_anchors_preset(PRESET_FULL_RECT)
+	for part: Control in [_margin, _menu_area, _menu]:  # so taps reach the studio's tile
+		part.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_margin)
 
 	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1212,7 +1250,42 @@ func _on_store_failed(why: String) -> void:
 
 
 func _show_help() -> void:
-	_show_overlay("How to play", HELP, [["Got it", _overlay.hide]])
+	_show_overlay("How to play", HELP, [["Credits", _show_credits], ["Got it", _overlay.hide]])
+
+
+func _show_credits() -> void:
+	_show_overlay("Credits", CREDITS, [["Licenses", _show_licenses], ["Done", _overlay.hide]])
+
+
+## The full terms of everything the game is built with, as they ask for.
+func _show_licenses() -> void:
+	_show_overlay("Licenses", "", [["Back", _show_credits], ["Done", _overlay.hide]])
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = 620 if _is_landscape() else 1100
+	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 40)
+	scroll.add_child(list)
+	_overlay_rows.add_child(scroll)
+	var parts := ""
+	for part: Dictionary in Engine.get_copyright_info():
+		parts += "%s\n" % part.name
+		for piece: Dictionary in part.parts:
+			parts += "%s\nLicense: %s\n" % ["\n".join(PackedStringArray(piece.copyright)), piece.license]
+		parts += "\n"
+	var texts := ["Fonts\n\n" + FileAccess.get_file_as_string("res://assets/credits/fonts.txt"), "Godot Engine\n\n" + Engine.get_license_text(), "Parts of Godot Engine\n\n" + parts]
+	var licenses := Engine.get_license_info()
+	for title: String in licenses:
+		texts.append("%s\n\n%s" % [title, licenses[title]])
+	for text: String in texts:
+		var label := Label.new()
+		label.text = text.strip_edges()
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 26)
+		label.custom_minimum_size.x = 100
+		list.add_child(label)
 
 
 func _button(text: String, action: Callable) -> Button:
