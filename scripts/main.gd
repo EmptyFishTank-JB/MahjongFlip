@@ -1137,7 +1137,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	var states := ["normal", "hover", "pressed"]
 	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]
 	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
-	var lettering: Array = {"": [BRUSH, 0.35, 48], "antique": [BRUSH, 0.35, 48], "butterscotch": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
+	var lettering: Array = {"": [BRUSH, 0.35, 48], "antique": [BRUSH, 0.35, 48], "butterscotch": [BRUSH, 0.35, 48], "silk_ladies": [BRUSH, 0.35, 48], "scroll_ladies": [BRUSH, 0.35, 48], "landscape": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
 	var bold := FontVariation.new()
 	bold.base_font = lettering[0]
 	bold.variation_embolden = lettering[1]

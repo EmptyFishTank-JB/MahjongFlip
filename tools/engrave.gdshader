@@ -6,6 +6,8 @@ uniform vec3 ivory : source_color;
 uniform sampler2D art : filter_linear;
 uniform vec2 step_size;  // one finished pixel
 uniform float wear = 0.0;  // paint rubbed off by years of play, 0 to 1
+uniform float cut = 1.0;  // how deep it's cut: 0 is only painted on
+uniform float keep_red = 0.0;  // how much less red paint wears, so it can still be seen
 uniform float wet = 0.0;  // how uneven the paint is, like thin watercolour, 0 to 1
 
 float grain(vec2 p) {
@@ -53,17 +55,18 @@ void fragment() {
 	}
 	if (wear > 0.0) {
 		vec2 p = UV / step_size;
-		color = mix(color, ivory * 0.94, here * (0.10 + 0.16 * noise(p / 22.0)) * wear);  // faded
-		color = mix(color, ivory * 0.95, here * worn(p) * 0.93);
+		float red = smoothstep(0.25, 0.5, color.r - max(color.g, color.b));
+		color = mix(color, ivory * 0.94, here * (0.10 + 0.16 * noise(p / 22.0)) * wear * (1.0 - keep_red * red));  // faded
+		color = mix(color, ivory * 0.95, here * worn(p) * 0.93 * (1.0 - keep_red * red));
 	}
 	vec2 light = vec2(-0.7, -0.7);  // towards it
 	float wall = bare(UV, light, 7.0);  // the near wall throws its shadow across the groove
 	float far_wall = bare(UV, -light, 3.5);  // and the far one catches the light
-	color *= 1.0 - here * (0.66 * wall + 0.01);
-	color = mix(color, vec3(1.0), here * far_wall * (1.0 - wall) * 0.38);
+	color *= 1.0 - here * (0.66 * wall + 0.01) * cut;
+	color = mix(color, vec3(1.0), here * far_wall * (1.0 - wall) * 0.38 * cut);
 	float lip = (1.0 - here) * (1.0 - bare(UV, light, 4.0));  // the rim beyond the far wall
 	float brow = (1.0 - here) * (1.0 - bare(UV, -light, 3.0));  // the rim before the near one
-	color = mix(color, vec3(1.0), clamp(lip * 1.1, 0.0, 0.9));
-	color *= 1.0 - brow * 0.16;
+	color = mix(color, vec3(1.0), clamp(lip * 1.1, 0.0, 0.9) * cut);
+	color *= 1.0 - brow * 0.16 * cut;
 	COLOR = vec4(color, 1.0);
 }

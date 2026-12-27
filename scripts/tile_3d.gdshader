@@ -14,11 +14,14 @@ uniform bool veined = false;  // marble: every tile is cut from a different plac
 uniform bool varied = false;  // the same, but always along the grain
 instance uniform vec4 cut = vec4(0.0);  // where from (x, y), which way round, how dark
 uniform vec3 back : source_color = vec3(0.10, 0.50, 0.38);
-// 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin
+// 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin,
+// 4 a picture painted on ivory or bone
 uniform int back_kind = 0;
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D flecks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool glitter = false;
+uniform sampler2D back_body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool jade = false;  // a band of jade let in all the way round
 
 varying vec3 local;
 varying vec3 facing;
@@ -35,6 +38,10 @@ vec2 wrap(vec3 at, vec3 n) {
 	vec3 a = abs(n);
 	vec2 uv = a.y > 0.6 ? at.xz : (a.x > a.z ? vec2(at.y + 0.4, at.z) : at.xy);
 	return uv / 1.3 + 0.5;
+}
+
+float cloud(vec2 p) {
+	return sin(p.x * 5.1 + 2.0 * sin(p.y * 3.7 + 1.0)) * 0.5 + sin(p.y * 9.3 + p.x * 4.0 + 1.6 * sin(p.x * 11.0)) * 0.3;
 }
 
 // Looks into the resin to the picture stuck on the back of the ivory.
@@ -82,6 +89,7 @@ void fragment() {
 		material = mix(material, material * material, cut.w);  // deepens the veins most
 	}
 	bool clear = false;
+	bool polished = false;
 	ALBEDO = material;
 	if (n.y > 0.6) {
 		vec2 uv = clamp(local.xz / size + 0.5, 0.01, 0.99);
@@ -94,9 +102,25 @@ void fragment() {
 		} else if (back_kind == 3) {
 			ALBEDO = resin(n);
 			clear = true;
+		} else if (back_kind == 4) {
+			ALBEDO = texture(back_body, grain).rgb;
+			if (n.y < -0.6) {
+				vec2 uv = clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99);  // the tile turns over sideways
+				ALBEDO *= min(texture(picture, uv).rgb / IVORY, vec3(1.0));
+			}
 		}
 	}
-	ROUGHNESS = clear ? 0.12 : 0.45;
+	if (jade) {
+		float into = 0.075 - abs(local.y + 0.08);
+		if (into > 0.0 && abs(n.y) < 0.6) {
+			vec2 along = vec2(local.x + local.z, local.y * 2.0) + cut.xy * 9.0;
+			vec3 stone = mix(vec3(0.045, 0.27, 0.16), vec3(0.27, 0.58, 0.40), smoothstep(-0.6, 0.7, cloud(along * 1.7)));
+			stone = mix(stone, vec3(0.62, 0.82, 0.68), 0.35 * smoothstep(0.45, 0.8, cloud(along * 3.1 + 5.0)));
+			ALBEDO = mix(vec3(0.30, 0.19, 0.07), stone, smoothstep(0.0, 0.012, into));  // a fine line where it meets the ivory
+			polished = true;
+		}
+	}
+	ROUGHNESS = clear ? 0.12 : (polished ? 0.25 : 0.45);
 	SPECULAR = clear ? 0.5 : 0.2;
 	if (flat_look) {
 		if (abs(n.y) < 0.75) {

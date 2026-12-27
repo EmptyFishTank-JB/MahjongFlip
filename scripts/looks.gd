@@ -18,16 +18,17 @@ const BACKS := {
 	"Koi pond": Color("0d4652"), "Dragon": Color("6e0f1a"), "Lanterns": Color("3a2350"), "Great wave": Color("16365c"),
 	"Blossoms": Color("e79ab4"), "Crane": Color("17545c"), "Mountains": Color("5d5c7a"), "Jade": Color("2f8a68"),
 	"Night sky": Color("1b1240"), "Rosewood": Color("4a1d14"),
+	"Silk ladies": Color("e6dcc2"), "Scroll ladies": Color("e2d6b8"), "Landscape": Color("4c9a78"),
 }
 ## The pictures on the tiles: assets/tile_faces*.png and, for the list of styles,
 ## assets/table/style_*.png. Add new ones at the end.
-const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum", "Antique bone": "antique", "Butterscotch": "butterscotch"}
+const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum", "Antique bone": "antique", "Butterscotch": "butterscotch", "Silk ladies": "silk_ladies", "Scroll ladies": "scroll_ladies", "Landscape": "landscape"}
 ## Sets made of their own material, which comes with them.
-const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch"}
+const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch", "scroll_ladies": "rice_paper", "landscape": "old_ivory"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
-const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble", "Aged bone": "aged_bone", "Butterscotch": "butterscotch"}
+const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble", "Aged bone": "aged_bone", "Butterscotch": "butterscotch", "Rice paper": "rice_paper", "Crackled ivory": "old_ivory"}
 ## Backs made of another material.
 const SOLID := ["Bamboo", "Rosewood"]
 ## Backs with a picture under clear resin.
@@ -35,6 +36,8 @@ const PICTURED := [
 	"Clear glitter", "Ruby glitter", "Ocean glitter", "Koi pond", "Dragon", "Lanterns", "Great wave",
 	"Blossoms", "Crane", "Mountains", "Jade", "Night sky",
 ]
+## Backs painted straight on to ivory, and which.
+const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory"}
 
 
 ## Where a back's pictures are, such as "great_wave".
@@ -52,9 +55,12 @@ static func dress(tile: GDScript, back: String, body: String) -> void:
 		kind = 2
 	elif back in PICTURED:
 		kind = 3
+	elif back in PAINTED:
+		kind = 4
 	if kind > 1:
 		picture = load("res://assets/backs/%s.png" % file_name(back))
 	tile.set_look({
 		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "varied": body in OWN_BODY.values(), "back": BACKS[back], "back_kind": kind,
-		"picture": picture, "glitter": back.ends_with("glitter"), "flecks": load("res://assets/backs/flecks.png"),
+		"picture": picture, "glitter": back.ends_with("glitter"), "back_body": load("res://assets/backs/%s.png" % PAINTED.get(back, "ivory")), "jade": back == "Landscape",
+		"flecks": load("res://assets/backs/flecks.png"),
 	})

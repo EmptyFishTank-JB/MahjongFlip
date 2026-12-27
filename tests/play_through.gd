@@ -452,7 +452,7 @@ func check_tally() -> void:
 
 func check_letters() -> void:
 	var before: String = app._faces()
-	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR], ["antique", app.BRUSH], ["butterscotch", app.BRUSH]]:
+	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR], ["antique", app.BRUSH], ["butterscotch", app.BRUSH], ["silk_ladies", app.BRUSH], ["scroll_ladies", app.BRUSH], ["landscape", app.BRUSH]]:
 		app._set_stat("look", "faces", style[0])
 		app._apply_settings()
 		var font: Font = app._help.get_theme_font("font")
@@ -587,7 +587,7 @@ func check_faces() -> void:
 	check(layout.size() > 5, "tiles lie around the menu")  # as in check_menu
 	var styles: Array = app.Looks.FACES.values()
 	var body: String = app._stat("look", "body", "ivory")
-	for i: int in [1, 2, 3, 4, 5, 6, 7, 0]:
+	for i: int in range(1, styles.size()) + [0]:
 		list.get_child(i).pressed.emit()
 		check(app._stat("look", "body", "ivory") == app.Looks.OWN_BODY.get(styles[i], body), "it comes on its own material: " + styles[i])
 		check(app.Tile._faces.resource_path.ends_with("tile_faces%s.png" % ("_" + styles[i] if styles[i] != "" else "")), "face style is used: " + styles[i])

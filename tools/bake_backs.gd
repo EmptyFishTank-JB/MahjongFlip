@@ -4,24 +4,30 @@ extends SceneTree
 
 const Looks := preload("res://scripts/looks.gd")
 const Art := preload("res://tools/back_art.gd")
-const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch"]
+const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch", "rice_paper", "old_ivory"]  # the painted backs are made by painted/bake_painted.gd
 
 
 func _init() -> void:
 	await process_frame
+	var only := OS.get_cmdline_user_args()  # names after `--` bake just those materials
 	for back: String in Looks.PICTURED + ["flecks"]:
+		if not only.is_empty():
+			continue
 		var art := Art.new()
 		art.back = back
 		art.scale = Vector2.ONE * 4  # shrunk afterwards, for smooth edges
 		await _save(art, Vector2i(Art.SIZE * 4), Vector2i(Art.SIZE * 2), back, back == "flecks")
 	for kind in MATERIALS.size():
+		if not only.is_empty() and MATERIALS[kind] not in only:
+			continue
+		var fine := 2 if MATERIALS[kind] == "old_ivory" else 1  # its cracks are thin
 		var area := ColorRect.new()
-		area.size = Vector2(512, 512)
+		area.size = Vector2(512, 512) * fine
 		var paint := ShaderMaterial.new()
 		paint.shader = load("res://tools/tile_material.gdshader")
 		paint.set_shader_parameter("kind", kind)
 		area.material = paint
-		await _save(area, Vector2i(512, 512), Vector2i(256, 256), MATERIALS[kind], false)
+		await _save(area, Vector2i(512, 512) * fine, Vector2i(256, 256) * fine, MATERIALS[kind], false)
 	var ivory := Image.create(8, 8, false, Image.FORMAT_RGB8)
 	ivory.fill(Color("f8f3e4"))
 	ivory.save_png("res://assets/backs/ivory.png")

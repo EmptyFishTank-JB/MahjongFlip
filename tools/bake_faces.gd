@@ -4,7 +4,8 @@ extends SceneTree
 ##   godot_console --path . --script res://tools/bake_faces.gd
 ## Add 0, 1 or 2 after `--` for just one amount of wear, `tally` for just the menu's
 ## small pictures (assets/table/tally*.png), `logo` for just the studio's tile (from
-## make_logo.py), or names from SETS for just those.
+## make_logo.py), or names from SETS for just those. The painted sets are made by
+## painted/bake_painted.gd instead.
 
 const WEAR := [0.0, 0.45, 0.85]
 const Art := preload("res://tools/tile_art.gd")
@@ -81,6 +82,12 @@ func bake_tally(title: String, style: GDScript) -> void:
 	await RenderingServer.frame_post_draw
 	var image := await engrave(sheet.get_texture().get_image())
 	image.convert(Image.FORMAT_RGB8)
+	save_tally(image, title)
+	sheet.queue_free()
+
+
+## Cuts a sheet of 4 x 4 cells into pictures that each fill their place.
+static func save_tally(image: Image, title: String) -> void:
 	image.resize(CELL.x * 4, CELL.y * 4, Image.INTERPOLATE_LANCZOS)
 	var small := Image.create(640, 640, false, Image.FORMAT_RGB8)
 	small.fill(Art.IVORY)
@@ -97,7 +104,6 @@ func bake_tally(title: String, style: GDScript) -> void:
 		part.resize(int(part.get_width() * grow), int(part.get_height() * grow), Image.INTERPOLATE_LANCZOS)
 		small.blit_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(i % 4, i / 4) * 160 + (Vector2i(160, 160) - part.get_size()) / 2)
 	print("baked: ", error_string(small.save_png("res://assets/table/%s.png" % title)))
-	sheet.queue_free()
 
 
 func bake(title: String, style: GDScript, clear_numbers: bool) -> void:
