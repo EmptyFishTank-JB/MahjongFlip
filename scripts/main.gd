@@ -35,6 +35,7 @@ const CLOCKS := {"Off": 0, "Count up": -1, "5 min": 300, "10 min": 600}
 const COLORS: Array[Color] = [Color("4aa3ff"), Color("ff6b5e"), Color("5fd38a"), Color("ffc845")]
 const DIMMED := 0.75  # how dark it gets behind a pop-up
 const DIMMED_SETTINGS := 0.375  # lighter, to see the choices on the table behind
+const SINK := 14.0  # how far a menu tile goes down when pressed
 const LETTER_ROOM := 64.0  # the height of a menu tile's lettering, whatever the font
 const HELP := """Find all the pairs.
 
@@ -586,9 +587,8 @@ func _show_faces() -> void:
 		var row := _button("", func() -> void:
 			_set_stat("look", "faces", style)
 			_apply_settings()
-			_sounds.play("pick")
-			_sounds.buzz(25, 0.4)
-			_mark_faces(list))
+			_click()
+			_mark_faces(list), true)
 		row.mouse_filter = MOUSE_FILTER_PASS  # so a drag that starts here scrolls
 		row.custom_minimum_size.y = 236 if wide else 286
 		var inside := BoxContainer.new()
@@ -780,9 +780,8 @@ func _option(text: String, color: Color, chosen: bool, section: String, key: Str
 	var button := _button(text, func() -> void:
 		_set_stat(section, key, value)
 		_apply_settings()
-		_sounds.play("pick")
-		_sounds.buzz(25, 0.4)
-		refresh.call())
+		_click()
+		refresh.call(), true)
 	button.add_theme_font_size_override("font_size", 32)
 	button.custom_minimum_size.y = 100
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -1001,9 +1000,8 @@ func _build_ui() -> void:
 	_style_buttons()
 
 	_table.set_anchors_preset(PRESET_FULL_RECT)
-	_table.logo_tapped.connect(func() -> void:
-		_sounds.play("pick")
-		_show_credits())
+	_table.logo_tapped.connect(_show_credits)
+	_table.logo.button_down.connect(_click)
 	add_child(_table)
 	_margin.set_anchors_preset(PRESET_FULL_RECT)
 	for part: Control in [_margin, _menu_area, _menu]:  # so taps reach the studio's tile
@@ -1142,7 +1140,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	# Every font takes the same room, so the tiles around the menu stay put.
 	var extra := (bold.get_height(lettering[2]) - LETTER_ROOM) / 2.0
 	for state: String in states:
-		var sink := 9.0 if state == "pressed" else 0.0
+		var sink := SINK if state == "pressed" else 0.0
 		var box := StyleBoxTexture.new()
 		box.texture = load("res://assets/table/button_%s.png" % Looks.file_name(_back()))
 		box.texture_margin_left = 24
@@ -1150,6 +1148,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 		box.texture_margin_top = 24
 		box.texture_margin_bottom = 56
 		box.expand_margin_top = -sink
+		box.modulate_color = Color(0.86, 0.85, 0.83) if state == "pressed" else Color.WHITE
 		box.content_margin_left = Tally.CENTER + Tally.REACH + 6 if _is_landscape() and button.get_index() < 4 and button.get_parent() == _menu_buttons else 10.0
 		box.content_margin_right = 10
 		box.content_margin_top = 14 + sink - extra
@@ -1167,7 +1166,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 ## Counts the players at the ends of a menu tile, and sinks along with it.
 func _place_tally(button: Button, tally: Tally) -> void:
 	var pressed := button.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED]
-	tally.middle = (button.size.y - 31) / 2 + (9 if pressed else 0)
+	tally.middle = (button.size.y - 31) / 2 + (SINK if pressed else 0.0)
 	tally.both_ends = not _is_landscape()
 	tally.queue_redraw()
 
@@ -1288,11 +1287,20 @@ func _show_licenses() -> void:
 		list.add_child(label)
 
 
-func _button(text: String, action: Callable) -> Button:
+## Clicks and buzzes as soon as a finger lands on it, like the tiles. Choices do so
+## themselves (`quiet`), once the new setting counts.
+func _button(text: String, action: Callable, quiet := false) -> Button:
 	var button := Button.new()
 	button.text = text
+	if not quiet:
+		button.button_down.connect(_click)
 	button.pressed.connect(action)
 	return button
+
+
+func _click() -> void:
+	_sounds.play("pick")
+	_sounds.buzz(25, 0.4)
 
 
 func _panel(color: Color, padding: int) -> StyleBoxFlat:

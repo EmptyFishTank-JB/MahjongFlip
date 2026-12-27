@@ -125,6 +125,20 @@ func check_opening(whole: bool) -> void:
 	await process_frame
 
 
+## Buttons answer a finger at once: a click, and menu tiles go down.
+func check_presses() -> void:
+	var button: Button = app._menu_buttons.get_child(1)
+	var click: AudioStreamPlayer = app._sounds._players["pick"]
+	click.stop()
+	touch(button.get_global_rect().get_center(), true)
+	check(button.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED], "a menu tile goes down under a finger")
+	check(click.playing and not app._overlay.visible, "it clicks before it does anything")
+	await shot("1b_pressed")
+	touch(button.get_global_rect().get_center(), false)
+	check(app._overlay.visible, "it works on letting go")
+	app._overlay.hide()
+
+
 ## The studio's tile on the menu opens the credits.
 func check_credits() -> void:
 	var logo: Button = app._table.logo
@@ -151,6 +165,7 @@ func clean_up() -> void:
 func play_turns() -> void:
 	await shot("1_menu")
 	check_menu()
+	await check_presses()
 	await check_credits()
 	if app._ads._plugin:
 		check(app._ads._plugin.shown, "the phone is told to show the ad")
