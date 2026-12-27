@@ -21,11 +21,13 @@ const BACKS := {
 }
 ## The pictures on the tiles: assets/tile_faces*.png and, for the list of styles,
 ## assets/table/style_*.png. Add new ones at the end.
-const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum"}
+const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum", "Antique bone": "antique", "Butterscotch": "butterscotch"}
+## Sets made of their own material, which comes with them.
+const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
-const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble"}
+const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble", "Aged bone": "aged_bone", "Butterscotch": "butterscotch"}
 ## Backs made of another material.
 const SOLID := ["Bamboo", "Rosewood"]
 ## Backs with a picture under clear resin.
@@ -53,6 +55,6 @@ static func dress(tile: GDScript, back: String, body: String) -> void:
 	if kind > 1:
 		picture = load("res://assets/backs/%s.png" % file_name(back))
 	tile.set_look({
-		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "back": BACKS[back], "back_kind": kind,
+		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "varied": body in OWN_BODY.values(), "back": BACKS[back], "back_kind": kind,
 		"picture": picture, "glitter": back.ends_with("glitter"), "flecks": load("res://assets/backs/flecks.png"),
 	})

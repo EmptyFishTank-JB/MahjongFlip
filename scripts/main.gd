@@ -586,6 +586,10 @@ func _show_faces() -> void:
 		var style: String = Looks.FACES[style_name]
 		var row := _button("", func() -> void:
 			_set_stat("look", "faces", style)
+			var body: String = _stat("look", "body", "ivory")
+			if not body in Looks.OWN_BODY.values():
+				_set_stat("look", "chosen_body", body)  # to go back to after a set with its own
+			_set_stat("look", "body", Looks.OWN_BODY.get(style, _stat("look", "chosen_body", "ivory")))
 			_apply_settings()
 			_click()
 			_mark_faces(list), true)
@@ -1133,7 +1137,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	var states := ["normal", "hover", "pressed"]
 	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]
 	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
-	var lettering: Array = {"": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
+	var lettering: Array = {"": [BRUSH, 0.35, 48], "antique": [BRUSH, 0.35, 48], "butterscotch": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
 	var bold := FontVariation.new()
 	bold.base_font = lettering[0]
 	bold.variation_embolden = lettering[1]

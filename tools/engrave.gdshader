@@ -6,6 +6,7 @@ uniform vec3 ivory : source_color;
 uniform sampler2D art : filter_linear;
 uniform vec2 step_size;  // one finished pixel
 uniform float wear = 0.0;  // paint rubbed off by years of play, 0 to 1
+uniform float wet = 0.0;  // how uneven the paint is, like thin watercolour, 0 to 1
 
 float grain(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -44,6 +45,12 @@ float bare(vec2 uv, vec2 way, float reach) {
 void fragment() {
 	vec3 color = texture(art, UV).rgb;
 	float here = paint(UV);
+	if (wet > 0.0) {  // pools dark in some places, and is almost dry in others
+		vec2 w = UV / step_size;
+		float pool = noise(w / 26.0) * 0.6 + noise(w / 9.0) * 0.3 + noise(w / 2.5) * 0.1;
+		color = mix(color, ivory * 0.97, here * wet * smoothstep(0.45, 0.85, pool) * 0.75);
+		color *= 1.0 - here * wet * 0.35 * smoothstep(0.55, 0.2, pool);
+	}
 	if (wear > 0.0) {
 		vec2 p = UV / step_size;
 		color = mix(color, ivory * 0.94, here * (0.10 + 0.16 * noise(p / 22.0)) * wear);  // faded

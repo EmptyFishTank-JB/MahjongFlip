@@ -24,9 +24,11 @@ func _init() -> void:
 	for i in KINDS.size():
 		var tile := Tile.new()
 		tile.kind = KINDS[i]
+		tile._body.set_instance_shader_parameter("cut", Vector4(i * 0.37, i * 0.23, 0.0, 0.0))  # the same every time
 		tile.lay(Vector2(i * (Layout.TILE.x + GAP), 0) + Layout.TILE / 2.0, 0.0)
 		stage.table.add_child(tile)
 	for style: String in Looks.FACES.values():
+		Looks.dress(Tile, "Green", Looks.OWN_BODY.get(style, "ivory"))
 		Tile.set_faces(style, 0)
 		for frame in 4:
 			await process_frame

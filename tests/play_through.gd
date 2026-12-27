@@ -452,7 +452,7 @@ func check_tally() -> void:
 
 func check_letters() -> void:
 	var before: String = app._faces()
-	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR]]:
+	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR], ["antique", app.BRUSH], ["butterscotch", app.BRUSH]]:
 		app._set_stat("look", "faces", style[0])
 		app._apply_settings()
 		var font: Font = app._help.get_theme_font("font")
@@ -586,12 +586,16 @@ func check_faces() -> void:
 	var layout := menu_layout()
 	check(layout.size() > 5, "tiles lie around the menu")  # as in check_menu
 	var styles: Array = app.Looks.FACES.values()
-	for i: int in [1, 2, 3, 4, 5, 0]:
+	var body: String = app._stat("look", "body", "ivory")
+	for i: int in [1, 2, 3, 4, 5, 6, 7, 0]:
 		list.get_child(i).pressed.emit()
+		check(app._stat("look", "body", "ivory") == app.Looks.OWN_BODY.get(styles[i], body), "it comes on its own material: " + styles[i])
 		check(app.Tile._faces.resource_path.ends_with("tile_faces%s.png" % ("_" + styles[i] if styles[i] != "" else "")), "face style is used: " + styles[i])
 		for frame in 4:
 			await process_frame
 		check(menu_layout() == layout, "the same tiles stay in the same places: " + styles[i])
+		if i > 5:
+			await shot("2d_faces_" + styles[i])
 		if i == 3:
 			await shot("2d_faces_classic")
 	if list.size.y > scroll.size.y:
@@ -804,6 +808,8 @@ func play_solo() -> void:
 		await create_timer(1.5).timeout
 	Engine.time_scale = 1.0
 	app._overlay.hide()
+	for frame in 3:  # the last pair may have landed this very frame
+		await RenderingServer.frame_post_draw
 	check(newest_is_drawn(app._collections.get_child(0)), "full collection is really drawn")
 	await shot("8_solo_full")
 	app._overlay.show()

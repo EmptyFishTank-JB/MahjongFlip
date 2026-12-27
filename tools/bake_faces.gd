@@ -10,9 +10,13 @@ const WEAR := [0.0, 0.45, 0.85]
 const Art := preload("res://tools/tile_art.gd")
 const SimpleArt := preload("res://tools/simple_art.gd")
 const ClassicArt := preload("res://tools/classic_art.gd")
+const AntiqueArt := preload("res://tools/antique_art.gd")
+const ButterscotchArt := preload("res://tools/butterscotch_art.gd")
+const Carved := preload("res://tools/carved_art.gd")
 ## Name, how it's drawn, and whether it has the clear numbers.
 const SETS := {
 	"traditional": [Art, false], "clear": [Art, true], "simple": [SimpleArt, true], "classic": [ClassicArt, false],
+	"antique": [AntiqueArt, false], "butterscotch": [ButterscotchArt, false],
 	"animals": [preload("res://tools/animals_art.gd"), true], "dim_sum": [preload("res://tools/dim_sum_art.gd"), true],
 }
 const CELL := Vector2i(256, 336)
@@ -21,6 +25,7 @@ const SMOOTH := 3  # drawn this much bigger, then shrunk for smooth edges
 
 
 var wear := 0.0  # 0 is new, 1 is all but gone
+var wet := 0.0  # how watery the paint is
 
 
 func _init() -> void:
@@ -29,6 +34,8 @@ func _init() -> void:
 		await bake_tally("tally", Art)
 		await bake_tally("tally_simple", SimpleArt)
 		await bake_tally("tally_classic", ClassicArt)
+		await bake_tally("tally_antique", AntiqueArt)
+		await bake_tally("tally_butterscotch", ButterscotchArt)
 		await bake_tally("tally_animals", SETS.animals[0])
 		await bake_tally("tally_dim_sum", SETS.dim_sum[0])
 	if only.is_empty() or "logo" in only:
@@ -57,6 +64,7 @@ func bake_logo() -> void:
 
 ## The 1 to 4 of each suit and the flowers, without corner marks, each made to fit.
 func bake_tally(title: String, style: GDScript) -> void:
+	wet = Carved.WET if style in [AntiqueArt, ButterscotchArt] else 0.0
 	var sheet := SubViewport.new()
 	sheet.size = CELL * 4 * SMOOTH
 	sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -93,6 +101,7 @@ func bake_tally(title: String, style: GDScript) -> void:
 
 
 func bake(title: String, style: GDScript, clear_numbers: bool) -> void:
+	wet = Carved.WET if style in [AntiqueArt, ButterscotchArt] else 0.0
 	var sheet := SubViewport.new()
 	sheet.size = CELL * GRID * SMOOTH
 	var empty := ColorRect.new()  # no dark cells to bleed into their neighbours
@@ -130,6 +139,7 @@ func engrave(flat: Image, depth := float(SMOOTH)) -> Image:
 	material.set_shader_parameter("art", texture)
 	material.set_shader_parameter("ivory", Art.IVORY)
 	material.set_shader_parameter("wear", wear)
+	material.set_shader_parameter("wet", wet)
 	material.set_shader_parameter("step_size", Vector2.ONE * depth / Vector2(flat.get_size()))
 	var picture := TextureRect.new()
 	picture.texture = texture

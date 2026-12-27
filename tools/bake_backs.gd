@@ -4,7 +4,7 @@ extends SceneTree
 
 const Looks := preload("res://scripts/looks.gd")
 const Art := preload("res://tools/back_art.gd")
-const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood"]
+const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch"]
 
 
 func _init() -> void:

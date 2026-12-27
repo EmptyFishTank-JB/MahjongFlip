@@ -11,6 +11,7 @@ uniform vec2 size;
 uniform bool flat_look = false;
 uniform sampler2D body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool veined = false;  // marble: every tile is cut from a different place
+uniform bool varied = false;  // the same, but always along the grain
 instance uniform vec4 cut = vec4(0.0);  // where from (x, y), which way round, how dark
 uniform vec3 back : source_color = vec3(0.10, 0.50, 0.38);
 // 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin
@@ -72,6 +73,9 @@ void fragment() {
 	vec2 grain = wrap(local, n);
 	if (veined) {
 		grain = mat2(vec2(cos(cut.z), sin(cut.z)), vec2(-sin(cut.z), cos(cut.z))) * grain + cut.xy;
+	}
+	if (varied) {
+		grain += cut.xy;
 	}
 	vec3 material = texture(body, grain).rgb;
 	if (veined) {

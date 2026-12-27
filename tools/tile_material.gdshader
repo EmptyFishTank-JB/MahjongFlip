@@ -50,6 +50,17 @@ void fragment() {
 		c *= 1.0 - 0.18 * smoothstep(0.44, 0.49, abs(fract(UV.x * 7.0) - 0.5));
 		float joint = abs(UV.y - 0.30 - 0.01 * hash(vec2(strip, 4.0)));
 		c *= 1.0 - 0.30 * (1.0 - smoothstep(0.004, 0.016, joint));
+	} else if (kind == 6) {  // bone a century old: stained, with dark pores in patches
+		float stain = layers(UV, vec2(5.0, 2.0));
+		c = mix(vec3(0.955, 0.915, 0.825), vec3(0.86, 0.75, 0.55), smoothstep(0.42, 0.80, stain));
+		float pores = smoothstep(0.80, 0.93, noise(UV * vec2(84.0, 17.0), vec2(84.0, 17.0)));
+		float patches = smoothstep(0.40, 0.66, layers(UV + 0.37, vec2(3.0, 2.0)));
+		c = mix(c, vec3(0.30, 0.21, 0.13), pores * (0.18 + 0.72 * patches));
+		c *= 1.0 - 0.05 * fine;
+	} else if (kind == 7) {  // butterscotch resin: soft swirls
+		float swirl = layers(UV + 0.10 * layers(UV.yx, vec2(3.0)), vec2(3.0));
+		c = mix(vec3(0.955, 0.745, 0.44), vec3(0.885, 0.625, 0.29), smoothstep(0.30, 0.75, swirl));
+		c = mix(c, vec3(0.975, 0.82, 0.56), 0.4 * smoothstep(0.55, 0.75, layers(UV.yx + 0.5, vec2(4.0))));
 	} else {  // rosewood
 		c = mix(vec3(0.42, 0.17, 0.11), vec3(0.22, 0.07, 0.05), grain(UV, 9.0));
 		c *= 0.88 + 0.22 * fine;
