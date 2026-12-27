@@ -9,7 +9,7 @@ func _init() -> void:
 	await process_frame
 	var kind := 0
 	for fabric: String in Looks.FABRICS.values():
-		if fabric == "":
+		if fabric == "" or fabric in Looks.PICTURE_MATS:  # those come from painted/bake_mats.gd
 			continue
 		var view := SubViewport.new()
 		view.size = Vector2i(512, 512)

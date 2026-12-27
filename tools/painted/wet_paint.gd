@@ -12,6 +12,8 @@ const BLUSH := Color("e88f86")
 const GOLD := Color("e9b949")
 
 var ink_layer := false
+var steady := false  # big pictures: colour and ink stay together, and detail is finer
+var _quiver := RandomNumberGenerator.new()  # the hand's shake, so ink doesn't disturb _luck
 var veil := false  # mist: even faint colour dims the ink behind it
 var _light := Color.WHITE
 var _deep := Color.WHITE
@@ -23,6 +25,12 @@ var _n := FastNoiseLite.new()
 func _init() -> void:
 	_luck.seed = 7
 	_n.frequency = 0.05
+
+
+## Starts the luck afresh for whatever stands here, the same for its colour and its ink.
+func _settle(at: Vector2) -> void:
+	if steady:
+		_luck.seed = int(at.x * 131.0) * 1009 + int(at.y * 97.0)
 
 
 ## A flowing line through all the points.
@@ -244,7 +252,7 @@ func _pull(line: PackedVector2Array, widths: Array, color: Color) -> void:
 	var last := line.size() - 1
 	if last < 1:
 		return
-	var salt := _luck.randf() * 900.0
+	var salt := (_quiver if steady else _luck).randf() * 900.0
 	var most: float = widths.max()
 	var path := PackedVector2Array()
 	for i in line.size():
@@ -377,7 +385,7 @@ func _clouds(at: Vector2, wide: float, tint := Color("fbf6ea"), curl := Color("a
 	# a few curls, no two alike: big and small, turning either way, singly or in pairs
 	var x := -0.48 + _luck.randf_range(0.0, 0.12)
 	while x < 0.48:
-		var r := wide * (0.012 + 0.036 * pow(_luck.randf(), 1.6))
+		var r := wide * (0.012 + (0.02 if steady else 0.036) * pow(_luck.randf(), 1.6))
 		var way := -1.0 if _luck.randf() < 0.45 else 1.0
 		var middle := at + Vector2(x * wide, _luck.randf_range(-0.035, 0.03) * wide)
 		var flat := _luck.randf_range(0.6, 1.0)
@@ -386,7 +394,7 @@ func _clouds(at: Vector2, wide: float, tint := Color("fbf6ea"), curl := Color("a
 		if _luck.randf() < 0.75:
 			line.append(middle + Vector2(-way * r * tail, r * _luck.randf_range(0.2, 1.1)))
 			line.append(middle + Vector2(-way * r * tail * 0.55, r * _luck.randf_range(0.7, 1.2)))
-		var turns := _luck.randi_range(5, 11)
+		var turns := _luck.randi_range(9, 13) if steady else _luck.randi_range(5, 11)
 		var start := _luck.randf_range(0.7, 0.9) * PI
 		var bend := _luck.randf_range(0.6, 0.78)
 		var close := _luck.randf_range(0.075, 0.095)

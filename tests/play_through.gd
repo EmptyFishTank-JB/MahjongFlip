@@ -452,7 +452,7 @@ func check_tally() -> void:
 
 func check_letters() -> void:
 	var before: String = app._faces()
-	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR], ["antique", app.BRUSH], ["butterscotch", app.BRUSH], ["silk_ladies", app.BRUSH], ["scroll_ladies", app.BRUSH], ["landscape", app.BRUSH]]:
+	for style: Array in [["", app.BRUSH], ["clear", app.CLEAR], ["simple", app.CLEAR], ["classic", ThemeDB.fallback_font], ["animals", app.CLEAR], ["dim_sum", app.CLEAR], ["antique", app.BRUSH], ["butterscotch", app.BRUSH], ["silk_ladies", app.BRUSH], ["scroll_ladies", app.BRUSH], ["landscape", app.BRUSH], ["lacquer", app.BRUSH]]:
 		app._set_stat("look", "faces", style[0])
 		app._apply_settings()
 		var font: Font = app._help.get_theme_font("font")
@@ -590,6 +590,7 @@ func check_faces() -> void:
 	for i: int in range(1, styles.size()) + [0]:
 		list.get_child(i).pressed.emit()
 		check(app._stat("look", "body", "ivory") == app.Looks.OWN_BODY.get(styles[i], body), "it comes on its own material: " + styles[i])
+		check(app.Tile._look.dark == (styles[i] == "lacquer"), "light paint only goes on black: " + styles[i])
 		check(app.Tile._faces.resource_path.ends_with("tile_faces%s.png" % ("_" + styles[i] if styles[i] != "" else "")), "face style is used: " + styles[i])
 		for frame in 4:
 			await process_frame
@@ -643,11 +644,12 @@ func check_looks_page(page: String, rows: int, lists: Array) -> void:
 			seen[name_label.text] = true
 			check(name_label.get_minimum_size().x <= name_label.size.x + 1.0, name_label.text + " fits its row")
 			var back: String = app._back()
-			check((app.Tile._look.back_kind == 3) == (back in app.Looks.PICTURED) and (app.Tile._look.back_kind < 2 or app.Tile._look.picture != null), "tile back: " + back)
+			check((app.Tile._look.back_kind == 3) == (back in app.Looks.PICTURED) and (app.Tile._look.back_kind < 2 or app.Tile._look.picture != null) and app.Tile._look.back_body != null, "tile back: " + back)
 			app._overlay_rows.get_child(list[0]).get_child(3).pressed.emit()
 			await process_frame
 			var mat: StandardMaterial3D = app._preview._mat.material_override
 			check((mat.albedo_texture != null) == (app.Board.fabric != ""), "the mat shows its material")
+			check((mat.uv1_offset != Vector3.ZERO) == (app.Board.fabric in app.Looks.PICTURE_MATS), "a painted mat has one big picture")
 		check(seen.size() == list[1].size(), "every choice can be reached on row %d" % list[0])
 
 

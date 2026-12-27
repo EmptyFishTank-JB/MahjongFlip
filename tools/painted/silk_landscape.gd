@@ -10,8 +10,14 @@ const EARTH := Color("d8ab6c")
 const NEEDLE := Color("27402f")
 
 
+var wide_view := false  # for a mat lying sideways, 246 x 200
+
+
 func _draw() -> void:
 	_luck.seed = 11
+	if wide_view:
+		_sideways()
+		return
 	_far()
 	_near()
 
@@ -29,6 +35,8 @@ func _far() -> void:
 	_crag(Vector2(178, 82), 22, 24, 144, MALACHITE, EARTH, 5)
 	_shelf(Vector2(153, 117), 24)
 	_hall(Vector2(155, 115), 0.6, 1)
+	if steady:
+		_shore(Vector2(137, 121), 26)
 	_grove(Vector2(137, 118), 3, 0.55)
 	_crag(Vector2(108, 98), 32, 26, 148, AZURITE.lerp(MALACHITE, 0.4), MOSS, 6)
 	_crag(Vector2(28, 108), 34, 28, 144, MOSS, EARTH, 5)
@@ -45,10 +53,14 @@ func _near() -> void:
 	_hall(Vector2(147, 180), 0.92, 2)
 	for spot: Vector2 in [Vector2(124, 184), Vector2(166, 184), Vector2(172, 182)]:
 		_bush(spot, 5.0)
+	if steady:
+		_shore(Vector2(110, 188), 30)
 	_willow(Vector2(110, 187), 0.92)
 	_crag(Vector2(12, 158), 20, 20, 192, AZURITE, MOSS, 4)
 	_shore(Vector2(26, 190), 34)
 	_willow(Vector2(28, 190), 1.06)
+	if steady:
+		_shore(Vector2(84, 243), 106)
 	_terrace()
 	_hall(Vector2(80, 218), 1.16, 1)
 	for spot: Vector2 in [Vector2(50, 218), Vector2(56, 220), Vector2(112, 216)]:
@@ -58,6 +70,40 @@ func _near() -> void:
 	_crag(Vector2(16, 216), 26, 26, 256, AZURITE, MALACHITE, 5)
 	_crag(Vector2(50, 238), 16, 18, 256, EARTH, MOSS, 3)
 	_old_pine()
+
+
+func _sideways() -> void:
+	_crag(Vector2(16, 80), 24, 30, 126, Color("a3b5ab"), Color("c5c49e"), 3, 0.25, 0.6)
+	draw_set_transform(Vector2(52, -7))
+	_far()
+	draw_set_transform(Vector2.ZERO)
+	_crag(Vector2(44, 84), 34, 30, 132, MOSS, EARTH, 5)
+	_water(Rect2(0, 132, 246, 68), 24)
+	_geese(Vector2(76, 30), 5, 1.0)
+	_boat(Vector2(96, 143), 1.0)
+	_crag(Vector2(232, 120), 30, 30, 158, MALACHITE, EARTH, 5)
+	_shore(Vector2(204, 153), 50)
+	_hall(Vector2(205, 149), 0.92, 2)
+	for spot: Vector2 in [Vector2(181, 153), Vector2(224, 153), Vector2(230, 151)]:
+		_bush(spot, 5.0)
+	_shore(Vector2(163, 156), 34)
+	_willow(Vector2(162, 155), 0.92)
+	_crag(Vector2(10, 122), 20, 20, 158, AZURITE, MOSS, 4)
+	_shore(Vector2(32, 157), 40)
+	_willow(Vector2(34, 157), 1.06)
+	draw_set_transform(Vector2(26, -46))
+	_shore(Vector2(84, 243), 106)
+	_terrace()
+	_hall(Vector2(80, 218), 1.16, 1)
+	for spot: Vector2 in [Vector2(50, 218), Vector2(56, 220), Vector2(112, 216)]:
+		_bush(spot, 5.5)
+	draw_set_transform(Vector2.ZERO)
+	_crag(Vector2(218, 156), 24, 40, 220, AZURITE, AZURITE.lerp(MOSS, 0.6), 6)
+	_crag(Vector2(182, 184), 20, 24, 220, AZURITE.lerp(MALACHITE, 0.3), EARTH, 4)
+	_crag(Vector2(16, 172), 26, 30, 220, AZURITE, MALACHITE, 5)
+	draw_set_transform(Vector2(56, -48))
+	_old_pine()
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A mesh of coloured points; `spot` and `paint` take how far across and down.
@@ -83,6 +129,7 @@ func _mesh(columns: int, rows: int, spot: Callable, paint: Callable) -> void:
 ## A rock or peak: folds running down from the top, shaded on one side, washed from
 ## `high` to `low`, its foot lost in mist unless it stands on the lower edge.
 func _crag(peak: Vector2, left: float, right: float, base: float, high: Color, low: Color, folds: int, ink := 1.0, solid := 1.0) -> void:
+	_settle(peak)
 	var tall := base - peak.y
 	var salt := _luck.randf() * 500.0
 	var misty := base < 200.0
@@ -135,18 +182,24 @@ func _crag(peak: Vector2, left: float, right: float, base: float, high: Color, l
 			u = fold_at.call(_luck.randi() % folds, t)
 		var at: Vector2 = spot.call(u, t)
 		for k in _luck.randi_range(1, 4):
-			draw_circle(at + Vector2(_luck.randf_range(-1.6, 1.6), _luck.randf_range(-1.0, 0.6)), _luck.randf_range(0.22, 0.6), Color(Color("20301f"), float(fade.call(t)) * 0.85))
+			var dab := at + Vector2(_luck.randf_range(-1.6, 1.6), _luck.randf_range(-1.0, 0.6))
+			var dark := Color(Color("20301f"), float(fade.call(t)) * 0.85)
+			if steady:  # little sideways touches of the brush tip
+				var way := Vector2.from_angle(_luck.randf_range(-0.9, 0.7)) * _luck.randf_range(0.15, 0.5)
+				_stroke(PackedVector2Array([dab - way, dab, dab + way]), [0.25, _luck.randf_range(0.5, 1.0), 0.2], dark)
+			else:
+				draw_circle(dab, _luck.randf_range(0.22, 0.6), dark)
 
 
 func _run(where: Callable, from: float, to: float, wide: float, fade: Callable) -> void:
 	if not ink_layer:
 		return
-	var salt := _luck.randf() * 900.0
+	var salt := (_quiver if steady else _luck).randf() * 900.0
 	var before: Vector2 = where.call(from)
 	for i in range(1, 91):
 		var t := lerpf(from, to, i / 90.0)
 		var at: Vector2 = where.call(t)
-		var force := 0.62 + _n.get_noise_2d(i * 2.2, salt) * 1.3
+		var force := 0.62 + _n.get_noise_2d(i * (0.9 if steady else 2.2), salt) * (1.0 if steady else 1.3)
 		if force > 0.08:
 			draw_line(before, at, Color(INK, clampf(force + 0.2, 0.2, 1.0) * float(fade.call(t))), wide * clampf(force, 0.25, 1.3), true)
 		before = at
@@ -176,6 +229,7 @@ func _fall() -> void:
 
 ## Tall pines on a ledge; draw them before the rock so it hides their feet.
 func _grove(at: Vector2, count: int, big: float) -> void:
+	_settle(at)
 	for i in count:
 		var off := i - (count - 1) / 2.0
 		var foot := at + Vector2(off * 8.0 + _luck.randf_range(-1, 1), absf(off) * 2.6 + 3.0) * big
@@ -193,6 +247,9 @@ func _grove(at: Vector2, count: int, big: float) -> void:
 
 ## A cloud of pine needles: many quick strokes fanned out over a breath of green.
 func _needles(at: Vector2, big: float) -> void:
+	if steady and big > 6.0:
+		_bough(at, big * 1.12)
+		return
 	for i in 3:
 		_oval(at + Vector2(_luck.randf_range(-0.45, 0.45), _luck.randf_range(-0.42, -0.1)) * big, Vector2(big * 0.62, big * 0.3), _luck.randf_range(-0.2, 0.2), Color(Color("4d7a5a").lerp(Color("2d5a55"), _luck.randf()), 0.72))
 	for fan in 4:
@@ -202,8 +259,28 @@ func _needles(at: Vector2, big: float) -> void:
 			_line([root, root + way * 0.55 + Vector2(0, -0.04 * big), root + way], maxf(0.34, big * 0.055), NEEDLE)
 
 
+## The same, close up: tufts of needles heaped along a twig, darker below, with no
+## outline of their own.
+func _bough(at: Vector2, big: float) -> void:
+	_settle(at)
+	_line([at + Vector2(-0.9, 0.15) * big, at + Vector2(-0.2, 0.02) * big, at + Vector2(0.85, 0.12) * big], 0.9, INK)
+	for i in 34:
+		var x := _luck.randf_range(-1.0, 1.0)
+		var up := -0.52 * sqrt(1.0 - x * x) * _luck.randf_range(0.0, 1.0)
+		_oval(at + Vector2(x * 0.95, up + 0.02) * big, Vector2(_luck.randf_range(0.10, 0.24), _luck.randf_range(0.05, 0.11)) * big, _luck.randf_range(-0.5, 0.5), Color(Color("6d9560").lerp(Color("2f5f52"), clampf(0.6 + up + _luck.randf_range(-0.3, 0.4), 0, 1)), 0.6))
+	for tuft in 13:
+		var x := _luck.randf_range(-0.95, 0.95)
+		var root := at + Vector2(x, 0.08 - 0.34 * sqrt(1.0 - x * x) * _luck.randf()) * big
+		var lean := x * 0.5
+		for i in 13:
+			var way := Vector2.from_angle(-PI / 2 + lean + (i - 6) * 0.2 + _luck.randf_range(-0.1, 0.1)) * big * _luck.randf_range(0.22, 0.38)
+			if ink_layer:
+				_stroke(PackedVector2Array([root, root + way * 0.6, root + way]), [0.34, 0.26, 0.05], Color(NEEDLE.lerp(Color("3f6a45"), _luck.randf() * 0.8), 0.9))
+
+
 ## Low ground at the water's edge, dabbed with grass, melting away below.
 func _shore(at: Vector2, wide: float) -> void:
+	_settle(at)
 	var salt := _luck.randf() * 400.0
 	var top := func(u: float) -> float: return -3.4 * sin(PI * u) + _n.get_noise_2d(u * 40.0, salt) * 3.0
 	_mesh(40, 8, func(u: float, t: float) -> Vector2: return at + Vector2((u - 0.5) * wide * (1.0 - 0.12 * t), lerpf(top.call(u), 5.5 + _n.get_noise_2d(u * 60.0, salt + 50.0) * 4.0, t)),
@@ -237,6 +314,7 @@ func _shelf(at: Vector2, wide: float) -> void:
 
 ## An old willow: roots gripping the bank, a leaning trunk, and hanging threads.
 func _willow(foot: Vector2, big: float) -> void:
+	_settle(foot)
 	var bark := Color("8a6a48")
 	for i in 26:  # a breath of green first
 		var start := foot + Vector2(_luck.randf_range(-16, 18), _luck.randf_range(-35, -22)) * big
@@ -269,10 +347,16 @@ func _willow(foot: Vector2, big: float) -> void:
 		var flow := _flow(hang)
 		if ink_layer:
 			for k in range(3, flow.size(), 2):  # narrow leaves
-				draw_line(flow[k], flow[k] + Vector2(_luck.randf_range(-1.1, 1.1), 1.5) * big, Color(Color("4c6632").lerp(Color("8a9a48"), _luck.randf()), 0.85), 0.42, true)
+				var leaf := Color(Color("4c6632").lerp(Color("8a9a48"), _luck.randf()), 0.85)
+				var tip := Vector2(_luck.randf_range(-1.1, 1.1), 1.5) * big
+				if steady:
+					_stroke(PackedVector2Array([flow[k], flow[k] + tip * 0.6 + Vector2(0, 0.1), flow[k] + tip * 1.3]), [0.12, 0.5, 0.04], leaf)
+				else:
+					draw_line(flow[k], flow[k] + tip, leaf, 0.42, true)
 
 
 func _bush(at: Vector2, big: float) -> void:
+	_settle(at)
 	for i in 60:
 		var way := Vector2.from_angle(-PI * _luck.randf()) * sqrt(_luck.randf()) * Vector2(1.25, 0.9) * big
 		_oval(at + way, Vector2(1.1, 0.6) * big / 5.0, _luck.randf() * PI, Color("3b5a39").lerp(Color("9fae66"), clampf(-way.y / big + _luck.randf_range(-0.35, 0.35), 0, 1)))
@@ -325,6 +409,7 @@ func _roof(left: Vector2, right: Vector2, deep: Vector2, high: float) -> void:
 ## An open hall with red posts, or with two `floors` a tower. `foot` is the middle of
 ## the front step.
 func _hall(foot: Vector2, big: float, floors: int) -> void:
+	_settle(foot)
 	var tilt := Vector2(1.0, -0.07)
 	for level in floors:
 		var w := (13.0 - level * 3.2) * big
@@ -394,7 +479,7 @@ func _boat(at: Vector2, big: float) -> void:
 		_line([at + Vector2(-3.6 + k * 1.7, -0.8) * big, at + Vector2(-3.2 + k * 1.6, -3.0) * big, at + Vector2(-2.8 + k * 1.5, -4.6) * big], 0.35 * big, INK)
 	_strip([at + Vector2(7.6, -0.6) * big, at + Vector2(7.2, -4) * big, at + Vector2(6.6, -7) * big], [3.0 * big, 2.6 * big, 1.6 * big], Color("a8412b"))
 	_line([at + Vector2(8.6, -1.0) * big, at + Vector2(8.4, -4) * big, at + Vector2(7.2, -7) * big], 0.6 * big, INK)
-	_dot(at + Vector2(6.6, -8.0) * big, 1.15 * big, Color("ecd3a6"))
+	_dot(at + Vector2(6.6, -8.0) * big, 1.15 * big, Color("d9a77c") if steady else Color("ecd3a6"))
 	_poly(_flow([at + Vector2(3.6, -8.2) * big, at + Vector2(6.5, -10.8) * big, at + Vector2(9.6, -8.3) * big, at + Vector2(6.6, -8.7) * big], true, 5), Color("a98548"))
 	_line([at + Vector2(3.6, -8.2) * big, at + Vector2(6.5, -10.8) * big, at + Vector2(9.6, -8.3) * big], 0.7 * big, INK)
 	_line([at + Vector2(9.0, -11) * big, at + Vector2(10.6, -4) * big, at + Vector2(13, 4) * big], 0.7 * big, INK)
@@ -402,6 +487,7 @@ func _boat(at: Vector2, big: float) -> void:
 
 ## The garden terrace: paving, a loose balustrade, and a wall of crackled stone.
 func _terrace() -> void:
+	_settle(Vector2(38, 213))
 	var a := Vector2(38, 213)
 	var b := Vector2(128, 207)
 	var c := Vector2(136, 226)
@@ -421,8 +507,8 @@ func _terrace() -> void:
 			for spot: Vector2 in [Vector2(0.08, 0.2), Vector2(0.5, 0.05), Vector2(0.95, 0.15), Vector2(1.0, 0.6), Vector2(0.85, 0.95), Vector2(0.4, 0.98), Vector2(0.02, 0.8)]:
 				var u := clampf(x + wide * (spot.x + _luck.randf_range(-0.07, 0.07)), 0.002, 0.998)
 				corners.append(d.lerp(c, u) + foot * (row + 0.04 + 0.92 * clampf(spot.y + _luck.randf_range(-0.08, 0.08), 0, 1)) / 3.0)
-			if x + wide > 0.02:
-				_oval(d.lerp(c, clampf(x + wide / 2, 0, 1)) + foot * (row + 0.5) / 3.0, Vector2(wide * 48, 1.9), 0.0, Color("d69c5a").lerp(Color("a3683a"), _luck.randf()))
+			if x + wide > 0.02 and not (steady and x + wide / 2 > 0.985):
+				_oval(d.lerp(c, clampf(x + wide / 2, 0, 1)) + foot * (row + 0.5) / 3.0, Vector2(minf(wide * 48, 104.0 * minf(x + wide / 2, 1.0 - x - wide / 2)) if steady else wide * 48, 1.9), 0.0, Color("d69c5a").lerp(Color("a3683a"), _luck.randf()))
 				corners.append(corners[0])
 				corners.append(corners[1])
 				_line(corners, 0.5, INK)

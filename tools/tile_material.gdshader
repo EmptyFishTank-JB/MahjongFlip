@@ -120,6 +120,11 @@ void fragment() {
 		float fine_net = 1.0 - smoothstep(0.02, 0.13, cracks(bent + 0.37, 46.0));
 		c = mix(c, vec3(0.50, 0.36, 0.21), wide_net * (0.10 + 0.26 * old));
 		c = mix(c, vec3(0.56, 0.42, 0.26), fine_net * (0.04 + 0.24 * old));
+	} else if (kind == 10) {  // black lacquer: deep, a little warm, with a few grains of gold sunk in it
+		c = mix(vec3(0.105, 0.088, 0.090), vec3(0.150, 0.122, 0.120), layers(UV, vec2(3.0, 2.0)));
+		vec2 grains = UV * 128.0;
+		float grain = step(0.9965, hash(floor(grains))) * smoothstep(0.5, 0.2, distance(fract(grains), vec2(0.5)));
+		c = mix(c, vec3(0.62, 0.43, 0.17), grain * 0.55);
 	} else {  // rosewood
 		c = mix(vec3(0.42, 0.17, 0.11), vec3(0.22, 0.07, 0.05), grain(UV, 9.0));
 		c *= 0.88 + 0.22 * fine;

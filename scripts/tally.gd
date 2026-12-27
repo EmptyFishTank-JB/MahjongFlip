@@ -13,6 +13,7 @@ static var suit := randi() % SUITS.size()
 static var faces := ""  # one of Looks.FACES
 
 var count := 1
+var _ink: CanvasItemMaterial
 var _sheet: Texture2D  # kept, as drawing alone doesn't keep it loaded
 var middle := 0.0  # how far down the button
 var both_ends := true  # short buttons only have room on the left
@@ -30,8 +31,7 @@ func _init(players: int) -> void:
 	# Multiplied onto the button, so only the ink shows and the ivory stays the button's.
 	var ink := CanvasItemMaterial.new()
 	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
-	material = ink
-	self_modulate = Color(1.0 / PAPER.r, 1.0 / PAPER.g, 1.0 / PAPER.b)
+	_ink = ink
 
 
 static func picture() -> Texture2D:
@@ -39,6 +39,10 @@ static func picture() -> Texture2D:
 
 
 func _draw() -> void:
+	var clear := faces == "lacquer"  # light paint on nothing, for black buttons
+	if (material == null) != clear or self_modulate == Color.WHITE and not clear:
+		material = null if clear else _ink
+		self_modulate = Color.WHITE if clear else Color(1.0 / PAPER.r, 1.0 / PAPER.g, 1.0 / PAPER.b)
 	if SUITS[suit] == "knots":
 		for right: bool in ([false, true] if both_ends else [false]):
 			for i in count:

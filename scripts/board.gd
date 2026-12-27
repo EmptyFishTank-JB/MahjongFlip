@@ -7,6 +7,7 @@ const Layout := preload("res://scripts/tile_layout.gd")
 const Tile := preload("res://scripts/tile_3d.gd")
 const Stage := preload("res://scripts/tile_stage.gd")
 const Table := preload("res://scripts/table.gd")
+const Looks := preload("res://scripts/looks.gd")
 const Trim := preload("res://scripts/mat_trim.gd")
 const EDGE := 14.0  # how far the mat reaches past where tiles can lie
 const MAX_ZOOM := 4.0
@@ -25,6 +26,7 @@ var turned := false:  # mat lies sideways, for landscape
 	set(value):
 		if turned != value:
 			turned = value
+			_dress_mat()
 			_zoom = 1.0
 			_apply_view()
 var _zoom := 1.0
@@ -62,29 +64,44 @@ static func room() -> Vector2:
 	return Layout.MAT + Vector2.ONE * (EDGE + 6.0) * 2.0
 
 
-func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spots: Array[Vector3], toss: bool) -> void:
-	_stage.apply_style()
+## Lays the chosen material on the mat, or its picture the right way up.
+func _dress_mat() -> void:
 	var foam: StandardMaterial3D = _mat.material_override
+	if foam == null:
+		return
+	var pictured := fabric in Looks.PICTURE_MATS
 	foam.roughness = 1.0
 	foam.metallic_specular = 0.0
 	# In 3D the light dims the mat, so start brighter to end up at the chosen colour.
 	foam.albedo_color = foam_color if Stage.flat else Color(foam_color.r * 1.35, foam_color.g * 1.35, foam_color.b * 1.35)
-	foam.albedo_texture = load("res://assets/table/mat_%s.png" % fabric) if fabric != "" else null
+	foam.albedo_texture = load("res://assets/table/mat_%s%s.png" % [fabric, "_wide" if pictured and turned else ""]) if fabric != "" else null
 	foam.uv1_triplanar = fabric != ""  # the mat has no texture coordinates of its own
 	foam.uv1_scale = Vector3.ONE * 0.4  # the picture repeats every 2.5 inches
-	if fabric != "":
+	foam.uv1_offset = Vector3.ZERO
+	if pictured:
+		foam.albedo_color = Color.WHITE if Stage.flat else Color(0.97, 0.97, 0.97)
+		var across := (Layout.MAT + Vector2.ONE * EDGE * 2.0) * Tile.UNIT
+		foam.uv1_scale = Vector3(1.0 / across.x, 1.0 / across.x, 1.0 / across.y)
+		foam.uv1_offset = Vector3.ONE * 0.5
+	elif fabric != "":
 		foam.albedo_color = foam.albedo_color.lightened(0.12)
 	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if Stage.flat else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+
+
+func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spots: Array[Vector3], toss: bool) -> void:
+	_stage.apply_style()
+	_dress_mat()
 	_side.visible = not Stage.flat
 	_side.material_override.albedo_color = foam_color.darkened(0.45)
 	_side.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + EDGE * 2, 50, Layout.MAT.y + EDGE * 2) * Tile.UNIT / 2.0, 0.08)
 	_mat.mesh = Tile.rounded_box(Vector3(Layout.MAT.x + EDGE * 2, 8, Layout.MAT.y + EDGE * 2) * Tile.UNIT / 2.0, 0.035)
 	_trim.visible = Trim.style != "" or Trim.stitching != ""
 	if _trim.visible:
-		var pale := foam_color.get_luminance() > 0.4  # gold wouldn't show on a light mat
-		var gold := foam_color.lerp(Color("5a3312"), 0.8) if pale else foam_color.lerp(Color("d9a94e"), 0.72)
-		var thread := foam_color.lerp(Color("fbf3df"), 0.7)
-		Trim.shade = foam_color.darkened(0.5)
+		var cloth: Color = Looks.PICTURE_MATS.get(fabric, foam_color)
+		var pale := cloth.get_luminance() > 0.4  # gold wouldn't show on a light mat
+		var gold := cloth.lerp(Color("5a3312"), 0.8) if pale else cloth.lerp(Color("d9a94e"), 0.72)
+		var thread := cloth.lerp(Color("fbf3df"), 0.7)
+		Trim.shade = cloth.darkened(0.5)
 		_trim.mesh = Trim.build(Layout.MAT, EDGE, Tile.UNIT, gold, thread)
 	for tile: Tile in tiles.values():
 		tile.queue_free()

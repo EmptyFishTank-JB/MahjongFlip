@@ -510,7 +510,7 @@ func _show_board(half: bool, buttons: Array, again: Callable, newest := -1) -> v
 
 func _apply_settings() -> void:
 	Stage.flat = _stat("look", "flat", false)
-	Looks.dress(Tile, _back(), _known(Looks.BODIES, _stat("look", "body", ""), "ivory"))
+	Looks.dress(Tile, _back(), Looks.body_for(_faces(), _body()))
 	_sounds.enabled = _stat("sound", "effects", true)
 	_sounds.vibration = _stat("sound", "vibration", true)
 	Tile.set_faces(_faces(), clampi(_stat("look", "wear", 0), 0, 2))
@@ -557,7 +557,10 @@ func _show_tiles() -> void:
 	_show_overlay("Tiles", "", [["Back", _show_settings], ["Done", _overlay.hide]])
 	_overlay.color.a = DIMMED_SETTINGS
 	_add_stepper("Tile backs", "back", Looks.BACKS.keys(), Looks.BACKS.keys(), _back(), _show_tiles)
-	_add_stepper("Tile type", "body", Looks.BODIES.keys(), Looks.BODIES.values(), _known(Looks.BODIES, _stat("look", "body", ""), "ivory"), _show_tiles)
+	if _faces() in Looks.ONLY_BODY:  # nothing to choose, and the player's own choice stays
+		_add_stepper("Tile type", "body", [Looks.FACES.find_key(_faces())], [_body()], _body(), _show_tiles)
+	else:
+		_add_stepper("Tile type", "body", Looks.BODIES.keys(), Looks.BODIES.values(), _body(), _show_tiles)
 	var faces := _button(Looks.FACES.find_key(_faces()) + "  >", _show_faces)
 	faces.add_theme_font_size_override("font_size", 36)
 	faces.custom_minimum_size.y = 100
@@ -701,6 +704,10 @@ func _fit_preview() -> void:
 func _back() -> String:
 	var back: String = _stat("look", "back", "Green")
 	return back if Looks.BACKS.has(back) else "Green"
+
+
+func _body() -> String:
+	return _known(Looks.BODIES, _stat("look", "body", ""), "ivory")
 
 
 func _known(choices: Dictionary, value: Variant, fallback: Variant) -> Variant:
@@ -1134,10 +1141,13 @@ func _style_buttons() -> void:
 
 ## Makes a menu button a long blank tile with carved lettering. It sinks when pressed.
 func _style_as_tile(button: Button, ink: Color) -> void:
+	var dark := _faces() in Looks.ONLY_BODY
+	if dark:
+		ink = Color("ff5a45") if button == _continue else Color("f0c869")
 	var states := ["normal", "hover", "pressed"]
 	var inks := ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]
 	# The same lettering as the tile faces: brush, clear, or the classic set's plain font.
-	var lettering: Array = {"": [BRUSH, 0.35, 48], "antique": [BRUSH, 0.35, 48], "butterscotch": [BRUSH, 0.35, 48], "silk_ladies": [BRUSH, 0.35, 48], "scroll_ladies": [BRUSH, 0.35, 48], "landscape": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
+	var lettering: Array = {"": [BRUSH, 0.35, 48], "antique": [BRUSH, 0.35, 48], "butterscotch": [BRUSH, 0.35, 48], "silk_ladies": [BRUSH, 0.35, 48], "scroll_ladies": [BRUSH, 0.35, 48], "landscape": [BRUSH, 0.35, 48], "lacquer": [BRUSH, 0.35, 48], "classic": [ThemeDB.fallback_font, 0.7, 44]}.get(_faces(), [CLEAR, 0.9, 48])
 	var bold := FontVariation.new()
 	bold.base_font = lettering[0]
 	bold.variation_embolden = lettering[1]
@@ -1146,7 +1156,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	for state: String in states:
 		var sink := SINK if state == "pressed" else 0.0
 		var box := StyleBoxTexture.new()
-		box.texture = load("res://assets/table/button_%s.png" % Looks.file_name(_back()))
+		box.texture = load("res://assets/table/button_%s%s.png" % ["dark_" if dark else "", Looks.file_name(_back())])
 		box.texture_margin_left = 24
 		box.texture_margin_right = 24
 		box.texture_margin_top = 24
@@ -1160,7 +1170,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 		button.add_theme_stylebox_override(state, box)
 	for part: String in inks:
 		button.add_theme_color_override(part, ink)
-	button.add_theme_color_override("font_shadow_color", Color.WHITE)
+	button.add_theme_color_override("font_shadow_color", Color.BLACK if dark else Color.WHITE)
 	button.add_theme_constant_override("shadow_offset_x", 1)
 	button.add_theme_constant_override("shadow_offset_y", 2)
 	button.add_theme_font_override("font", bold)

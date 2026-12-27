@@ -28,7 +28,7 @@ func _init() -> void:
 		tile.lay(Vector2(i * (Layout.TILE.x + GAP), 0) + Layout.TILE / 2.0, 0.0)
 		stage.table.add_child(tile)
 	for style: String in Looks.FACES.values():
-		Looks.dress(Tile, "Green", Looks.OWN_BODY.get(style, "ivory"))
+		Looks.dress(Tile, "Green", Looks.body_for(style, Looks.OWN_BODY.get(style, "ivory")))
 		Tile.set_faces(style, 0)
 		for frame in 4:
 			await process_frame

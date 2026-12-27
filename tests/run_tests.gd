@@ -235,7 +235,7 @@ func test_faces_fit() -> void:
 	var over := {}
 	var cell := Vector2i(64, 84)
 	var flat := Vector2(cell) / 2.0 * (Vector2.ONE - Vector2.ONE * Tile.EDGE * 2.0 / Layout.TILE)
-	for path in ["", "_clear", "_simple", "_classic", "_animals", "_dim_sum", "_antique", "_butterscotch", "_silk_ladies", "_scroll_ladies", "_landscape", "_worn2", "_clear_worn2", "_simple_worn2", "_classic_worn2", "_animals_worn2", "_dim_sum_worn2", "_antique_worn2", "_butterscotch_worn2", "_silk_ladies_worn2", "_scroll_ladies_worn2", "_landscape_worn2"]:
+	for path in ["", "_clear", "_simple", "_classic", "_animals", "_dim_sum", "_antique", "_butterscotch", "_silk_ladies", "_scroll_ladies", "_landscape", "_lacquer", "_worn2", "_clear_worn2", "_simple_worn2", "_classic_worn2", "_animals_worn2", "_dim_sum_worn2", "_antique_worn2", "_butterscotch_worn2", "_silk_ladies_worn2", "_scroll_ladies_worn2", "_landscape_worn2", "_lacquer_worn2"]:
 		var image: Image = load("res://assets/tile_faces%s.png" % path).get_image()
 		image.clear_mipmaps()
 		image.resize(cell.x * 8, cell.y * 6, Image.INTERPOLATE_TRILINEAR)
@@ -243,7 +243,7 @@ func test_faces_fit() -> void:
 		for y in image.get_height():
 			for x in image.get_width():
 				var color := image.get_pixel(x, y)
-				if absf(color.r - 0.973) + absf(color.g - 0.953) + absf(color.b - 0.894) > 0.25:
+				if color.a > 0.3 and absf(color.r - 0.973) + absf(color.g - 0.953) + absf(color.b - 0.894) > 0.25:
 					var from_middle := (Vector2(x % cell.x, y % cell.y) + Vector2(0.5, 0.5) - Vector2(cell) / 2.0).abs()
 					widest = widest.max(from_middle)
 					if from_middle.x > flat.x + 0.5 or from_middle.y > flat.y + 0.5:

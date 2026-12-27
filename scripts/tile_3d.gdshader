@@ -15,12 +15,13 @@ uniform bool varied = false;  // the same, but always along the grain
 instance uniform vec4 cut = vec4(0.0);  // where from (x, y), which way round, how dark
 uniform vec3 back : source_color = vec3(0.10, 0.50, 0.38);
 // 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin,
-// 4 a picture painted on ivory or bone
+// 4 a picture painted on ivory or bone, 5 gold painted on black lacquer
 uniform int back_kind = 0;
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D flecks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool glitter = false;
 uniform sampler2D back_body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool dark = false;  // light paint laid over black lacquer
 uniform bool jade = false;  // a band of jade let in all the way round
 
 varying vec3 local;
@@ -93,7 +94,9 @@ void fragment() {
 	ALBEDO = material;
 	if (n.y > 0.6) {
 		vec2 uv = clamp(local.xz / size + 0.5, 0.01, 0.99);
-		ALBEDO = min(texture(faces, (cell + uv) / cells).rgb / IVORY, vec3(1.0)) * material;
+		vec4 paint = texture(faces, (cell + uv) / cells);
+		ALBEDO = dark ? mix(material, paint.rgb, paint.a) : min(paint.rgb / IVORY, vec3(1.0)) * material;
+		polished = dark;
 	} else if (local.y < SEAM) {
 		if (back_kind == 0) {
 			ALBEDO = back;
@@ -108,7 +111,20 @@ void fragment() {
 				vec2 uv = clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99);  // the tile turns over sideways
 				ALBEDO *= min(texture(picture, uv).rgb / IVORY, vec3(1.0));
 			}
+		} else if (back_kind == 5) {
+			ALBEDO = texture(back_body, grain).rgb;
+			polished = true;
+			if (n.y < -0.6) {
+				vec4 paint = texture(picture, clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99));
+				ALBEDO = mix(ALBEDO, paint.rgb, paint.a);
+			}
 		}
+	}
+	if (dark && abs(n.y) < 0.6) {  // a gold line where the front meets the back
+		ALBEDO = mix(vec3(0.80, 0.53, 0.17), ALBEDO, smoothstep(0.010, 0.016, abs(local.y - SEAM)));
+	}
+	if (polished) {  // the rounded edges of lacquer catch the light
+		ALBEDO += vec3(0.075, 0.062, 0.050) * smoothstep(0.995, 0.85, abs(n.y)) * smoothstep(0.1, 0.6, abs(n.y));
 	}
 	if (jade) {
 		float into = 0.075 - abs(local.y + 0.08);

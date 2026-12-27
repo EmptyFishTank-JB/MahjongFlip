@@ -9,7 +9,11 @@ const MATS := {
 const FABRICS := {
 	"Foam": "", "Burlap": "burlap", "Cheesecloth": "cheesecloth", "Velvet": "velvet",
 	"Silk brocade": "brocade", "Leather": "leather", "Tatami": "tatami",
+	"Painted landscape": "landscape", "Painted ladies": "ladies",
 }
+## Mats that are one big picture, and its background. Each also has a *_wide picture for
+## when the mat lies sideways. The chosen colour is only used for the mat's edge.
+const PICTURE_MATS := {"landscape": Color("dfca92"), "ladies": Color("eee3c9")}
 ## The colour of the tile's lower layer.
 const BACKS := {
 	"Green": Color("1a8061"), "Blue": Color("2563b0"), "Red": Color("b03030"), "Bamboo": Color("c9a15a"),
@@ -18,13 +22,16 @@ const BACKS := {
 	"Koi pond": Color("0d4652"), "Dragon": Color("6e0f1a"), "Lanterns": Color("3a2350"), "Great wave": Color("16365c"),
 	"Blossoms": Color("e79ab4"), "Crane": Color("17545c"), "Mountains": Color("5d5c7a"), "Jade": Color("2f8a68"),
 	"Night sky": Color("1b1240"), "Rosewood": Color("4a1d14"),
-	"Silk ladies": Color("e6dcc2"), "Scroll ladies": Color("e2d6b8"), "Landscape": Color("4c9a78"),
+	"Silk ladies": Color("e6dcc2"), "Scroll ladies": Color("e2d6b8"), "Landscape": Color("4c9a78"), "Black lacquer": Color("191517"),
 }
 ## The pictures on the tiles: assets/tile_faces*.png and, for the list of styles,
 ## assets/table/style_*.png. Add new ones at the end.
-const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum", "Antique bone": "antique", "Butterscotch": "butterscotch", "Silk ladies": "silk_ladies", "Scroll ladies": "scroll_ladies", "Landscape": "landscape"}
+const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum", "Antique bone": "antique", "Butterscotch": "butterscotch", "Silk ladies": "silk_ladies", "Scroll ladies": "scroll_ladies", "Landscape": "landscape", "Black lacquer": "lacquer"}
 ## Sets made of their own material, which comes with them.
 const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch", "scroll_ladies": "rice_paper", "landscape": "old_ivory"}
+## Sets that can't be on anything else: light paint would vanish on ivory. The player's
+## own choice waits until they pick another set.
+const ONLY_BODY := {"lacquer": "lacquer"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
@@ -38,6 +45,11 @@ const PICTURED := [
 ]
 ## Backs painted straight on to ivory, and which.
 const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory"}
+
+
+## What the tiles are made of with this set, when the player chose `body`.
+static func body_for(faces: String, body: String) -> String:
+	return ONLY_BODY.get(faces, body)
 
 
 ## Where a back's pictures are, such as "great_wave".
@@ -57,10 +69,12 @@ static func dress(tile: GDScript, back: String, body: String) -> void:
 		kind = 3
 	elif back in PAINTED:
 		kind = 4
+	elif back == "Black lacquer":
+		kind = 5
 	if kind > 1:
 		picture = load("res://assets/backs/%s.png" % file_name(back))
 	tile.set_look({
 		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "varied": body in OWN_BODY.values(), "back": BACKS[back], "back_kind": kind,
-		"picture": picture, "glitter": back.ends_with("glitter"), "back_body": load("res://assets/backs/%s.png" % PAINTED.get(back, "ivory")), "jade": back == "Landscape",
+		"picture": picture, "glitter": back.ends_with("glitter"), "back_body": load("res://assets/backs/%s.png" % ("lacquer" if kind == 5 else PAINTED.get(back, "ivory"))), "dark": body == "lacquer", "jade": back == "Landscape",
 		"flecks": load("res://assets/backs/flecks.png"),
 	})

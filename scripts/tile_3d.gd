@@ -101,6 +101,9 @@ static func set_look(look: Dictionary) -> void:
 static func _apply_look(material: ShaderMaterial) -> void:
 	for part: String in _look:
 		material.set_shader_parameter(part, _look[part])
+	if _look.get("dark", false) and material == _materials.get(LOGO):  # the logo is painted for ivory
+		material.set_shader_parameter("dark", false)
+		material.set_shader_parameter("body", load("res://assets/backs/ivory.png"))
 
 
 ## Loads only the wanted picture sheet, since each takes a fair bit of memory.
