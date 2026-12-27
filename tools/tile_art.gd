@@ -200,40 +200,60 @@ func _draw_stalk(wide: float, tall: float, color: Color) -> void:
 			Vector2(-waist * 0.25, outer - side * bend), color.lightened(0.62), wide * 0.17, true)
 
 
-## The 1 of bamboo is a bird on most sets.
+## The 1 of bamboo is a bird on most sets: here a peacock with its tail fanned out.
 func _draw_bird() -> void:
+	var root := Vector2(1, 36)
+	# tail: long feathers ending in eyes, and shorter ones between them
+	for i in 11:
+		var way := Vector2.from_angle(lerpf(-PI - 0.02, 0.02, i / 10.0))
+		var tip := root + way * Vector2(37, 74)
+		_leaf(root, tip, 4.6, GREEN)
+	for i in 10:
+		var way := Vector2.from_angle(lerpf(-PI + 0.14, -0.14, i / 9.0))
+		var tip := root + way * Vector2(28, 52)
+		_leaf(root, tip, 3.6, RED if i % 2 == 0 else BLUE)
+		_dot(tip, 3.4, RED if i % 2 == 0 else BLUE)
+		_dot(tip, 1.5, GOLD)
+	for i in 11:
+		var way := Vector2.from_angle(lerpf(-PI - 0.02, 0.02, i / 10.0))
+		var eye := root + way * Vector2(36, 73)
+		_dot(eye, 7.0, GREEN)
+		_dot(eye, 5.0, GOLD)
+		_dot(eye, 3.5, BLUE)
 	# perch
-	draw_line(Vector2(-36, 55), Vector2(38, 51), GREEN, 5.0, true)
-	draw_line(Vector2(-10, 50), Vector2(-10, 57), GREEN, 2.5, true)
-	draw_line(Vector2(20, 48.5), Vector2(20, 55.5), GREEN, 2.5, true)
-	_leaf(Vector2(24, 51), Vector2(42, 38), 4.0, GREEN)
-	# tail
-	var root := Vector2(8, 18)
-	for feather: Array in [[Vector2(42, 22), BLUE], [Vector2(44, 4), GREEN], [Vector2(41, -16), RED], [Vector2(33, -34), GREEN], [Vector2(18, -46), BLUE]]:
-		_leaf(root, feather[0], 5.5, feather[1])
-		var eye: Vector2 = root.lerp(feather[0], 0.72)
-		_dot(eye, 3.0, GOLD)
-		_dot(eye, 1.5, INK)
+	draw_line(Vector2(-36, 58), Vector2(38, 55), GREEN, 5.0, true)
+	draw_line(Vector2(-22, 54), Vector2(-22, 61), GREEN, 2.5, true)
+	draw_line(Vector2(24, 52), Vector2(24, 59), GREEN, 2.5, true)
 	# legs
-	draw_line(Vector2(-6, 38), Vector2(-9, 53), RED, 2.5, true)
-	draw_line(Vector2(3, 38), Vector2(3, 52), RED, 2.5, true)
-	# body, neck and head
-	_ellipse(Vector2(-3, 25), Vector2(19, 15), -0.35, GREEN)
-	for i in 40:  # neck
-		var t := i / 39.0
-		_dot(Vector2(-21, -8).lerp(Vector2(-10, 10), t).lerp(Vector2(-10, 10).lerp(Vector2(-4, 24), t), t), lerpf(8.5, 14.0, t), GREEN)
-	_dot(Vector2(-21, -8), 9.5, GREEN)
-	draw_colored_polygon(PackedVector2Array([Vector2(-29, -12), Vector2(-42, -5), Vector2(-29, -3)]), ORANGE)
-	for tip: Vector2 in [Vector2(-22, -28), Vector2(-14, -27), Vector2(-7, -22)]:
-		_leaf(Vector2(-18, -14), tip, 2.2, RED)
-	_dot(Vector2(-24, -9), 2.8, IVORY)
-	_dot(Vector2(-24.5, -9), 1.5, INK)
-	# breast and wing
-	_ellipse(Vector2(-14, 24), Vector2(5.5, 10), 0.35, RED)
-	for y: float in [18.0, 24.0, 30.0]:
-		_dot(Vector2(-14.5 + (y - 18.0) * 0.1, y), 1.4, GOLD)
+	draw_line(Vector2(-4, 46), Vector2(-5, 57), RED, 2.6, true)
+	draw_line(Vector2(5, 46), Vector2(6, 56), RED, 2.6, true)
+	# the bird itself, with a bare edge that sets it off from the tail
+	for bare_edge: float in [2.2, 0.0]:
+		var color := IVORY if bare_edge > 0.0 else BLUE
+		for i in 60:  # from the head down the curved neck into the body
+			var t := i / 59.0
+			var at := Vector2(-7, -5).bezier_interpolate(Vector2(6, 5), Vector2(-9, 15), Vector2(1, 34), t)
+			var wide := lerpf(5.2, 4.4, t / 0.3) if t < 0.3 else lerpf(4.4, 13.5, smoothstep(0.3, 1.0, t))
+			_dot(at, wide + bare_edge, color)
+		_dot(Vector2(-7, -5), 6.0 + bare_edge, color)
+		draw_colored_polygon(PackedVector2Array([Vector2(-10, -9 - bare_edge), Vector2(-20 - bare_edge * 1.5, -2), Vector2(-10, -1 + bare_edge)]), IVORY if bare_edge > 0.0 else ORANGE)
+	_dot(Vector2(-7, -5), 6.0, BLUE)
+	for i in 3:  # crest: a little fan of beads
+		var bead := Vector2(-6, -7) + Vector2.from_angle(-2.05 + i * 0.48) * 13.0
+		draw_line(Vector2(-6, -9), bead, IVORY, 4.0, true)
+		_dot(bead, 3.8, IVORY)
 	for i in 3:
-		_leaf(Vector2(-8, 17 + i * 4), Vector2(21 - i * 3, 22 + i * 6), 5.0, BLUE.lightened(0.14 * i), GOLD)
+		var bead := Vector2(-6, -7) + Vector2.from_angle(-2.05 + i * 0.48) * 13.0
+		draw_line(Vector2(-6, -9), bead, BLUE, 1.6, true)
+		_dot(bead, 2.3, RED)
+	_dot(Vector2(-8.5, -6), 2.5, IVORY)
+	_dot(Vector2(-9, -6), 1.3, INK)
+	# scales on the breast, and folded wings
+	for spot: Vector2 in [Vector2(0, 21), Vector2(-3, 27.5), Vector2(3.4, 27.5), Vector2(0.5, 34), Vector2(0.5, 41)]:
+		_dot(spot, 1.6, GOLD)
+	for side: float in [-1.0, 1.0]:
+		_leaf(Vector2(1 + side * 9, 26), Vector2(1 + side * 10, 50), 4.6, IVORY)
+		_leaf(Vector2(1 + side * 10, 26), Vector2(1 + side * 11, 49), 3.6, GREEN, GOLD)
 
 
 func _draw_white_dragon() -> void:
