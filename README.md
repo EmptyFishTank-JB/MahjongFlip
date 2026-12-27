@@ -24,8 +24,9 @@ device. Built with Godot 4.8 for Android.
 - Mats in seven colours, seven materials, eight borders and five stitches
 - Six sets of tile faces, all etched, to browse in a list: traditional, traditional with
   clear numbers, simple, classic, animals and dim sum. Each comes new, lightly worn or heavily worn
-- Holiday decorations for Christmas (December) and Halloween (October): string lights and
-  little 3D scenes. They come out by themselves, or can be picked or turned off in settings
+- Lucky Chinese coins on the table all year
+- Holiday decorations for Christmas (December) and Halloween (October):
+  figures like a tree or a carved pumpkin. They come out by themselves, or can be picked or turned off in settings
 - The half set has 72 tiles, for shorter games.
 - Optional clock, like chess: each player's time only runs while they choose. With
   a limit, a player who runs out misses their remaining turns but keeps their pairs.

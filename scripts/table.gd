@@ -35,7 +35,6 @@ func _init() -> void:
 	_stage.cast_shadows(false)  # the table draws its own, softer ones
 	_stage.viewport.add_child(_top)
 	_stage.viewport.add_child(_shadows)
-	_stage.viewport.add_child(_decor.scenes)
 	add_child(_decor)
 	_fallen.draw.connect(_draw_fallen)
 	_falling.amount = 16
@@ -54,7 +53,7 @@ func apply_style(background: Color) -> void:
 
 ## Scatters tiles around the menu, never under its text or buttons (`taken`) or
 ## the ad. During a game `busy` is where the mat, trays and scores are, and only a few
-## holiday pieces stand around them.
+## small figures stand around them.
 func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 	var now := [taken, ad, busy, Decor.holiday, Stage.flat, size]
 	if not taken.has_area() and now == _last:
@@ -65,9 +64,6 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 	for old in _stage.table.get_children():
 		_stage.table.remove_child(old)
 		old.queue_free()
-	_decor.ad = ad
-	_decor.covered = busy
-	_decor.lip = EDGE - 6.0 if taken.has_area() and not Stage.flat else 0.0
 	_decor.clear(taken.has_area())
 	_falling.visible = Flourish.season != "" and taken.has_area()
 	if _falling.visible:
@@ -98,9 +94,10 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 	var words: Array[Rect2] = [clear]
 	if not taken.has_area():
 		words = busy
-	for piece: Array in (Decor.PIECES if taken.has_area() else Decor.SMALL).get(Decor.holiday, []):
+	for piece: Array in Decor.pieces(taken.has_area()):
 		var tries := 0
-		while tries < 900:  # smaller each time it finds no room
+		var most := 300 if piece[0].begins_with("coin") and not taken.has_area() else 900  # no coins squeezed in beside the mat
+		while tries < most:  # smaller each time it finds no room
 			var big: float = ([1.0, 0.8, 0.64] if taken.has_area() else [0.66, 0.54, 0.44])[tries / 300]
 			var reach: float = piece[1] / Tile.UNIT * TILE_PIXELS * big
 			var at := Vector2(chance.randf_range(reach, room.x - reach), chance.randf_range(reach, room.y - reach))
@@ -108,10 +105,7 @@ func scatter(taken: Rect2, ad: Rect2, busy: Array[Rect2] = []) -> void:
 			if _blocked(at, reach, words, ad, spots):
 				continue
 			spots.append(Vector3(at.x, at.y, reach))
-			var foot := _stage.to_table(at + Vector2(0, reach * 0.42), 0.0)
-			_decor.place(piece[0], foot, _stage, big)
-			var wide: float = piece[1] * big / Tile.UNIT
-			_shade(foot + Vector2(wide * 0.16, wide * 0.05), Vector2(wide * 0.88, wide * 0.52), 0.0, wide * 0.30, 0.7)
+			_decor.place(piece[0], at, reach * 1.08)
 			break
 	if not taken.has_area():
 		_stage.draw_once()

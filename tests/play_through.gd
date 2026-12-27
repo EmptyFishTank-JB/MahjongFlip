@@ -426,7 +426,7 @@ func check_menu() -> void:
 			check(not app.Ads.preview or not part.get_global_rect().grow(app.Ads.GAP - 1).intersects(app._ads.get_global_rect()), "menu: %s keeps clear of the ad" % part.get_class())
 	check(app._ads.visible == app.Ads.preview, "menu: ad only when there are ads")
 	var tiles: Array = app._table._stage.table.get_children()
-	var scenes: int = app._table._decor.scenes.get_children().filter(func(piece: Node3D) -> bool: return piece.visible).size()
+	var scenes: int = app._table._decor.figures.size()
 	check(tiles.size() + scenes > 8 and tiles.size() > 5 and app._table._stage.visible, "menu tiles: %d, scenes: %d" % [tiles.size(), scenes])
 	check_decor()
 	for tile: Node3D in tiles:
@@ -440,17 +440,20 @@ func check_menu() -> void:
 
 ## Holiday scenes stay off the words, the ad and each other's tiles.
 func check_decor() -> void:
-	var out: Array = app._table._decor.scenes.get_children().filter(func(piece: Node3D) -> bool: return piece.visible)
+	var out: Array = app._table._decor.figures
 	var holiday: String = app.Decor.holiday
-	check(out.size() >= 3 if holiday != "" else out.is_empty(), "%d scenes out for '%s'" % [out.size(), holiday])
-	check(app._table._decor._bulbs.is_empty() == (holiday == ""), "lights only on a holiday")
-	for piece: Node3D in out:
-		var at: Vector2 = app._table._stage.to_screen(Vector2(piece.position.x, piece.position.z) / app.Tile.UNIT, piece.position.y / app.Tile.UNIT)
+	var coins := out.filter(func(piece: Array) -> bool: return piece[0].begins_with("coin")).size()
+	check(coins >= 1, "coins are out all year")
+	var turns := {}
+	for piece: Array in out:
+		turns[piece[0]] = true
+	check(turns.size() == out.size(), "no two pieces lie the same way")
+	check(out.size() - coins >= 3 if holiday != "" else out.size() == coins, "%d figures out for '%s'" % [out.size() - coins, holiday])
+	for piece: Array in out:
+		var at: Vector2 = piece[1]
 		for part: Control in app._menu.get_children() + [app._ads]:
 			if part.visible:
 				check(not part.get_global_rect().grow(20).has_point(at), "a scene stands clear of %s" % part.get_class())
-	for bulb: Array in app._table._decor._bulbs:
-		check(not app._ads.visible or not app._ads.get_global_rect().grow(20).has_point(bulb[0]), "lights keep clear of the ad")
 
 
 ## Steps through every tile back, tile type, mat type, border and stitch.
