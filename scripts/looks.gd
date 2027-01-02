@@ -46,10 +46,10 @@ const SOLID := ["Bamboo", "Rosewood"]
 ## Backs with a picture under clear resin.
 const PICTURED := [
 	"Clear glitter", "Ruby glitter", "Ocean glitter", "Koi pond", "Dragon", "Lanterns", "Great wave",
-	"Blossoms", "Crane", "Mountains", "Jade", "Night sky", "Playing card", "Casino felt",
+	"Blossoms", "Crane", "Mountains", "Jade", "Night sky", "Playing card", "Casino felt", "Tarot",
 ]
 ## Backs painted straight on to ivory, and which.
-const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory", "Tarot": "ivory"}
+const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory"}
 
 
 ## What the tiles are made of with this set, when the player chose `body`.

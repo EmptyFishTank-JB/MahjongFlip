@@ -7,6 +7,7 @@ const INK := Color("15131a")
 const PAPER := Color("f8f3e4")
 const HUES := [Color("e0433f"), Color("f08a35"), Color("f6c93c"), Color("59b05c"), Color("2fa3ab"), Color("3f6cc4"), Color("8a4fb0")]
 const OWN_DARK := [18, 29, 30, 33, 41, 43]  # cards whose light falls some way of its own
+const CARD := Vector2(95, 125)
 const ROMAN := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
 ## Where the pentacles go, and their size.
 const COINS := [[], [[0, -5], [0, 31], 15.8], [[20.5, -11], [0, 12.5], [-20.5, 36], 13.8], [[-19, -5], [19, -5], [-19, 33], [19, 33], 16.2],
@@ -651,8 +652,8 @@ func _seahorses() -> void:  # C, the Lovers
 		_pen([Vector2(0, 8) + way * 8, Vector2(0, 8) + way * far * _r.randf_range(0.9, 1.0)], 0.9, _hue(absf(fposmod(a / TAU + 0.25, 1.0) * 2 - 1)), 0.2, 0.4)
 	for side: float in [-1.0, 1.0]:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
-		var spine := _flow([Vector2(7, -14), Vector2(13, -18), Vector2(19, -12), Vector2(17, -3), Vector2(19, 8), Vector2(23, 17), Vector2(21, 28), Vector2(13, 36), Vector2(6, 41), Vector2(4, 47), Vector2(8, 51), Vector2(13, 48), Vector2(11.5, 44.5)])
-		var widths := [4.2, 5.2, 4.9, 4.6, 7.0, 8.0, 5.8, 3.8, 2.7, 2.1, 1.7, 1.2, 0.5]
+		var spine := _flow([Vector2(18.4, -9), Vector2(18, -7), Vector2(17.5, -5), Vector2(17, -3), Vector2(19, 8), Vector2(23, 17), Vector2(21, 28), Vector2(13, 36), Vector2(6, 41), Vector2(4, 47), Vector2(8, 51), Vector2(13, 48), Vector2(11.5, 44.5)])
+		var widths := [4.4, 4.5, 4.5, 4.6, 7.0, 8.0, 5.8, 3.8, 2.7, 2.1, 1.7, 1.2, 0.5]
 		var fin := _fill([Vector2(25, 8), Vector2(33, 6), Vector2(35.5, 14), Vector2(33, 22), Vector2(27, 23)], PAPER)
 		_wash(Vector2(30, 14.5), Vector2(5, 7.5), _hue(0.72 if side < 0 else 0.1), 1.0)
 		for k in 9:
@@ -662,12 +663,7 @@ func _seahorses() -> void:  # C, the Lovers
 			for i in spine.size():
 				var t := float(i) / (spine.size() - 1) * 12.0
 				draw_circle(spine[i], lerpf(widths[int(t)], widths[mini(int(t) + 1, 12)], fposmod(t, 1)) + (0.6 if pass_i == 0 else 0.0), INK if pass_i == 0 else PAPER)
-		_fill([Vector2(9, -18), Vector2(4, -13.8), Vector2(0.9, -12.8), Vector2(0.9, -9.4), Vector2(5, -10), Vector2(10, -9)], PAPER)
-		_pen([Vector2(9, -18), Vector2(4, -14.2), Vector2(0.9, -13)], 0.7, INK, 0.5, 0.6)
-		_pen([Vector2(0.9, -9.3), Vector2(5, -9.9), Vector2(9, -8)], 0.7, INK, 0.6, 0.3)
-		for k in 5:  # crown
-			_pen([Vector2(11 + k * 2.2, -21.5 + absf(k - 1.5) * 0.9), Vector2(10.5 + k * 3.0, -28 + absf(k - 1.5) * 1.6)], 1.3, INK, 1.0, 0.1)
-		for i in range(10, spine.size() - 4, 3):  # rings of the armor
+		for i in range(19, spine.size() - 4, 3):  # rings of the armor
 			var t := float(i) / (spine.size() - 1) * 12.0
 			var w: float = lerpf(widths[int(t)], widths[mini(int(t) + 1, 12)], fposmod(t, 1))
 			var d := (spine[i + 1] - spine[i - 1]).normalized()
@@ -678,9 +674,7 @@ func _seahorses() -> void:  # C, the Lovers
 				_pen([p, p + d * 2.6], 0.42)
 			if i % 2 == 0:
 				_pen([spine[i] - o * w, spine[i] - o * (w + 1.9)], 1.2, INK, 1.0, 0.0)
-		draw_circle(Vector2(11.5, -15), 1.9, INK)
-		draw_circle(Vector2(10.9, -15.6), 0.6, PAPER)
-		_wash(Vector2(13.5, -10.5), Vector2(2.4, 1.6), _hue(0.0), 0.7)
+		_seahorse_head()
 	draw_set_transform(Vector2.ZERO)
 	var heart := []
 	for i in 20:
@@ -964,22 +958,105 @@ func _koi() -> void:  # S, Justice: two that always balance
 	_mark("S")
 
 
+## Like a horse's: a high brow, a round cheek, and a long thin snout, facing left.
+func _seahorse_head() -> void:
+	for k in 5:  # its coronet, five small points
+		var root := Vector2(11.4 + k * 1.75, -23.0 - 0.9 * sin(PI * k / 4.0))
+		var way := Vector2.from_angle(-PI / 2 - 0.42 + k * 0.26) * (4.0 + 1.5 * sin(PI * k / 4.0))
+		var o := way.orthogonal().normalized() * 1.15
+		draw_colored_polygon(PackedVector2Array([root - o - way * 0.2, root + way, root + o - way * 0.2]), INK)
+		_pen([root, root + way * 0.66], 0.55, _hue(0.16), 1.0, 0.2)
+	var head := _fill([Vector2(21.7, -3.5), Vector2(22.8, -9), Vector2(22.4, -15), Vector2(20, -20.2), Vector2(16.2, -23), Vector2(12.0, -23.2), Vector2(8.8, -20.8), Vector2(7.2, -17.4),
+		Vector2(4.9, -14.6), Vector2(2.5, -12.7), Vector2(0.9, -12.5), Vector2(0.5, -10.6), Vector2(1.5, -8.9), Vector2(3.1, -9.4), Vector2(5.6, -10.9), Vector2(8.2, -11.5), Vector2(10.3, -9.8), Vector2(12.9, -7.6), Vector2(13.3, -3.5), Vector2(17.5, -2.4)], PAPER)
+	_fur(head, 420, 2.6, 0.36, func(p: Vector2) -> Vector2: return (p - Vector2(12, -14)).orthogonal(), func(p: Vector2) -> float: return smoothstep(7.0, 11.0, p.distance_to(Vector2(12.2, -14.5))) * float(p.x > 12) * 0.9)
+	_wash(Vector2(11.6, -12.3), Vector2(1.9, 1.5), _hue(0.0), 0.55)
+	_outline(head, 0.8)
+	_pen([Vector2(15.6, -18.6), Vector2(17.6, -14.8), Vector2(16.6, -10.6), Vector2(13.6, -8.4)], 0.75, INK, 0.2, 0.3)  # the gill
+	for k in 3:
+		_pen([Vector2(18.6 + k * 0.5, -16.6 + k * 2.6), Vector2(20.6 + k * 0.4, -16.0 + k * 2.6), Vector2(22.2, -16.6 + k * 2.8)], 0.45, INK, 0.5, 0.5)
+	for k in 3:  # creases round the snout
+		var at := Vector2(6.9, -14.0).lerp(Vector2(3.1, -11.1), k / 2.0)
+		_pen([at + Vector2(-0.3, -1.3), at + Vector2(0.5, 0.0), at + Vector2(0.7, 1.3)], 0.36, INK, 0.6, 0.3)
+	_pen([Vector2(0.7, -10.5), Vector2(2.0, -10.5)], 0.4, INK, 1.0, 0.2)
+	var eye := Vector2(11.9, -17.0)
+	draw_circle(eye, 2.15, INK)
+	_pen([eye + Vector2(-1.3, 0.7), eye + Vector2(0, 1.45), eye + Vector2(1.3, 0.7)], 0.6, _hue(0.6), 0.2, 0.2)
+	draw_circle(eye + Vector2(-0.6, -0.6), 0.62, PAPER)
+	draw_circle(eye + Vector2(0.75, 0.35), 0.28, PAPER)
+	_pen([eye + Vector2(-2.7, -0.8), eye + Vector2(-0.6, -2.6), eye + Vector2(2.6, -1.4)], 0.7, INK, 0.3, 0.3)
+
+
+## A jagged line that narrows to a point, with sharp corners.
+func _jag(points: Array, wide: float, color: Color, more := 0.0) -> void:
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var n := points.size()
+	for i in n:
+		var a: Vector2 = ((points[i] as Vector2) - points[maxi(i - 1, 0)]).normalized()
+		var b: Vector2 = ((points[mini(i + 1, n - 1)] as Vector2) - points[i]).normalized()
+		if i == 0:
+			a = b
+		if i == n - 1:
+			b = a
+		var miter := (a.orthogonal() + b.orthogonal()).normalized()
+		var w := (wide * (1.0 - i / float(n - 1)) + more) / 2 / maxf(miter.dot(a.orthogonal()), 0.5)
+		left.append(points[i] + miter * w)
+		right.append(points[i] - miter * w)
+	for i in n - 1:
+		draw_primitive(PackedVector2Array([left[i], left[i + 1], right[i + 1], right[i]]), PackedColorArray([color, color, color, color]), PackedVector2Array())
+
+
+## A cloud scratched out of the dark: bright along the top of each billow, fading to
+## nothing below. Each lobe is its middle and how big it is; `floor_y` is the flat underside.
+func _cloud(lobes: Array, floor_y: float) -> void:
+	for n in lobes.size():
+		var lobe: Vector3 = lobes[n]
+		var middle := Vector2(lobe.x, lobe.y)
+		for i in int(lobe.z * 34):
+			var way := Vector2.from_angle(_r.randf_range(-PI - 0.25, 0.25))
+			var out := 1.0 - 0.75 * pow(_r.randf(), 1.7)  # most of them near the edge
+			var at := middle + way * lobe.z * out
+			var hidden := at.y > floor_y
+			for k in lobes.size():  # billows in front cover those behind
+				if k != n and absf(k - 1.4) < absf(n - 1.4) and at.distance_to(Vector2(lobes[k].x, lobes[k].y)) < lobes[k].z * 1.04:
+					hidden = true
+			if hidden:
+				continue
+			var turn := _r.randf_range(0.18, 0.42)
+			var line := []
+			for k in 3:
+				line.append(middle + way.rotated((k - 1) * turn) * lobe.z * (out + _r.randf_range(-0.03, 0.03)))
+			if line[0].y > floor_y + 0.3 or line[2].y > floor_y + 0.3:
+				continue
+			_pen(line, lerpf(0.24, 0.62, out) * _r.randf_range(0.7, 1.2), PAPER, 0.1, 0.0)
+	var from: float = lobes[0].x - lobes[0].z
+	var to: float = lobes[-1].x + lobes[-1].z
+	for i in 16:  # rain-dark underneath, a few long strokes
+		var x := _r.randf_range(from, to - 5.0)
+		_pen([Vector2(x, floor_y + _r.randf_range(-0.9, 0.7)), Vector2(minf(x + _r.randf_range(3, 8), to), floor_y + _r.randf_range(-0.9, 0.7))], 0.34, PAPER, 0.1, 0.0)
+
+
 func _lighthouse() -> void:  # N, the Tower
 	_dark(func(p: Vector2) -> float: return clampf((44.0 - p.y) / 10.0, 0, 1) * (1.0 - 0.92 * float(p.x > 4 and absf(p.y + 14 - (p.x - 4) * 0.10) < 2.0 + (p.x - 4) * 0.28)))
 	for k in 16:  # its beam
 		var y := lerpf(-1.0, 1.0, k / 15.0)
 		_pen([Vector2(5, -14 + y * 2), Vector2(38.5, -10.6 + y * 10)], 0.7, _hue(0.30 + 0.05 * sin(k * 2.1)), 0.9, 0.9)
-	for cloud: Array in [[-24, -28, 11], [-9, -33, 9], [6, -40, 8]]:
-		for k in 8:
-			var pts := []
-			for j in 7:
-				pts.append(Vector2(cloud[0], cloud[1]) + Vector2.from_angle(PI + PI * j / 6.0) * Vector2(cloud[2], cloud[2] * 0.62) * (1.0 - k * 0.12))
-			_pen(pts, 0.55, PAPER, 0.3, 0.3)
-	var bolt := [Vector2(10, -44), Vector2(18, -38), Vector2(8, -34), Vector2(14, -30), Vector2(-1, -23)]
-	for i in 4:
-		_pen([bolt[i], bolt[i + 1]], 3.2, PAPER, 1, 1)
-	for i in 4:
-		_pen([bolt[i], bolt[i + 1]], 1.9, _hue([0.28, 0.2, 0.1, 0.0][i]), 1, 1)
+	_cloud([Vector3(12, -45.5, 4.5), Vector3(18.5, -48, 5.5), Vector3(26, -48.5, 5.5), Vector3(33, -46, 4.5)], -42.0)
+	_cloud([Vector3(-33, -25, 3.6), Vector3(-27, -27.5, 5.0), Vector3(-20, -26, 4.2), Vector3(-15, -24.2, 2.8)], -22.0)
+	var bolt := [Vector2(26.5, -44.6), Vector2(18.2, -41), Vector2(20.4, -37.6), Vector2(10.6, -35.4), Vector2(13.0, -31.6), Vector2(4.2, -30.2), Vector2(5.6, -27.4), Vector2(-1.5, -25.4)]
+	var forks := [[bolt[2], Vector2(24.4, -34.6), Vector2(23.2, -31.8), Vector2(28.6, -28.4), Vector2(28.0, -25.4)], [bolt[4], Vector2(16.4, -29.2), Vector2(15.4, -27.0), Vector2(18.6, -23.6)], [bolt[3], Vector2(6.4, -37.2), Vector2(4.8, -35.6), Vector2(0.6, -37.0)]]
+	for i in bolt.size() - 1:  # the air lit up around it
+		for k in 22:
+			var at: Vector2 = (bolt[i] as Vector2).lerp(bolt[i + 1], _r.randf())
+			var way: Vector2 = ((bolt[i + 1] as Vector2) - bolt[i]).orthogonal().normalized() * (1.0 if k % 2 else -1.0)
+			_pen([at + way * 1.6, at + way.rotated(_r.randf_range(-0.4, 0.4)) * _r.randf_range(2.8, 5.0)], 0.34, Color(PAPER, 0.85), 0.8, 0.0)
+	for fork: Array in forks:
+		_jag(fork, 1.5, PAPER, 0.5)
+		_jag(fork, 1.2, _hue(0.30))
+	_jag(bolt, 3.4, INK, 2.2)
+	_jag(bolt, 3.4, PAPER, 1.0)
+	_jag(bolt, 3.0, _hue(0.32), 0.3)
+	_jag(bolt, 1.2, Color("fff6cf"), 0.0)
 	var tower := PackedVector2Array([Vector2(-8, -7), Vector2(5, -7), Vector2(10, 43), Vector2(-14, 43)])
 	draw_colored_polygon(tower, PAPER)
 	for band in 3:
@@ -987,7 +1064,8 @@ func _lighthouse() -> void:  # N, the Tower
 		var t1 := t0 + 0.15
 		draw_colored_polygon(PackedVector2Array([Vector2(lerpf(-8, -14, t0), lerpf(-7, 43, t0)), Vector2(lerpf(5, 10, t0), lerpf(-7, 43, t0)), Vector2(lerpf(5, 10, t1), lerpf(-7, 43, t1)), Vector2(lerpf(-8, -14, t1), lerpf(-7, 43, t1))]), _hue(0.0))
 	_fur(tower, 1100, 4.2, 0.45, func(_p: Vector2) -> Vector2: return Vector2(0.03, 1), func(p: Vector2) -> float: return clampf(smoothstep(-5, 9, p.x), 0.04, 1))
-	_outline(_flow([tower[0], tower[1], tower[1].lerp(tower[2], 0.5), tower[2], tower[3], tower[3].lerp(tower[0], 0.5)], true, 1), 0.8)
+	for side: Array in [[tower[0], tower[3]], [tower[1], tower[2]]]:
+		_pen(side, 0.8, INK, 1.0, 1.0)
 	draw_rect(Rect2(-7, -19, 11, 12), _hue(0.30))
 	for x: float in [-7.0, -3.3, 0.4, 4.0]:
 		_pen([Vector2(x, -19), Vector2(x, -7)], 0.8, INK, 1, 1)
@@ -995,6 +1073,9 @@ func _lighthouse() -> void:  # N, the Tower
 	_pen([Vector2(-11, -6.4), Vector2(8, -6.4)], 0.5, PAPER, 1, 1)
 	draw_colored_polygon(PackedVector2Array([Vector2(-9, -18.5), Vector2(-1.5, -26), Vector2(6, -18.5)]), PAPER)
 	draw_colored_polygon(PackedVector2Array([Vector2(-7.6, -19), Vector2(-1.5, -25), Vector2(4.6, -19)]), INK)
+	for k in 7:  # where it strikes
+		var way := Vector2.from_angle(-PI / 2 + (k - 3) * 0.48)
+		_pen([Vector2(-1.5, -25.6) + way * 1.4, Vector2(-1.5, -25.6) + way * (4.4 if k % 2 else 3.2)], 0.6, _hue(0.30), 1.0, 0.0)
 	for y: float in [6.0, 24.0]:
 		_fill([Vector2(-3.4, y + 3), Vector2(-3.4, y - 1), Vector2(-1.8, y - 3), Vector2(-0.2, y - 1), Vector2(-0.2, y + 3)], INK)
 	for row in 4:  # the sea gets up
@@ -1158,20 +1239,12 @@ func _wolf() -> void:  # winter: the Moon, and someone singing to it
 
 
 func _back() -> void:  # the same either way up: the moon's whole month round one open flower of light
+	draw_rect(Rect2(-CARD / 2, CARD), INK)  # out to the edges, as it lies under clear resin
 	for half in 2:
 		draw_set_transform(Vector2.ZERO, PI * half)
 		_r.seed = 77
-		var x := -41.0
-		while x < 41.0:
-			var y := -57.0
-			while y < 1.0:
-				var at := Vector2(x + _r.randf_range(-0.4, 0.4), y)
-				if absf(at.length() - 0.0) > 27.0 or _r.randf() < 0.0:
-					_pen([at, at + Vector2(0.5, _r.randf_range(3.5, 6.5))], 1.4, INK, 0.6, 0.2)
-				y += _r.randf_range(1.5, 2.4)
-			x += 0.6
-		for i in 260:
-			var at := Vector2(_r.randf_range(-40, 40), _r.randf_range(-56, 0))
+		for i in 330:
+			var at := Vector2(_r.randf_range(-47, 47), _r.randf_range(-62, 0))
 			if at.length() > 29:
 				_pen([at, at + Vector2(0.3, _r.randf_range(1.5, 3.4))], 0.2, Color(PAPER, 0.75))
 	draw_set_transform(Vector2.ZERO)

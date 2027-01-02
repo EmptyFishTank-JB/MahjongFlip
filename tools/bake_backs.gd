@@ -11,7 +11,7 @@ func _init() -> void:
 	await process_frame
 	var only := OS.get_cmdline_user_args()  # names after `--` bake just those
 	for back: String in Looks.PICTURED + ["flecks"]:
-		if back == "Casino felt" or (not only.is_empty() and back not in only):
+		if back in ["Casino felt", "Tarot"] or (not only.is_empty() and back not in only):
 			continue
 		var art := Art.new()
 		art.back = back
