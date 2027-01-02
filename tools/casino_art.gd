@@ -1,4 +1,4 @@
-extends "res://tools/picture_art.gd"
+extends "res://tools/fruit_art.gd"
 ## The "Casino" faces: chips, clear dice and playing cards; then a slot machine, a wheel,
 ## a royal flush and stacks of chips; King, Queen and Jack; the fruit off the reels; and a neon sign
 ## for each season. Kind 42 is the joker.
@@ -689,101 +689,6 @@ func _jack() -> void:
 	for k in 4:
 		draw_line(Vector2(17, -25.6 + k * 2.1), Vector2(21 - (k % 2) * 1.2, -25.6 + k * 2.1), Color("8a6a44"), 0.45)
 	_hand(Vector2(18.8, -15.2), -PI * 0.55, Color("fdfaf3"))
-
-
-func _cherries() -> void:
-	_at(MIDDLE, 43)
-	for stem: Array in [[Vector2(-0.42, 0.20), Vector2(-0.30, -0.35)], [Vector2(0.44, 0.34), Vector2(0.44, -0.35)]]:
-		var line := PackedVector2Array()
-		for i in 17:
-			line.append((stem[0] as Vector2).bezier_interpolate(stem[1], Vector2(0.05, -0.70), Vector2(0.16, -0.90), i / 16.0))
-		draw_polyline(line, Color("3f6a24"), 0.065)
-		draw_polyline(line, Color("84b04a"), 0.022)
-	_line([Vector2(0.08, -0.91), Vector2(0.25, -0.92)], 0.10, Color("6b4522"))
-	_leaf(Vector2(0.16, -0.86), Vector2(-0.74, -0.66), 0.21, Color("2f8a3f"), Color("a5dba0"))
-	for i in 4:
-		var t := 0.25 + i * 0.16
-		var mid := Vector2(0.16, -0.86).lerp(Vector2(-0.74, -0.66), t)
-		for side: float in [-1.0, 1.0]:
-			draw_line(mid, mid + Vector2(-0.11, side * 0.11 * (1.0 - absf(t - 0.5))), Color("a5dba0", 0.8), 0.014)
-	for fruit: Array in [[Vector2(-0.43, 0.42), 0.43], [Vector2(0.42, 0.54), 0.42]]:
-		var at: Vector2 = fruit[0]
-		var r: float = fruit[1]
-		_puff(_moved(_smooth([Vector2(0, -0.80), Vector2(0.55, -0.92), Vector2(1.0, -0.25), Vector2(0.72, 0.68), Vector2(0, 0.98), Vector2(-0.72, 0.68), Vector2(-1.0, -0.25), Vector2(-0.55, -0.92)]), at, r), Color("cf1730"))
-		draw_arc(at + Vector2(0, 0.05), r * 0.80, 0.15, 1.5, 20, Color("ff8a86", 0.55), 0.05)
-		_ellipse(at + Vector2(0, -0.80) * r, Vector2(0.24, 0.09) * r, 0.0, Color("7c0c1c"))
-		_shine(at + Vector2(-0.40, -0.36) * r, Vector2(0.24, 0.15) * r, -0.7, 1.3)
-		_shine(at + Vector2(-0.58, 0.02) * r, Vector2(0.07, 0.10) * r, 0.1, 0.9)
-
-
-func _lemon() -> void:
-	_at(MIDDLE, 43)
-	var skin := Color("f2c21c")
-	_line([Vector2(0.26, -0.72), Vector2(0.34, -0.90)], 0.08, Color("6b5a24"))
-	_leaf(Vector2(0.30, -0.78), Vector2(-0.50, -0.94), 0.17, Color("2f8a3f"), Color("a5dba0"))
-	_leaf(Vector2(0.32, -0.80), Vector2(0.88, -0.74), 0.13, Color("3a9a48"), Color("a5dba0"))
-	_blob([Vector2(0.28, -0.78), Vector2(0.56, -0.58), Vector2(0.76, -0.14), Vector2(0.62, 0.36), Vector2(0.20, 0.62), Vector2(-0.16, 0.66), Vector2(-0.42, 0.82), Vector2(-0.52, 0.68), Vector2(-0.62, 0.40), Vector2(-0.68, -0.06), Vector2(-0.44, -0.52), Vector2(0.0, -0.74)], skin)
-	for i in 60:  # pores in the rind
-		var spot := Vector2(0.02, -0.06) + Vector2.from_angle(_chance.randf() * TAU) * sqrt(_chance.randf()) * Vector2(0.60, 0.60)
-		draw_circle(spot, 0.013, Color("b9860e", 0.75))
-		draw_circle(spot + Vector2(-0.008, -0.010), 0.008, Color("fff3a8", 0.8))
-	_shine(Vector2(-0.22, -0.36), Vector2(0.20, 0.10), -0.7, 1.2)
-	_ellipse(Vector2(0.40, 0.50), Vector2(0.50, 0.48), 0.0, skin.darkened(0.06))  # half of another, cut open
-	draw_circle(Vector2(0.40, 0.50), 0.415, Color("fff6d0"))
-	for i in 9:
-		var a := TAU * i / 9.0 + 0.2
-		var wedge := PackedVector2Array([Vector2(0.40, 0.50) + Vector2.from_angle(a) * 0.05])
-		for k in 7:
-			wedge.append(Vector2(0.40, 0.50) + Vector2.from_angle(a + lerpf(-0.29, 0.29, k / 6.0)) * (0.365 if k in [1, 2, 3, 4, 5] else 0.33))
-		draw_colored_polygon(wedge, Color("ffd938"))
-		for k in 3:
-			var way := Vector2.from_angle(a + (k - 1) * 0.15)
-			draw_line(Vector2(0.40, 0.50) + way * 0.14, Vector2(0.40, 0.50) + way * (0.30 - absf(k - 1) * 0.02), Color("fff2a0"), 0.018)
-
-
-func _grapes() -> void:
-	_at(MIDDLE, 43)
-	_line([Vector2(0.04, -0.58), Vector2(0.10, -0.94)], 0.10, Color("6b4522"))
-	var curl := PackedVector2Array()
-	for i in 40:
-		var t := i / 39.0
-		curl.append(Vector2(0.16, -0.70) + Vector2(t * 0.52, -0.10 - 0.06 * t) + Vector2.from_angle(t * TAU * 1.9) * 0.10 * (1.0 - t * 0.5))
-	draw_polyline(curl, Color("5f8f34"), 0.035)
-	var order := [[-0.50, -0.30], [0.52, -0.30], [-0.26, -0.44], [0.28, -0.44], [0.0, -0.40], [-0.38, -0.04], [0.40, -0.04], [-0.14, -0.14], [0.14, -0.12], [-0.25, 0.20], [0.27, 0.20], [0.0, 0.14], [-0.12, 0.46], [0.15, 0.46], [0.02, 0.74]]
-	for i in order.size():
-		var at := Vector2(order[i][0], order[i][1] + 0.05)
-		draw_circle(at + Vector2(0.015, 0.03), 0.213, Color("2b0f3c"))
-		_dot(at, 0.20, [Color("7a35a4"), Color("6a2b94"), Color("8a44b4")][i % 3])
-		_arc(at, 0.145, 20, 100, 0.035, Color("d59cf0", 0.55))
-		_shine(at + Vector2(-0.07, -0.08), Vector2(0.06, 0.04), -0.7, 1.3)
-	var leaf := [Vector2(0.06, -0.62), Vector2(-0.14, -0.86), Vector2(-0.34, -0.80), Vector2(-0.48, -0.96), Vector2(-0.60, -0.74), Vector2(-0.86, -0.72), Vector2(-0.70, -0.50), Vector2(-0.74, -0.30), Vector2(-0.48, -0.36), Vector2(-0.28, -0.26), Vector2(-0.20, -0.46)]
-	_shape(leaf, Color("35933f"))
-	for tip: Vector2 in [Vector2(-0.44, -0.84), Vector2(-0.74, -0.68), Vector2(-0.62, -0.40), Vector2(-0.30, -0.36)]:
-		draw_line(Vector2(0.0, -0.63), tip, Color("a5dba0"), 0.022)
-
-
-func _watermelon() -> void:
-	_at(MIDDLE + Vector2(0, -3), 45)
-	var heart := Vector2(0, -0.42)
-	for layer: Array in [[1.28, Color("1f6b34")], [1.215, Color("58a84c")], [1.155, Color("e9f3cf")], [1.10, Color("e5344a")]]:
-		var slice := PackedVector2Array([heart + Vector2(0, -0.28 * (layer[0] / 1.28))])
-		for i in 31:
-			slice.append(heart + Vector2(0, -0.28) + Vector2.from_angle(lerpf(PI * 0.5 - 0.72, PI * 0.5 + 0.72, i / 30.0)) * layer[0] * 1.17)
-		_puff(slice, layer[1])
-	for i in 11:  # dark stripes on the rind
-		var a := lerpf(PI * 0.5 - 0.68, PI * 0.5 + 0.68, i / 10.0)
-		var way := Vector2.from_angle(a)
-		draw_line(heart + Vector2(0, -0.28) + way * 1.435, heart + Vector2(0, -0.28) + way.rotated(0.02) * 1.49, Color("0f4a22"), 0.05)
-	for i in 60:  # sugary flesh
-		var t := sqrt(_chance.randf())
-		var spot := heart + Vector2(0, -0.20) + Vector2.from_angle(PI * 0.5 + _chance.randf_range(-0.66, 0.66) * 0.95) * t * 1.18
-		draw_circle(spot, 0.016, Color("ff9a9c", 0.7))
-	for seed: Array in [[0.0, -0.20], [-0.17, 0.05], [0.18, 0.08], [0.0, 0.30], [-0.36, 0.33], [0.38, 0.32], [-0.18, 0.56], [0.19, 0.57], [-0.52, 0.52], [0.54, 0.50]]:
-		var at := Vector2(seed[0], seed[1] - 0.06)
-		var turn := atan2(at.x, 1.2) * -1.0
-		_ellipse(at, Vector2(0.050, 0.082), turn, Color("2a1512"))
-		draw_circle(at + Vector2(-0.014, -0.025), 0.015, Color("f5dcd0"))
-	_shine(Vector2(-0.10, -0.38), Vector2(0.05, 0.16), 0.5, 0.9)
 
 
 # --- Neon signs ---
