@@ -9,7 +9,8 @@ const Ladies := preload("silk_ladies.gd")
 const Scene := preload("silk_landscape.gd")
 const Extras := preload("mat_extras.gd")
 const Hills := preload("mat_hills.gd")
-const GOLD_MATS := {"cranes": [preload("lacquer_mat.gd"), Color("7c1722")], "tarot": [preload("tarot_mat.gd"), Color("191c56")]}
+const GOLD_MATS := {"cranes": [preload("lacquer_mat.gd"), Color("7c1722")]}
+const InkMat := preload("ink_mat.gd")
 const Cloud := preload("cloud_bank.gd")
 
 
@@ -45,7 +46,32 @@ func _init() -> void:
 		for ending: String in ["", "_wide"]:
 			if only.is_empty() or title + ending in only:
 				await _gold(title + ending, GOLD_MATS[title][0], GOLD_MATS[title][1], side if ending else SIZE)
+	for ending: String in ["", "_wide"]:
+		if only.is_empty() or "tarot" + ending in only:
+			await _ink("tarot" + ending, side if ending else SIZE)
 	quit()
+
+
+## Pen and ink, drawn double and shrunk.
+func _ink(title: String, size: Vector2) -> void:
+	var pixels := PIXELS if size == SIZE else Vector2i(PIXELS.y, PIXELS.x)
+	var view := SubViewport.new()
+	view.size = pixels * 2
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var art := InkMat.new()
+	art.kind = 99  # no tile's
+	art.room = size
+	art.scale = Vector2(view.size) / size
+	view.add_child(art)
+	root.add_child(view)
+	for frame in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	view.queue_free()
+	image.convert(Image.FORMAT_RGB8)
+	image.resize(pixels.x, pixels.y, Image.INTERPOLATE_LANCZOS)
+	_keep(title, image, size != SIZE)
 
 
 func _hills(sideways: bool) -> Node2D:

@@ -9,11 +9,11 @@ const MATS := {
 const FABRICS := {
 	"Foam": "", "Burlap": "burlap", "Cheesecloth": "cheesecloth", "Velvet": "velvet",
 	"Silk brocade": "brocade", "Leather": "leather", "Tatami": "tatami",
-	"Painted landscape": "landscape", "Painted ladies": "ladies", "Gold cranes": "cranes", "Casino table": "casino", "Star chart": "tarot",
+	"Painted landscape": "landscape", "Painted ladies": "ladies", "Gold cranes": "cranes", "Casino table": "casino", "Night tree": "tarot",
 }
 ## Mats that are one big picture, and its background. Each also has a *_wide picture for
 ## when the mat lies sideways. The chosen color is only used for the mat's edge.
-const PICTURE_MATS := {"landscape": Color("dfca92"), "ladies": Color("eee3c9"), "cranes": Color("7c1722"), "casino": Color("0f5f3c"), "tarot": Color("191c56")}
+const PICTURE_MATS := {"landscape": Color("dfca92"), "ladies": Color("eee3c9"), "cranes": Color("7c1722"), "casino": Color("0f5f3c"), "tarot": Color("201e2c")}
 ## Mats whose stitches take turns in these colors, instead of one that suits the mat.
 const THREADS := {"casino": [Color("d32f3c"), Color("16181d")]}
 ## The color of the tile's lower layer.
