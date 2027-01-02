@@ -3,6 +3,7 @@ extends Node2D
 
 const SIZE := Vector2(190, 250)
 const GOLD := Color("e9b949")
+const LINEN := 38.0  # threads across a card
 const FOAM := Color("f4efdf")
 
 var back := ""
@@ -504,3 +505,16 @@ func _playing_card() -> void:
 		draw_colored_polygon(line, cream)
 	draw_circle(middle, 7.5, GOLD)
 	draw_circle(middle, 4.8, cream)
+	_linen()
+
+
+## The pressed threads of a playing card, as on the linen tiles: a groove both ways, each
+## with a bright edge beside it.
+func _linen() -> void:
+	var step := 190.0 / LINEN
+	for k in range(-int(250 / step) - 1, int(440 / step) + 2):
+		for side: float in [-1.0, 1.0]:
+			var from := Vector2(k * step, 0)
+			var to := from + Vector2(250 * side, 250)
+			draw_line(from, to, Color(0.16, 0.0, 0.03, 0.17), step * 0.30)
+			draw_line(from + Vector2(step * 0.30, 0), to + Vector2(step * 0.30, 0), Color(1.0, 0.86, 0.80, 0.10), step * 0.18)

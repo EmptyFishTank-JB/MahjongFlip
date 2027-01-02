@@ -15,8 +15,9 @@ func _init() -> void:
 			continue
 		var art := Art.new()
 		art.back = back
-		art.scale = Vector2.ONE * 4  # shrunk afterward, for smooth edges
-		await _save(art, Vector2i(Art.SIZE * 4), Vector2i(Art.SIZE * 2), back, back == "flecks")
+		var fine := 2 if back == "Playing card" else 1  # its linen threads are thin
+		art.scale = Vector2.ONE * 4 * fine  # shrunk afterward, for smooth edges
+		await _save(art, Vector2i(Art.SIZE * 4 * fine), Vector2i(Art.SIZE * 2 * fine), back, back == "flecks")
 	if only.is_empty() or "Casino felt" in only:
 		var art: Node2D = load("res://tools/casino_back.gd").new()
 		art.scale = Vector2.ONE * 8

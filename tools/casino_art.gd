@@ -300,9 +300,11 @@ func _draw_special(which: int) -> void:
 		33: _court("J", NAVY, 3)
 		34:
 			_reel()
+			fruit_spot.y += 2.6
 			_cherries()
 		35:
 			_reel()
+			fruit_spot += Vector2(-3.8, 1.4)  # the pair is centered in the window
 			_lemon()
 		36:
 			_reel()
@@ -409,17 +411,17 @@ func _royal_flush() -> void:
 	_at(MIDDLE + Vector2(0, 6), 39)
 	var base := get_meta("at") as Transform2D
 	for i in 5:
-		var turn := deg_to_rad((i - 2) * 19.0)
+		var turn := deg_to_rad((2 - i) * 19.0)  # the ace on top at the left, the ten underneath at the right
 		var place := base * Transform2D(turn, Vector2(0, 0.86)) * Transform2D(0.0, Vector2(0, -0.98))
 		draw_set_transform_matrix(place)
 		set_meta("at", place)
 		draw_colored_polygon(_box(Vector2(-0.365, -0.58), Vector2(0.385, 0.60), 0.07), Color(0.1, 0.1, 0.16, 0.35))
 		draw_colored_polygon(_box(Vector2(-0.36, -0.57), Vector2(0.36, 0.57), 0.07), Color("3d4658"))
 		draw_colored_polygon(_box(Vector2(-0.34, -0.55), Vector2(0.34, 0.55), 0.06), CARD.lightened(0.45))
-		_letter(["10", "J", "Q", "K", "A"][i], Vector2(-0.19, -0.40), 0.20, SUIT_COLORS[1], _serif)
-		_suit(1, Vector2(-0.19, -0.17), 0.095, SUIT_COLORS[1])
+		_letter(["10", "J", "Q", "K", "A"][i], Vector2(0.19, -0.40), 0.20, SUIT_COLORS[1], _serif)
+		_suit(1, Vector2(0.19, -0.17), 0.095, SUIT_COLORS[1])
 		if i == 4:
-			_suit(1, Vector2(0.06, 0.13), 0.27, SUIT_COLORS[1])
+			_suit(1, Vector2(-0.06, 0.13), 0.27, SUIT_COLORS[1])
 	set_meta("at", base)
 	draw_set_transform_matrix(base)
 
