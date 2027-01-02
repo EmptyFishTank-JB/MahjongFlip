@@ -590,7 +590,7 @@ func check_faces() -> void:
 	for i: int in range(1, styles.size()) + [0]:
 		list.get_child(i).pressed.emit()
 		check(app._stat("look", "body", "ivory") == app.Looks.OWN_BODY.get(styles[i], body), "it comes on its own material: " + styles[i])
-		check(app.Tile._look.dark == (styles[i] in ["lacquer", "tarot"]), "light paint only goes on dark tiles: " + styles[i])
+		check(app.Tile._look.dark == (styles[i] == "lacquer"), "light paint only goes on dark tiles: " + styles[i])
 		check(app.Tile._faces.resource_path.ends_with("tile_faces%s.png" % ("_" + styles[i] if styles[i] != "" else "")), "face style is used: " + styles[i])
 		for frame in 4:
 			await process_frame

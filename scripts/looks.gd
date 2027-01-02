@@ -25,7 +25,7 @@ const BACKS := {
 	"Blossoms": Color("e79ab4"), "Crane": Color("17545c"), "Mountains": Color("5d5c7a"), "Jade": Color("2f8a68"),
 	"Night sky": Color("1b1240"), "Rosewood": Color("4a1d14"),
 	"Silk ladies": Color("e6dcc2"), "Scroll ladies": Color("e2d6b8"), "Landscape": Color("4c9a78"), "Black lacquer": Color("191517"), "Pink frosted glass": Color("f08fb0"),
-	"Playing card": Color("7d1220"), "Tarot": Color("20245f"), "Casino felt": Color("0f5f3c"),
+	"Playing card": Color("7d1220"), "Tarot": Color("1b1a22"), "Casino felt": Color("0f5f3c"),
 }
 ## The pictures on the tiles: assets/tile_faces*.png and, for the list of styles,
 ## assets/table/style_*.png. Add new ones at the end.
@@ -34,9 +34,9 @@ const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simpl
 const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch", "scroll_ladies": "rice_paper", "landscape": "old_ivory", "casino": "card_linen"}
 ## Sets that can't be on anything else: light paint would vanish on ivory. The player's
 ## own choice waits until they pick another set.
-const ONLY_BODY := {"lacquer": "lacquer", "tarot": "midnight"}
+const ONLY_BODY := {"lacquer": "lacquer"}
 ## Backs with a picture laid over a dark material, and which.
-const ON_DARK := {"Black lacquer": "lacquer", "Tarot": "midnight", "Casino felt": "felt"}
+const ON_DARK := {"Black lacquer": "lacquer", "Casino felt": "felt"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
@@ -49,7 +49,7 @@ const PICTURED := [
 	"Blossoms", "Crane", "Mountains", "Jade", "Night sky", "Playing card",
 ]
 ## Backs painted straight on to ivory, and which.
-const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory"}
+const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory", "Tarot": "ivory"}
 
 
 ## What the tiles are made of with this set, when the player chose `body`.
@@ -59,7 +59,7 @@ static func body_for(faces: String, body: String) -> String:
 
 ## The picture for the menu's buttons: a long tile of ivory, or of a dark set's own material.
 static func button_file(faces: String, back: String) -> String:
-	return "button_%s%s" % [{"lacquer": "dark_", "tarot": "midnight_"}.get(faces, ""), file_name(back)]
+	return "button_%s%s" % [{"lacquer": "dark_"}.get(faces, ""), file_name(back)]
 
 
 ## Where a back's pictures are, such as "great_wave".

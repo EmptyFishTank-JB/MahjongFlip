@@ -4,7 +4,7 @@ extends SceneTree
 
 const Looks := preload("res://scripts/looks.gd")
 const Art := preload("res://tools/back_art.gd")
-const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch", "rice_paper", "old_ivory", "lacquer", "milk_glass", "pink_milk_glass", "midnight", "felt", "card_linen"]  # the painted backs are made by painted/bake_painted.gd
+const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch", "rice_paper", "old_ivory", "lacquer", "milk_glass", "pink_milk_glass", "felt", "card_linen"]  # the painted backs are made by painted/bake_painted.gd
 
 
 func _init() -> void:

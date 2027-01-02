@@ -2,7 +2,6 @@ extends SceneTree
 ## Paints the sets with light paint on dark tiles, their backs and menu pictures, all
 ## with clear backgrounds. Run without --headless, then --import:
 ##   godot_console --path . --script res://tools/painted/bake_lacquer.gd
-## Add lacquer or tarot after `--` for just one.
 
 const CELL := Vector2(95, 125)
 const PIXELS := Vector2i(256, 336)
@@ -10,7 +9,6 @@ const WEAR := [0.0, 0.45, 0.85]
 ## For each set: its art, its corner marks, how many faces, and its back's kind and file.
 const SETS := {
 	"lacquer": [preload("lacquer_faces.gd"), preload("painted_marks.gd"), 42, 42, "black_lacquer"],
-	"tarot": [preload("tarot_faces.gd"), preload("tarot_marks.gd"), 43, 43, "tarot"],
 }
 
 var _title := ""

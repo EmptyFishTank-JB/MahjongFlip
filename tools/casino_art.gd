@@ -61,6 +61,24 @@ func _mark(text: String, right: bool, color: Color) -> void:
 	super(text, right, _ink() if kind < 27 else color)
 
 
+func _flower_mark(spot: Vector2) -> void:  # a lotus
+	var root := spot + Vector2(0, 5.6)
+	for petal: Array in [[-1.18, 10.0, 2.5, 0], [1.18, 10.0, 2.5, 0], [-0.62, 11.2, 3.0, 1], [0.62, 11.2, 3.0, 1], [0.0, 12.2, 3.3, 2]]:
+		var way := Vector2.UP.rotated(petal[0])
+		var out := way.orthogonal() * float(petal[2])
+		for layer: Array in [[1.0, [Color("a81f63"), Color("c93a7f"), Color("e0588f")][petal[3]]], [0.62, [Color("dc5f97"), Color("ee83ae"), Color("ffb3cb")][petal[3]]]]:
+			var line := PackedVector2Array()
+			for i in 15:
+				var t := i / 14.0
+				line.append(root + way * float(petal[1]) * lerpf(1.0 - layer[0], 1.0, t) * (1.0 if layer[0] == 1.0 else 0.94) + out * layer[0] * sin(PI * pow(t, 0.85)))
+			for i in range(13, 0, -1):
+				var t := i / 14.0
+				line.append(root + way * float(petal[1]) * lerpf(1.0 - layer[0], 1.0, t) * (1.0 if layer[0] == 1.0 else 0.94) - out * layer[0] * sin(PI * pow(t, 0.85)))
+			draw_colored_polygon(line, layer[1])
+	for side: float in [-1.0, 1.0]:
+		draw_colored_polygon(PackedVector2Array([root + Vector2(0, -0.6), root + Vector2(side * 5, -0.4), root + Vector2(side * 9, 0.4), root + Vector2(side * 4.5, 2.0), root + Vector2(0, 1.6)]), Color("2f8a3f"))
+
+
 func _ink() -> Color:
 	return [NAVY, RUBY, SUIT_COLORS[kind % 9 % 4]][kind / 9]
 

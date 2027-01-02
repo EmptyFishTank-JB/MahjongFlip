@@ -28,10 +28,7 @@ func _draw() -> void:
 	elif bare:
 		return
 	elif kind < 38:  # a blossom, as any two flowers make a pair
-		var spot := Vector2(-MARK_EDGE + 9, MARK_Y + 1) / fit
-		for i in 5:
-			_dot(spot + Vector2.from_angle(TAU * i / 5.0 - PI / 2) * 5.6, 4.4, PINK)
-		_dot(spot, 3.0, GOLD)
+		_flower_mark(Vector2(-MARK_EDGE + 9, MARK_Y + 1) / fit)
 		_mark(str(kind - 33), true, RED)
 	else:
 		_mark(str(kind - 37), false, INK)
@@ -179,3 +176,10 @@ func _eye(center: Vector2, radius: float, color: Color) -> void:
 	draw_circle(center + Vector2(0, radius * 0.02), radius * 0.52, Color("17110f"))
 	draw_circle(center + Vector2(-radius, -radius) * 0.34, radius * 0.28, Color.WHITE)
 	draw_circle(center + Vector2(radius, radius) * 0.32, radius * 0.13, Color(1, 1, 1, 0.7))
+
+
+## The small sign in the corner of every flower.
+func _flower_mark(spot: Vector2) -> void:
+	for i in 5:
+		_dot(spot + Vector2.from_angle(TAU * i / 5.0 - PI / 2) * 5.6, 4.4, PINK)
+	_dot(spot, 3.0, GOLD)
