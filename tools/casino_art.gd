@@ -58,7 +58,10 @@ func _draw_pip(suit: int, at: Vector2, r: float, row: int) -> void:
 
 ## The corner numbers take the color of their suit.
 func _mark(text: String, right: bool, color: Color) -> void:
-	super(text, right, _ink() if kind < 27 else color)
+	if kind in [31, 32, 33]:
+		_court_marks(text)
+	else:
+		super(text, right, _ink() if kind < 27 else color)
 
 
 func _flower_mark(spot: Vector2) -> void:  # a lotus
@@ -452,76 +455,240 @@ func _stacks() -> void:
 
 
 ## A court card: the crown or cap it wears over a big letter, between two suits.
+## King, Queen and Jack as on a real card: the same whichever way up. Everything is drawn
+## twice, the second time turned half round the middle of the tile.
 func _court(letter: String, color: Color, which: int) -> void:
-	_at(MIDDLE, 46)
-	var frame := _box(Vector2(-0.80, -0.20), Vector2(0.80, 1.0), 0.14)
-	_puff(frame, color)
-	_closed(_box(Vector2(-0.735, -0.135), Vector2(0.735, 0.935), 0.10), 0.03, METAL)
-	for i in 5:  # a fine lozenge pattern in the cloth
-		for k in 9:
-			var spot := Vector2(-0.64 + k * 0.16, -0.02 + i * 0.21 + (0.105 if k % 2 else 0.0))
-			if spot.y < 0.9:
-				_closed(PackedVector2Array([spot + Vector2(0, -0.045), spot + Vector2(0.035, 0), spot + Vector2(0, 0.045), spot + Vector2(-0.035, 0)]), 0.012, color.lightened(0.28))
-	var tall := 0.66 if letter == "Q" else 0.80  # its tail hangs low
-	var up := 0.05 if letter == "Q" else 0.0
-	_letter(letter, Vector2(0.025, 0.425 - up), tall, color.darkened(0.6))
-	_letter(letter, Vector2(0, 0.40 - up), tall, Color("ffe9b0"))
+	_size = 1.0
+	draw_colored_polygon(_box(Vector2(-28.5, -54.5), Vector2(28.5, 54.5), 3.0), color)
+	draw_colored_polygon(_box(Vector2(-27.3, -53.3), Vector2(27.3, 53.3), 2.2), METAL.lightened(0.15))
+	draw_colored_polygon(_box(Vector2(-26.3, -52.3), Vector2(26.3, 52.3), 1.6), Color("fbf4e2"))
+	for half in 2:
+		_chance.seed = 7
+		draw_set_transform(Vector2.ZERO, PI * half)
+		match letter:
+			"K": _king()
+			"Q": _queen()
+			"J": _jack()
+		_suit(which, Vector2(-19.6, -45.0), 4.9, color)
+	for half in 2:  # the sash where the two halves meet
+		draw_set_transform(Vector2.ZERO, PI * half)
+		draw_colored_polygon(PackedVector2Array([Vector2(-26.3, 5.6), Vector2(26.3, -12.8), Vector2(26.3, -9.2), Vector2(-26.3, 9.2)]), METAL)
+		draw_colored_polygon(PackedVector2Array([Vector2(-26.3, 6.9), Vector2(26.3, -11.5), Vector2(26.3, -9.2), Vector2(-26.3, 9.2)]), color.darkened(0.15))
+	for half in 2:
+		draw_set_transform(Vector2.ZERO, PI * half)
+		for k in 3:
+			var at := Vector2(21.0 - k * 7.0, 0) * Vector2(1, 0) + Vector2(0, -(21.0 - k * 7.0) * 0.35)
+			draw_circle(at, 1.5, METAL.lightened(0.35))
+			draw_circle(at, 0.8, color)
+	draw_set_transform(Vector2.ZERO)
+	_star(Vector2.ZERO, 3.2, METAL.lightened(0.4), 8, 0.5)
+
+
+func _court_marks(label: String) -> void:
+	if bare:
+		return
+	var which := kind - 31
+	var color: Color = [RUBY, FELT, NAVY][which]
+	var size := roundi(MARK_TALL / fit / HEIGHTS.clear[1])
+	_size = 1.0
+	for half in 2:
+		var place := func(at: Vector2) -> void: draw_set_transform(at.rotated(PI * half), PI * half)
+		var letter: String = ["K", "Q", "J"][which]
+		var wide := CLEAR_NUMBERS.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var squash := minf(1.0, 13.0 / wide)
+		draw_set_transform(Vector2(-36.6, -47.5).rotated(PI * half), PI * half, Vector2(squash, 1))
+		_glyph(letter, Vector2.ZERO, size, color, 3, CLEAR_NUMBERS)
+		draw_set_transform(Vector2.ZERO, PI * half)
+		_suit(which + 1, Vector2(-36.6, -29.5), 5.6, color)
+		place.call(Vector2(36.8, -49.0))  # the tile's own letter
+		_glyph(label, Vector2.ZERO, roundi(size * 0.62), color, 2, CLEAR_NUMBERS)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Cloth that ends where the other half begins.
+func _cloth(points: Array, color: Color, smooth := false) -> void:
+	var half := PackedVector2Array([Vector2(-26.3, -52.3), Vector2(26.3, -52.3), Vector2(26.3, -9.0), Vector2(-26.3, 9.0)])
+	for part: PackedVector2Array in Geometry2D.intersect_polygons(_smooth(points) if smooth else PackedVector2Array(points), half):
+		_puff(part, color)
+
+
+const SKIN := Color("f6d3b4")
+const LINE := Color("4a2c22")
+
+
+func _face(at: Vector2, hair: Color, iris: Color, soft: bool) -> void:
+	_blob([at + Vector2(-7.0, -5.5), at + Vector2(0, -8.6), at + Vector2(7.0, -5.5), at + Vector2(7.2, 0.5), at + Vector2(4.8, 6.2), at + Vector2(0, 9.0), at + Vector2(-4.8, 6.2), at + Vector2(-7.2, 0.5)], SKIN)
 	for side: float in [-1.0, 1.0]:
-		var at := Vector2(side * 0.56, 0.03 if side < 0 else 0.77)
-		_suit(which, at, 0.125, Color("fff6e0"), 0.0 if side < 0 else PI)
-	match letter:
-		"K": _crown([Vector2(-0.66, -0.66), Vector2(-0.34, -0.84), Vector2(0, -0.90), Vector2(0.34, -0.84), Vector2(0.66, -0.66)], RUBY, true)
-		"Q": _crown([Vector2(-0.56, -0.58), Vector2(-0.29, -0.74), Vector2(0, -0.90), Vector2(0.29, -0.74), Vector2(0.56, -0.58)], Color("2aa468"), false)
-		"J": _cap()
+		var eye := at + Vector2(side * 3.2, -0.6)
+		for k in 3:
+			_tint(at + Vector2(side * 4.5, 3.0), 2.1 - k * 0.45, Color("ee8f7c", 0.20))
+		var white := PackedVector2Array()
+		for i in 9:
+			white.append(eye + Vector2(lerpf(-1.9, 1.9, i / 8.0), -1.25 * sin(PI * i / 8.0)))
+		for i in range(7, 0, -1):
+			white.append(eye + Vector2(lerpf(-1.9, 1.9, i / 8.0), 0.75 * sin(PI * i / 8.0)))
+		draw_colored_polygon(white, Color("fffaf2"))
+		draw_circle(eye + Vector2(0, -0.2), 0.95, iris)
+		draw_circle(eye + Vector2(0, -0.2), 0.5, LINE)
+		draw_circle(eye + Vector2(-0.3, -0.55), 0.25, Color.WHITE)
+		var lid := PackedVector2Array()
+		for i in 9:
+			lid.append(eye + Vector2(lerpf(-2.1, 2.2, i / 8.0) * 1.0, -1.35 * sin(PI * i / 8.0)))
+		draw_polyline(lid, LINE, 0.62 if soft else 0.5)
+		if soft:
+			draw_line(eye + Vector2(side * 1.9, -0.3), eye + Vector2(side * 2.9, -1.1), LINE, 0.45)
+		var brow := PackedVector2Array()
+		for i in 9:
+			brow.append(eye + Vector2(side * lerpf(-1.7, 2.3, i / 8.0), -3.0 - 0.75 * sin(PI * (i / 8.0) * 0.85)))
+		draw_polyline(brow, hair.darkened(0.35), 0.55 if soft else 0.8)
+	draw_polyline(PackedVector2Array([at + Vector2(0.5, -0.4), at + Vector2(0.95, 2.2), at + Vector2(0.1, 2.8), at + Vector2(-0.6, 2.6)]), Color("b97a5c"), 0.45)
+	draw_colored_polygon(_smooth([at + Vector2(-1.9, 4.7), at + Vector2(-0.7, 4.25), at + Vector2(0, 4.45), at + Vector2(0.7, 4.25), at + Vector2(1.9, 4.7), at + Vector2(0, 5.7)]), Color("cc4f4a") if soft else Color("bf6a58"))
+	draw_polyline(PackedVector2Array([at + Vector2(-2.1, 4.6), at + Vector2(-0.8, 4.9), at + Vector2(0.8, 4.9), at + Vector2(2.1, 4.6)]), Color("7c2f2c"), 0.35)
 
 
-func _crown(tips: Array, gem: Color, cross: bool) -> void:
-	var line := PackedVector2Array([Vector2(-0.50, -0.20)])
-	for i in tips.size():
-		line.append(tips[i])
-		if i < tips.size() - 1:
-			line.append(Vector2((tips[i].x + tips[i + 1].x) / 2.0 * 0.94, -0.50))
-	line.append(Vector2(0.50, -0.20))
-	draw_colored_polygon(PackedVector2Array([Vector2(-0.44, -0.28), Vector2(-0.40, -0.56), Vector2(0, -0.66), Vector2(0.40, -0.56), Vector2(0.44, -0.28)]), gem.darkened(0.45))  # its lining
-	_puff(line, METAL)
-	_closed(line, 0.022, METAL.darkened(0.5))
-	for tip: Vector2 in tips:
-		if cross and tip.x == 0.0:
-			_line([tip + Vector2(0, 0.03), tip + Vector2(0, -0.13)], 0.06, METAL)
-			_line([tip + Vector2(-0.065, -0.055), tip + Vector2(0.065, -0.055)], 0.055, METAL)
-		else:
-			_dot(tip, 0.065, Color("fbf6ec") if not cross else METAL)
-			draw_arc(tip, 0.065, 0, TAU, 20, METAL.darkened(0.4), 0.015)
-	_puff(_box(Vector2(-0.54, -0.33), Vector2(0.54, -0.16), 0.05), METAL.lightened(0.08))
-	for i in 5:
-		var at := Vector2((i - 2) * 0.20, -0.245)
-		if i % 2 == 0:
-			_suit(3, at, 0.072, gem)
-		else:
-			_dot(at, 0.045, Color("fbf6ec"))
-	_suit(3, Vector2(0, -0.58), 0.10, gem)
-	_shine(Vector2(-0.34, -0.40), Vector2(0.09, 0.03), -0.5, 0.8)
+func _tint(at: Vector2, r: float, color: Color) -> void:
+	draw_circle(at, r, color)
 
 
-func _cap() -> void:  # the Jack's velvet cap and its long feather
-	var plume := PackedVector2Array()
-	for i in 21:
-		var t := i / 20.0
-		plume.append(Vector2(0.30, -0.34).bezier_interpolate(Vector2(0.50, -0.80), Vector2(0.10, -1.08), Vector2(-0.52, -0.86), t))
-	for i in range(1, 21):
-		var way := (plume[i] - plume[i - 1]).normalized()
-		var long := 0.21 * sin(PI * pow(i / 20.0, 0.8)) + 0.05
+func _hand(at: Vector2, turn: float, cuff: Color) -> void:
+	var way := Vector2.from_angle(turn)
+	_ellipse(at - way * 3.6, Vector2(2.2, 3.4), turn, cuff)
+	_ellipse(at, Vector2(3.0, 2.5), turn, SKIN)
+	for k in 3:
+		var p := at + way * 1.3 + way.orthogonal() * (k - 1) * 1.4
+		draw_line(p - way * 0.8, p + way * 1.3, Color("b97a5c"), 0.35)
+
+
+func _robe(main: Color, other: Color) -> void:
+	_cloth([Vector2(-26.3, 12), Vector2(-26.3, -4), Vector2(-20, -13), Vector2(-9, -17.5), Vector2(9, -17.5), Vector2(20, -13), Vector2(26.3, -4), Vector2(26.3, 12)], main)
+	for side: float in [-1.0, 1.0]:  # braid on the sleeves
+		for k in 3:
+			var from := Vector2(side * (15.5 + k * 3.4), -13.5 + k * 2.6)
+			var line := PackedVector2Array()
+			for i in 8:
+				var p := from + Vector2(side * sin(i * 0.5) * 1.4, i * 2.6)
+				if p.y < -p.x * 0.342 - 3.5:
+					line.append(p)
+			if line.size() > 1:
+				draw_polyline(line, METAL.lightened(0.15), 0.9)
+	_cloth([Vector2(-7.5, 12), Vector2(-8.5, -16), Vector2(0, -12), Vector2(8.5, -16), Vector2(7.5, 12)], other)
+	for row in 5:
+		for k in 3:
+			var p := Vector2((k - 1) * 4.6 + (2.3 if row % 2 else 0.0), -10.5 + row * 3.6)
+			if absf(p.x) < 6.2 and p.y < -p.x * 0.342 - 4.6:
+				_star(p, 1.25, METAL.lightened(0.2), 4, 0.4)
+
+
+func _king() -> void:
+	var hair := Color("8c6a4a")
+	_robe(RUBY, Color("24408a"))
+	for side: float in [-1.0, 1.0]:  # curls
+		for k in 4:
+			_dot(Vector2(side * (8.8 + (k % 2) * 1.1), -32.5 + k * 3.6), 2.9 - k * 0.15, hair)
+			_arc(Vector2(side * (8.8 + (k % 2) * 1.1), -32.5 + k * 3.6), 1.5, 0, 260, 0.45, hair.darkened(0.35))
+	_cloth([Vector2(-15.5, -13), Vector2(-9, -18.5), Vector2(0, -15), Vector2(9, -18.5), Vector2(15.5, -13), Vector2(10, -8), Vector2(0, -5.5), Vector2(-10, -8)], Color("fdfaf3"), true)  # ermine
+	for spot: Vector2 in [Vector2(-11.5, -12.8), Vector2(11.5, -12.8), Vector2(-7.4, -10), Vector2(7.4, -10)]:
+		_leaf(spot + Vector2(0, -1.5), spot + Vector2(0, 1.5), 0.6, NIGHT)
+	_face(Vector2(0, -28), hair, Color("4f7a9c"), false)
+	_blob([Vector2(-7.3, -26.5), Vector2(-5.4, -24.0), Vector2(-3.2, -24.6), Vector2(0, -25.0), Vector2(3.2, -24.6), Vector2(5.4, -24.0), Vector2(7.3, -26.5), Vector2(7.2, -19.5), Vector2(3.6, -12.8), Vector2(0, -10.2), Vector2(-3.6, -12.8), Vector2(-7.2, -19.5)], hair)  # beard
+	for k in 9:
+		var x := (k - 4) * 1.45
+		draw_polyline(PackedVector2Array([Vector2(x, -21.5), Vector2(x * 0.9 + 0.5, -18), Vector2(x * 0.55, -13.6 + absf(k - 4) * 0.6)]), (hair.lightened(0.3) if k % 2 else hair.darkened(0.3)), 0.45)
+	draw_colored_polygon(_smooth([Vector2(-1.9, -23.3), Vector2(0, -23.7), Vector2(1.9, -23.3), Vector2(0, -22.1)]), Color("bf6a58"))
+	for side: float in [-1.0, 1.0]:
+		_leaf(Vector2(0, -24.5), Vector2(side * 5.8, -23.2), 1.25, hair.lightened(0.12))
+	_blob([Vector2(-8.6, -35.2), Vector2(-9.0, -41.5), Vector2(-4, -45), Vector2(4, -45), Vector2(9.0, -41.5), Vector2(8.6, -35.2)], RUBY)
+	_shape([Vector2(-9.2, -34.6), Vector2(-11.6, -45.0), Vector2(-6.4, -40.2), Vector2(-4.6, -47.0), Vector2(0, -41.4), Vector2(4.6, -47.0), Vector2(6.4, -40.2), Vector2(11.6, -45.0), Vector2(9.2, -34.6)], METAL)
+	for tip: Vector2 in [Vector2(-11.6, -45.4), Vector2(-4.6, -47.4), Vector2(4.6, -47.4), Vector2(11.6, -45.4)]:
+		_dot(tip, 1.35, Color("f6f0df"))
+	draw_line(Vector2(0, -50.6), Vector2(0, -42.5), METAL.darkened(0.1), 1.5)
+	draw_line(Vector2(-2.4, -48.2), Vector2(2.4, -48.2), METAL.darkened(0.1), 1.5)
+	_band_of_gems(-36.0, 9.0, RUBY)
+	# his sword, upright
+	_shape([Vector2(19.6, -17), Vector2(19.8, -46), Vector2(21.4, -50.5), Vector2(23.0, -46), Vector2(23.2, -17)], Color("cfd9e6"))
+	draw_line(Vector2(21.4, -47), Vector2(21.4, -19), Color("8796ab"), 0.6)
+	draw_line(Vector2(16.6, -17.4), Vector2(25.6, -17.4), METAL, 2.2)
+	_hand(Vector2(21.0, -13.6), -PI * 0.55, Color("fdfaf3"))
+
+
+func _band_of_gems(y: float, half: float, gem: Color) -> void:
+	_puff(_box(Vector2(-half, y - 1.7), Vector2(half, y + 1.7), 1.2), METAL.lightened(0.12))
+	for k in 5:
+		_dot(Vector2((k - 2) * half * 0.42, y), 1.05, gem if k % 2 == 0 else Color("f6f0df"))
+
+
+func _queen() -> void:
+	var hair := Color("a8512c")
+	for side: float in [-1.0, 1.0]:  # long waves over her shoulders
+		_blob([Vector2(side * 2, -38), Vector2(side * 9.5, -35), Vector2(side * 11.8, -27), Vector2(side * 10.8, -20), Vector2(side * 13.6, -13.5), Vector2(side * 9.0, -9.5), Vector2(side * 5.5, -15), Vector2(side * 5.5, -28)], hair)
+	_robe(FELT, Color("8e1f3c"))
+	for side: float in [-1.0, 1.0]:
+		_blob([Vector2(side * 7.0, -33), Vector2(side * 10.8, -29), Vector2(side * 10.4, -21), Vector2(side * 13.2, -14), Vector2(side * 9.4, -9.6), Vector2(side * 7.2, -15), Vector2(side * 7.4, -24)], hair)
+		for k in 3:
+			draw_polyline(PackedVector2Array([Vector2(side * (7.8 + k), -31 + k), Vector2(side * (8.4 + k * 0.7), -22), Vector2(side * (9.2 + k), -15), Vector2(side * (9.2 + k * 0.7), -11.6)]), hair.lightened(0.28) if k == 1 else hair.darkened(0.3), 0.45)
+	_shape([Vector2(-2.8, -22), Vector2(2.8, -22), Vector2(3.8, -15.5), Vector2(0, -12.6), Vector2(-3.8, -15.5)], SKIN.darkened(0.05))
+	_face(Vector2(0, -28), hair, Color("3c7d5a"), true)
+	for side: float in [-1.0, 1.0]:  # parted hair
+		_blob([Vector2(0, -37.2), Vector2(side * 5.5, -36.2), Vector2(side * 8.8, -31.0), Vector2(side * 8.0, -26.5), Vector2(side * 6.3, -31.2), Vector2(side * 2.4, -34.4)], hair)
+		_dot(Vector2(side * 7.9, -24.3), 0.95, Color("f6f0df"))
+	for k in 7:  # pearls
+		var t := (k - 3) / 3.0
+		_dot(Vector2(t * 4.8, -15.2 + 2.4 * (1 - t * t)), 1.0, Color("f8f3e6"))
+	_suit_plain(Vector2(0, -10.2))
+	_shape([Vector2(-8.0, -36.2), Vector2(-10.2, -43.4), Vector2(-5.6, -40.4), Vector2(-4.0, -46.2), Vector2(0, -41.6), Vector2(4.0, -46.2), Vector2(5.6, -40.4), Vector2(10.2, -43.4), Vector2(8.0, -36.2)], METAL)
+	_shape([Vector2(-2.6, -41), Vector2(0, -49.8), Vector2(2.6, -41)], METAL.lightened(0.1))
+	for tip: Vector2 in [Vector2(-10.2, -44), Vector2(-4, -46.8), Vector2(0, -50.2), Vector2(4, -46.8), Vector2(10.2, -44)]:
+		_dot(tip, 1.25, Color("f8f3e6"))
+	_band_of_gems(-37.2, 8.0, FELT)
+	# a rose in her hand
+	draw_polyline(PackedVector2Array([Vector2(18.6, -14), Vector2(19.6, -24), Vector2(19.0, -32)]), Color("2c7a40"), 1.1)
+	_leaf(Vector2(19.4, -22), Vector2(25.2, -26), 1.6, Color("2f8a46"))
+	_leaf(Vector2(19.5, -25), Vector2(14.2, -28.6), 1.4, Color("2f8a46"))
+	for k in 6:
+		_dot(Vector2(19, -35.8) + Vector2.from_angle(TAU * k / 6 + 0.3) * 2.9, 2.5, Color("d63a4c"))
+	_dot(Vector2(19, -35.8), 2.7, Color("e85a68"))
+	_arc(Vector2(19, -35.8), 1.5, 20, 290, 0.55, Color("8c1626"))
+	_hand(Vector2(18.4, -15.2), -PI * 0.6, Color("fdfaf3"))
+
+
+func _suit_plain(at: Vector2) -> void:  # her pendant
+	_dot(at, 1.7, METAL)
+	_dot(at, 1.0, Color("35a06c"))
+
+
+func _jack() -> void:
+	var hair := Color("d9a441")
+	for side: float in [-1.0, 1.0]:  # a page's bob, turned under
+		_blob([Vector2(side * 2, -38), Vector2(side * 9.2, -36), Vector2(side * 11.4, -28), Vector2(side * 11.6, -20.4), Vector2(side * 7.4, -18.4), Vector2(side * 5, -24)], hair)
+		for k in 3:
+			draw_polyline(PackedVector2Array([Vector2(side * (7.6 + k * 1.1), -33 + k), Vector2(side * (8.4 + k), -26), Vector2(side * (8.2 + k * 0.9), -20.2)]), hair.lightened(0.3) if k == 1 else hair.darkened(0.28), 0.45)
+	_robe(NAVY, Color("b9852a"))
+	_shape([Vector2(-2.8, -22), Vector2(2.8, -22), Vector2(3.6, -16), Vector2(0, -14), Vector2(-3.6, -16)], SKIN.darkened(0.05))
+	for side: float in [-1.0, 1.0]:  # a wide white collar
+		_shape([Vector2(0, -14.0), Vector2(side * 3.6, -18.2), Vector2(side * 11.5, -15.4), Vector2(side * 9.5, -9.4), Vector2(side * 2.2, -10.0)], Color("fdfaf3"))
+	_face(Vector2(0, -28), hair, Color("3f6ca8"), false)
+	_blob([Vector2(-8.4, -29.5), Vector2(-8.4, -35.2), Vector2(0, -38), Vector2(8.4, -35.2), Vector2(8.4, -29.5), Vector2(6.4, -32.4), Vector2(2.2, -33.2), Vector2(-1.8, -32.2), Vector2(-6.0, -33.0)], hair)
+	_blob([Vector2(-9.8, -36.0), Vector2(-12.2, -41.4), Vector2(-6, -46.4), Vector2(3, -46.6), Vector2(11.2, -42.8), Vector2(9.8, -36.0)], NAVY.lightened(0.08))
+	for x: float in [-5.5, -0.5, 4.8]:
+		draw_polyline(PackedVector2Array([Vector2(x * 0.7, -37), Vector2(x, -41), Vector2(x * 0.72, -45.4)]), NAVY.darkened(0.35), 0.6)
+	_band_of_gems(-36.4, 9.6, NAVY)
+	var quill := []
+	for i in 12:
+		quill.append(Vector2(7.2, -38).bezier_interpolate(Vector2(9.5, -50), Vector2(17, -52), Vector2(23.2, -42.5), i / 11.0))
+	for i in range(1, 12):
+		var way: Vector2 = ((quill[i] as Vector2) - quill[i - 1]).normalized()
 		for side: float in [-1.0, 1.0]:
-			_leaf(plume[i - 1], plume[i - 1] + (way * 0.75 + way.orthogonal() * side).normalized() * long, 0.030, Color("d9e6f5") if i % 3 else Color("9fc0e6"))
-	draw_polyline(plume, Color("6d93c2"), 0.03)
-	_blob([Vector2(-0.52, -0.26), Vector2(-0.60, -0.50), Vector2(-0.30, -0.68), Vector2(0.10, -0.62), Vector2(0.46, -0.52), Vector2(0.52, -0.28), Vector2(0, -0.24)], Color("3a73c8"))
-	for x: float in [-0.34, -0.10, 0.16]:
-		draw_polyline(_smooth([Vector2(x * 0.7, -0.63), Vector2(x * 1.15, -0.46), Vector2(x * 1.2, -0.28)]).slice(0, 17), Color("204a8c"), 0.025)
-	_puff(_box(Vector2(-0.58, -0.34), Vector2(0.58, -0.17), 0.07), METAL)
-	for i in 5:
-		_dot(Vector2((i - 2) * 0.21, -0.255), 0.04, Color("fbf6ec"))
-	_dot(Vector2(0.30, -0.36), 0.095, METAL)
-	_dot(Vector2(0.30, -0.36), 0.055, RUBY)
+			_leaf(quill[i], (quill[i] as Vector2) + (way * 0.8 + way.orthogonal() * side) * 3.0 * sin(PI * (0.18 + i / 15.0)), 0.75, Color("f4f6fb") if i % 2 else Color("c5d6f0"))
+	draw_polyline(PackedVector2Array(quill), NAVY.lightened(0.25), 0.5)
+	_dot(Vector2(7.2, -37.4), 1.9, METAL)
+	_dot(Vector2(7.2, -37.4), 1.1, RUBY)
+	# a rolled letter
+	_shape([Vector2(15.6, -29), Vector2(22.4, -29), Vector2(22.4, -12.5), Vector2(15.6, -12.5)], Color("f7e9c6"))
+	for y: float in [-29.0, -12.5]:
+		_puff(_box(Vector2(14.4, y - 1.5), Vector2(23.6, y + 1.5), 1.4), Color("ecd6a2"))
+	for k in 4:
+		draw_line(Vector2(17, -25.6 + k * 2.1), Vector2(21 - (k % 2) * 1.2, -25.6 + k * 2.1), Color("8a6a44"), 0.45)
+	_hand(Vector2(18.8, -15.2), -PI * 0.55, Color("fdfaf3"))
 
 
 func _cherries() -> void:
