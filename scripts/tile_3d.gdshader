@@ -2,6 +2,7 @@ shader_type spatial;
 
 const float SEAM = -0.07;  // the ivory is above this, the back below
 const float BOTTOM = -0.29;
+const float CARD = 0.19;  // how high a card cast in resin lies; any deeper and its picture slides out of sight
 const vec3 IVORY = vec3(0.940, 0.896, 0.775);  // the faces' own background, as light
 
 uniform sampler2D faces : source_color, filter_linear_mipmap_anisotropic;
@@ -21,6 +22,7 @@ uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D flecks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool glitter = false;
 uniform sampler2D back_body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool clear_body = false;  // a card cast in clear resin, in place of the ivory
 uniform bool dark = false;  // light paint laid over black lacquer
 uniform bool jade = false;  // a band of jade let in all the way round
 
@@ -39,6 +41,14 @@ vec2 wrap(vec3 at, vec3 n) {
 	vec3 a = abs(n);
 	vec2 uv = a.y > 0.6 ? at.xz : (a.x > a.z ? vec2(at.y + 0.4, at.z) : at.xy);
 	return uv / 1.3 + 0.5;
+}
+
+// How far that moves for a small step across the tile. Textures are read with steps worked
+// out like this, because where the tile bends the graphics chip's own guess can be wildly
+// off, and it then reads a tiny blurred copy of the picture: dark dashes round the edge.
+vec2 wrap_step(vec3 by, vec3 n) {
+	vec3 a = abs(n);
+	return (a.y > 0.6 ? by.xz : (a.x > a.z ? by.yz : by.xy)) / 1.3;
 }
 
 float cloud(vec2 p) {
@@ -70,7 +80,7 @@ vec3 frosted(vec3 n) {
 }
 
 // Looks into the resin to the picture stuck on the back of the ivory.
-vec3 resin(vec3 n) {
+vec3 resin(vec3 n, vec2 across, vec2 down) {
 	// Rounded edges would show slivers of the picture twice, so they bend it less.
 	bool top = n.y < -0.25;
 	vec3 way = refract(ray, top ? normalize(vec3(n.x * 0.12, n.y, n.z * 0.12)) : n, 0.67);
@@ -79,7 +89,7 @@ vec3 resin(vec3 n) {
 	if (way.y > 0.02) {
 		vec2 hit = local.xz + way.xz * (SEAM - local.y) / way.y;
 		if (top && abs(hit.x) < inside.x && abs(hit.y) < inside.y) {
-			seen = texture(picture, vec2(-hit.x, hit.y) / size + 0.5).rgb;  // the tile turns over sideways
+			seen = textureGrad(picture, vec2(-hit.x, hit.y) / size + 0.5, across, down).rgb;  // the tile turns over sideways
 		} else {
 			// past the edge, the wall only catches the picture's colors
 			vec2 near = clamp(hit, -inside * 0.9, inside * 0.9);
@@ -100,49 +110,84 @@ vec3 resin(vec3 n) {
 	return mix(seen, vec3(1.0), 0.03 + 0.7 * rim * rim + 0.09 * sheen * step(n.y, -0.9));
 }
 
+// Looks down into the resin to the card lying just under the top.
+vec3 card(vec3 n, vec2 across, vec2 down) {
+	bool top = n.y > 0.25;
+	// Rounded edges would show slivers of the card twice, so they bend it less.
+	vec3 way = refract(ray, top ? normalize(vec3(n.x * 0.12, n.y, n.z * 0.12)) : n, 0.67);
+	vec2 inside = size * 0.5 - 0.012;
+	vec3 glass = mix(vec3(0.60, 0.66, 0.68), vec3(0.80, 0.85, 0.86), smoothstep(SEAM, CARD, local.y));  // light through the clear edge
+	vec3 seen = glass;
+	if (way.y < -0.02 && local.y > CARD) {
+		vec2 hit = local.xz + way.xz * (CARD - local.y) / way.y;
+		if (top && abs(hit.x) < inside.x && abs(hit.y) < inside.y) {
+			seen = textureGrad(faces, (cell + clamp(hit / size + 0.5, 0.01, 0.99)) / cells, across / cells, down / cells).rgb;
+		}
+	}
+	if (!top) {
+		seen = mix(vec3(0.95, 0.93, 0.87), seen, smoothstep(0.006, 0.014, abs(local.y - CARD)));  // the card's own edge
+	}
+	float rim = 1.0 - clamp(dot(n, -ray), 0.0, 1.0);
+	float slant = local.x * 0.8 - local.z * 0.6;
+	float sheen = smoothstep(-0.34, -0.30, slant) * (1.0 - smoothstep(-0.20, -0.16, slant)) + 0.6 * smoothstep(-0.13, -0.10, slant) * (1.0 - smoothstep(-0.08, -0.05, slant));
+	return mix(seen, vec3(1.0), 0.02 + 0.6 * rim * rim + 0.07 * sheen * step(0.9, n.y));
+}
+
 void fragment() {
 	vec3 n = normalize(facing);
+	vec3 right_by = dFdx(local);
+	vec3 down_by = dFdy(local);
+	vec2 across = right_by.xz / size;
+	vec2 down = down_by.xz / size;
 	vec2 grain = wrap(local, n);
+	vec2 grain_x = wrap_step(right_by, n);
+	vec2 grain_y = wrap_step(down_by, n);
 	if (veined) {
-		grain = mat2(vec2(cos(cut.z), sin(cut.z)), vec2(-sin(cut.z), cos(cut.z))) * grain + cut.xy;
+		mat2 turn = mat2(vec2(cos(cut.z), sin(cut.z)), vec2(-sin(cut.z), cos(cut.z)));
+		grain = turn * grain + cut.xy;
+		grain_x = turn * grain_x;
+		grain_y = turn * grain_y;
 	}
 	if (varied) {
 		grain += cut.xy;
 	}
-	vec3 material = texture(body, grain).rgb;
+	vec3 material = textureGrad(body, grain, grain_x, grain_y).rgb;
 	if (veined) {
 		material = mix(material, material * material, cut.w);  // deepens the veins most
 	}
 	bool clear = false;
 	bool polished = false;
 	ALBEDO = material;
-	if (n.y > 0.6) {
+	if (clear_body && local.y >= SEAM) {
+		ALBEDO = card(n, across, down);
+		clear = true;
+	} else if (n.y > 0.6) {
 		vec2 uv = clamp(local.xz / size + 0.5, 0.01, 0.99);
-		vec4 paint = texture(faces, (cell + uv) / cells);
+		vec4 paint = textureGrad(faces, (cell + uv) / cells, across / cells, down / cells);
 		ALBEDO = dark ? mix(material, paint.rgb, paint.a) : min(paint.rgb / IVORY, vec3(1.0)) * material;
 		polished = dark;
 	} else if (local.y < SEAM) {
 		if (back_kind == 0) {
 			ALBEDO = back;
 		} else if (back_kind == 2) {
-			ALBEDO = texture(picture, wrap(local, n)).rgb;
+			ALBEDO = textureGrad(picture, wrap(local, n), wrap_step(right_by, n), wrap_step(down_by, n)).rgb;
 		} else if (back_kind == 3) {
-			ALBEDO = resin(n);
+			ALBEDO = resin(n, across, down);
 			clear = true;
 		} else if (back_kind == 4) {
-			ALBEDO = texture(back_body, grain).rgb;
+			ALBEDO = textureGrad(back_body, grain, grain_x, grain_y).rgb;
 			if (n.y < -0.6) {
 				vec2 uv = clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99);  // the tile turns over sideways
-				ALBEDO *= min(texture(picture, uv).rgb / IVORY, vec3(1.0));
+				ALBEDO *= min(textureGrad(picture, uv, across, down).rgb / IVORY, vec3(1.0));
 			}
 		} else if (back_kind == 6) {
 			ALBEDO = frosted(n);
 			polished = true;
 		} else if (back_kind == 5) {
-			ALBEDO = texture(back_body, grain).rgb;
+			ALBEDO = textureGrad(back_body, grain, grain_x, grain_y).rgb;
 			polished = true;
 			if (n.y < -0.6) {
-				vec4 paint = texture(picture, clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99));
+				vec4 paint = textureGrad(picture, clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99), across, down);
 				ALBEDO = mix(ALBEDO, paint.rgb, paint.a);
 			}
 		}

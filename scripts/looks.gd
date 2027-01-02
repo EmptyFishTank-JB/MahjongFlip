@@ -31,7 +31,7 @@ const BACKS := {
 ## assets/table/style_*.png. Add new ones at the end.
 const FACES := {"Traditional": "", "Traditional, clear numbers": "clear", "Simple": "simple", "Classic": "classic", "Animals": "animals", "Dim sum": "dim_sum", "Antique bone": "antique", "Butterscotch": "butterscotch", "Silk ladies": "silk_ladies", "Scroll ladies": "scroll_ladies", "Landscape": "landscape", "Black lacquer": "lacquer", "Casino": "casino", "Tarot": "tarot"}
 ## Sets made of their own material, which comes with them.
-const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch", "scroll_ladies": "rice_paper", "landscape": "old_ivory", "casino": "card_linen"}
+const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch", "scroll_ladies": "rice_paper", "landscape": "old_ivory", "casino": "card_linen", "tarot": "clear_resin"}
 ## Sets that can't be on anything else: light paint would vanish on ivory. The player's
 ## own choice waits until they pick another set.
 const ONLY_BODY := {"lacquer": "lacquer"}
@@ -40,7 +40,7 @@ const ON_DARK := {"Black lacquer": "lacquer"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
-const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble", "Aged bone": "aged_bone", "Butterscotch": "butterscotch", "Rice paper": "rice_paper", "Crackled ivory": "old_ivory", "Milk glass": "milk_glass", "Pink milk glass": "pink_milk_glass", "Card linen": "card_linen"}
+const BODIES := {"Ivory": "ivory", "Bone": "bone", "Maple": "maple", "Cherry": "cherry", "Marble": "marble", "Aged bone": "aged_bone", "Butterscotch": "butterscotch", "Rice paper": "rice_paper", "Crackled ivory": "old_ivory", "Milk glass": "milk_glass", "Pink milk glass": "pink_milk_glass", "Card linen": "card_linen", "Clear resin": "clear_resin"}
 ## Backs made of another material.
 const SOLID := ["Bamboo", "Rosewood"]
 ## Backs with a picture under clear resin.
@@ -86,7 +86,7 @@ static func dress(tile: GDScript, back: String, body: String) -> void:
 	if kind > 1 and kind < 6:
 		picture = load("res://assets/backs/%s.png" % file_name(back))
 	tile.set_look({
-		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "varied": body in OWN_BODY.values(), "back": BACKS[back], "back_kind": kind,
+		"body": load("res://assets/backs/%s.png" % ("ivory" if body == "clear_resin" else body)), "clear_body": body == "clear_resin", "veined": body == "marble", "varied": body in OWN_BODY.values(), "back": BACKS[back], "back_kind": kind,
 		"picture": picture, "glitter": back.ends_with("glitter"), "back_body": load("res://assets/backs/%s.png" % ON_DARK.get(back, PAINTED.get(back, "ivory"))), "dark": body in ONLY_BODY.values(), "jade": back == "Landscape",
 		"flecks": load("res://assets/backs/flecks.png"),
 	})
