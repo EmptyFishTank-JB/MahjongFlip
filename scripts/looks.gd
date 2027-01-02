@@ -36,7 +36,7 @@ const OWN_BODY := {"antique": "aged_bone", "butterscotch": "butterscotch", "scro
 ## own choice waits until they pick another set.
 const ONLY_BODY := {"lacquer": "lacquer"}
 ## Backs with a picture laid over a dark material, and which.
-const ON_DARK := {"Black lacquer": "lacquer", "Casino felt": "felt"}
+const ON_DARK := {"Black lacquer": "lacquer"}
 ## The light around picked tiles, in the order highlight.gdshader knows them.
 const HIGHLIGHTS := ["Gold", "Soft glow", "Jade", "Festival", "Rainbow", "Flames", "Ripples", "Starlight"]
 ## What the tiles are made of, in assets/backs.
@@ -46,7 +46,7 @@ const SOLID := ["Bamboo", "Rosewood"]
 ## Backs with a picture under clear resin.
 const PICTURED := [
 	"Clear glitter", "Ruby glitter", "Ocean glitter", "Koi pond", "Dragon", "Lanterns", "Great wave",
-	"Blossoms", "Crane", "Mountains", "Jade", "Night sky", "Playing card",
+	"Blossoms", "Crane", "Mountains", "Jade", "Night sky", "Playing card", "Casino felt",
 ]
 ## Backs painted straight on to ivory, and which.
 const PAINTED := {"Silk ladies": "ivory", "Scroll ladies": "ivory", "Landscape": "old_ivory", "Tarot": "ivory"}
@@ -87,6 +87,6 @@ static func dress(tile: GDScript, back: String, body: String) -> void:
 		picture = load("res://assets/backs/%s.png" % file_name(back))
 	tile.set_look({
 		"body": load("res://assets/backs/%s.png" % body), "veined": body == "marble", "varied": body in OWN_BODY.values(), "back": BACKS[back], "back_kind": kind,
-		"picture": picture, "glitter": back.ends_with("glitter"), "back_body": load("res://assets/backs/%s.png" % ON_DARK.get(back, PAINTED.get(back, "ivory"))), "dark": body in ONLY_BODY.values(), "jade": back == "Landscape", "soft": back == "Casino felt",
+		"picture": picture, "glitter": back.ends_with("glitter"), "back_body": load("res://assets/backs/%s.png" % ON_DARK.get(back, PAINTED.get(back, "ivory"))), "dark": body in ONLY_BODY.values(), "jade": back == "Landscape",
 		"flecks": load("res://assets/backs/flecks.png"),
 	})

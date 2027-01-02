@@ -11,7 +11,7 @@ func _init() -> void:
 	await process_frame
 	var only := OS.get_cmdline_user_args()  # names after `--` bake just those
 	for back: String in Looks.PICTURED + ["flecks"]:
-		if not only.is_empty() and back not in only:
+		if back == "Casino felt" or (not only.is_empty() and back not in only):
 			continue
 		var art := Art.new()
 		art.back = back
@@ -21,7 +21,7 @@ func _init() -> void:
 	if only.is_empty() or "Casino felt" in only:
 		var art: Node2D = load("res://tools/casino_back.gd").new()
 		art.scale = Vector2.ONE * 8
-		await _save(art, Vector2i(760, 1000), Vector2i(380, 500), "Casino felt", true)
+		await _save(art, Vector2i(760, 1000), Vector2i(380, 500), "Casino felt", false)
 	for kind in MATERIALS.size():
 		if not only.is_empty() and MATERIALS[kind] not in only:
 			continue

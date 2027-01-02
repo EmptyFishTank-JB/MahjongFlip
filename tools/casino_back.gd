@@ -2,8 +2,13 @@ extends "res://tools/printed_mat.gd"
 ## The print on the "Casino felt" tile back: the same either way up. Drawn 95 x 125.
 
 
+const Cloth := preload("res://assets/backs/felt.png")
+
+
 func _draw() -> void:
 	room = Vector2(95, 125)
+	draw_texture_rect(Cloth, Rect2(0, 0, 125, 125), false)
+	draw_set_transform(room * 0.045, 0.0, Vector2.ONE * 0.91)  # clear of the resin's edge
 	_frame()
 	var at := room / 2.0
 	var r := 29.0
