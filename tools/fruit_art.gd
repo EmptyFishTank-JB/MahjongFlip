@@ -2,6 +2,9 @@ extends "res://tools/picture_art.gd"
 ## Ripe fruit, painted with smooth light: every shape is a fine mesh, colored point by
 ## point as if the sun were at the top left.
 
+var fruit_spot := MIDDLE
+var fruit_size := 43.0
+
 const SUN := Vector3(-0.46, -0.58, 0.67)
 const SHEEN := Vector3(-0.27, -0.34, 0.90)  # halfway between the sun and the eye
 
@@ -108,7 +111,7 @@ func _along(points: Array, t: float) -> Vector2:
 # --- The four ---
 
 func _cherries() -> void:
-	_at(MIDDLE, 43)
+	_at(fruit_spot, fruit_size)
 	_true_leaf(Vector2(0.20, -0.84), Vector2(0.98, -0.50), 0.19, 0.16, Color("2c8a3c"))
 	_stem([Vector2(0.14, -0.88), Vector2(-0.02, -0.55), Vector2(-0.36, -0.28), Vector2(-0.42, 0.20)], 0.085, 0.052, Color("5f8f34"))
 	_stem([Vector2(0.18, -0.88), Vector2(0.24, -0.50), Vector2(0.46, -0.20), Vector2(0.43, 0.34)], 0.085, 0.052, Color("5f8f34"))
@@ -149,7 +152,7 @@ func _gleam(at: Vector2, r: float, strength: float, color: Color) -> void:
 
 
 func _lemon() -> void:
-	_at(MIDDLE, 43)
+	_at(fruit_spot, fruit_size)
 	_true_leaf(Vector2(0.42, -0.66), Vector2(-0.42, -0.90), 0.20, -0.14, Color("2c8a3c"), 0.0)
 	_true_leaf(Vector2(0.46, -0.66), Vector2(1.02, -0.28), 0.17, 0.16, Color("379a45"), 0.0)
 	var at := Vector2(-0.10, -0.06)
@@ -204,7 +207,7 @@ func _lemon() -> void:
 
 
 func _grapes() -> void:
-	_at(MIDDLE, 43)
+	_at(fruit_spot, fruit_size)
 	_stem([Vector2(0.20, -0.96), Vector2(0.12, -0.88), Vector2(0.08, -0.74), Vector2(0.06, -0.44)], 0.13, 0.08, Color("7a5230"))
 	_stem([Vector2(-0.10, -0.99), Vector2(0.02, -0.97), Vector2(0.26, -0.95), Vector2(0.36, -0.99)], 0.10, 0.12, Color("7a5230"))
 	var last := Vector2(0.16, -0.80)
@@ -272,7 +275,7 @@ func _vine_leaf() -> void:
 
 
 func _watermelon() -> void:
-	_at(MIDDLE + Vector2(0, -1), 43)
+	_at(fruit_spot + Vector2(0, 0.06) * fruit_size, fruit_size)
 	# a thick slice: its heart at the top, the rind curving below
 	var heart := Vector2(0.02, -0.92)
 	var reach := 1.52
@@ -308,7 +311,7 @@ func _watermelon() -> void:
 		var way := (p - heart).normalized() * _chance.randf_range(0.012, 0.045)
 		draw_line(p, p + way, Color("ffb0aa", 0.38) if i % 2 else Color("a80f2a", 0.28), _chance.randf_range(0.008, 0.016))
 	for pip: Array in [[0.50, 0.36], [0.30, 0.50], [0.69, 0.51], [0.50, 0.58], [0.16, 0.66], [0.84, 0.665], [0.355, 0.70], [0.635, 0.715], [0.24, 0.815], [0.50, 0.80], [0.765, 0.82]]:
-		var p: Vector2 = spot.call(pip[0], pip[1] * reach)
+		var p: Vector2 = spot.call(pip[0], (pip[1] - 0.065) * reach)
 		var way := (p - heart).normalized()
 		_soft_shade(p, Vector2(0.115, 0.080), 0.80, Color("8a0a22"), way.angle())
 		var drop := PackedVector2Array()

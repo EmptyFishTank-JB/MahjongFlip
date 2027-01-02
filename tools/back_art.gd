@@ -458,21 +458,21 @@ func _playing_card() -> void:
 	_fade(Color("b01c30"), Color("7a0f1e"))
 	_glow(Vector2(95, 125), 105, Color("e2485a", 0.5))
 	var cream := Color("f6ead0")
-	for line: Array in [[7.0, 3.4, cream], [13.0, 1.3, GOLD]]:
+	for line: Array in [[18.0, 3.2, cream], [24.0, 1.3, GOLD]]:
 		draw_rect(Rect2(Vector2.ONE * line[0], SIZE - Vector2.ONE * line[0] * 2), line[2], false, line[1])
 	for half in 2:
 		draw_set_transform(SIZE / 2, PI * half)
 		for row in 9:  # a trellis, with a small gem at each crossing
 			for col in 9:
 				var at := Vector2((col - 4) * 19.0, -(row * 12.9) - 0.01)
-				if (row + col) % 2 or absf(at.x) > 76 or at.y < -106:
+				if (row + col) % 2 or absf(at.x) > 58 or at.y < -92:
 					continue
 				for side: float in [-1.0, 1.0]:
 					var line := PackedVector2Array()
 					for k in 9:
 						var t := k / 8.0
 						line.append(at + Vector2(side * 19.0 * t, -12.9 * t + sin(t * TAU) * 2.0))
-					if absf(line[-1].x) < 78 and line[-1].y > -106:
+					if absf(line[-1].x) < 58 and line[-1].y > -92:
 						draw_polyline(line, Color(GOLD, 0.85), 1.1)
 				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3, 0), at + Vector2(0, 4), at + Vector2(-3, 0)]), cream)
 		draw_set_transform(Vector2.ZERO)

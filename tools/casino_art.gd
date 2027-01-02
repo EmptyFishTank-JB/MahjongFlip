@@ -298,10 +298,18 @@ func _draw_special(which: int) -> void:
 		31: _court("K", RUBY, 1)
 		32: _court("Q", FELT, 2)
 		33: _court("J", NAVY, 3)
-		34: _cherries()
-		35: _lemon()
-		36: _grapes()
-		37: _watermelon()
+		34:
+			_reel()
+			_cherries()
+		35:
+			_reel()
+			_lemon()
+		36:
+			_reel()
+			_grapes()
+		37:
+			_reel()
+			_watermelon()
 		38: _neon(0)
 		39: _neon(1)
 		40: _neon(2)
@@ -689,6 +697,39 @@ func _jack() -> void:
 	for k in 4:
 		draw_line(Vector2(17, -25.6 + k * 2.1), Vector2(21 - (k % 2) * 1.2, -25.6 + k * 2.1), Color("8a6a44"), 0.45)
 	_hand(Vector2(18.8, -15.2), -PI * 0.55, Color("fdfaf3"))
+
+
+# --- Slot reels ---
+
+## Where the reels are on the whole sheet, for the engraving: left, top, right, bottom, 0 to 1.
+static func reels() -> Array[Vector4]:
+	var list: Array[Vector4] = []
+	for which in range(34, 38):
+		var cell := Vector2(which % 8, which / 8)
+		var from := (cell + Vector2(0.5, 0.5) + Vector2(-32.9, -17.5) * 0.9 / SIZE) / Vector2(8, 6)
+		var to := (cell + Vector2(0.5, 0.5) + Vector2(32.9, 50.0) * 0.9 / SIZE) / Vector2(8, 6)
+		list.append(Vector4(from.x, from.y, to.x, to.y))
+	return list
+
+
+## The window of a slot machine, stopped with a fruit on the winning line.
+func _reel() -> void:
+	_at(MIDDLE, 46)
+	_puff(_box(Vector2(-0.90, -0.82), Vector2(0.90, 1.02), 0.17), METAL)
+	_puff(_box(Vector2(-0.865, -0.785), Vector2(0.865, 0.985), 0.145), RUBY)
+	_puff(_box(Vector2(-0.785, -0.705), Vector2(0.785, 0.905), 0.085), METAL.lightened(0.1))
+	var from := Vector2(-0.755, -0.675)
+	var to := Vector2(0.755, 0.875)
+	_net(24, 48, func(u: float, v: float) -> Vector2: return from + (to - from) * Vector2(u, v),
+		func(u: float, v: float, _p: Vector2) -> Color:  # a white drum, turning away above and below
+			var bend := absf(v * 2 - 1)
+			var c := Color("fffdf6").lerp(Color("d9cfbd"), smoothstep(0.35, 0.82, bend)).lerp(Color("6d6156"), smoothstep(0.74, 1.0, bend))
+			return c.darkened(0.13 * smoothstep(0.80, 1.0, absf(u * 2 - 1))))
+	for side: float in [-1.0, 1.0]:  # the winning line, pointed out from both sides
+		draw_line(Vector2(side * 0.75, 0.10), Vector2(0, 0.10), Color("d3202f", 0.6), 0.034)
+		_shape([Vector2(side * 0.875, -0.03), Vector2(side * 0.66, 0.10), Vector2(side * 0.875, 0.23)], METAL.lightened(0.2))
+	fruit_spot = MIDDLE + Vector2(0, 4.6)
+	fruit_size = 30.5
 
 
 # --- Neon signs ---

@@ -8,6 +8,7 @@ uniform vec2 step_size;  // one finished pixel
 uniform float wear = 0.0;  // paint rubbed off by years of play, 0 to 1
 uniform float cut = 1.0;  // how deep it's cut: 0 is only painted on
 uniform float keep_red = 0.0;  // how much less red paint wears, so it can still be seen
+uniform vec4 windows[4];  // left, top, right, bottom of places painted all over, even where they're as pale as the tile
 uniform float wet = 0.0;  // how uneven the paint is, like thin watercolor, 0 to 1
 
 float grain(vec2 p) {
@@ -32,6 +33,11 @@ float worn(vec2 p) {
 }
 
 float paint(vec2 uv) {
+	for (int i = 0; i < 4; i++) {
+		if (uv.x > windows[i].x && uv.y > windows[i].y && uv.x < windows[i].z && uv.y < windows[i].w) {
+			return 1.0;
+		}
+	}
 	return smoothstep(0.02, 0.35, distance(texture(art, uv).rgb, ivory));
 }
 

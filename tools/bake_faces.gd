@@ -27,6 +27,7 @@ const SMOOTH := 3  # drawn this much bigger, then shrunk for smooth edges
 
 
 var wear := 0.0  # 0 is new, 1 is all but gone
+var windows: Array[Vector4] = []  # see engrave.gdshader
 var wet := 0.0  # how watery the paint is
 
 
@@ -129,7 +130,10 @@ func bake(title: String, style: GDScript, clear_numbers: bool) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := sheet.get_texture().get_image()
+	if title.begins_with("tile_faces_casino"):
+		windows = style.reels()
 	image = await engrave(image)
+	windows = []
 	image.convert(Image.FORMAT_RGB8)
 	image.resize(CELL.x * GRID.x, CELL.y * GRID.y, Image.INTERPOLATE_LANCZOS)
 	print("baked: ", error_string(image.save_png("res://assets/%s.png" % title)))
@@ -148,6 +152,7 @@ func engrave(flat: Image, depth := float(SMOOTH)) -> Image:
 	material.set_shader_parameter("ivory", Art.IVORY)
 	material.set_shader_parameter("wear", wear)
 	material.set_shader_parameter("wet", wet)
+	material.set_shader_parameter("windows", windows)
 	material.set_shader_parameter("step_size", Vector2.ONE * depth / Vector2(flat.get_size()))
 	var picture := TextureRect.new()
 	picture.texture = texture
