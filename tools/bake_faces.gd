@@ -19,6 +19,7 @@ const SETS := {
 	"traditional": [Art, false], "clear": [Art, true], "simple": [SimpleArt, true], "classic": [ClassicArt, false],
 	"antique": [AntiqueArt, false], "butterscotch": [ButterscotchArt, false],
 	"animals": [preload("res://tools/animals_art.gd"), true], "dim_sum": [preload("res://tools/dim_sum_art.gd"), true],
+	"casino": [preload("res://tools/casino_art.gd"), true],
 }
 const CELL := Vector2i(256, 336)
 const GRID := Vector2i(8, 6)
@@ -39,6 +40,7 @@ func _init() -> void:
 		await bake_tally("tally_butterscotch", ButterscotchArt)
 		await bake_tally("tally_animals", SETS.animals[0])
 		await bake_tally("tally_dim_sum", SETS.dim_sum[0])
+		await bake_tally("tally_casino", SETS.casino[0])
 	if only.is_empty() or "logo" in only:
 		await bake_logo()
 	var levels := Array(only).filter(func(word: String) -> bool: return word.is_valid_int())
@@ -116,7 +118,7 @@ func bake(title: String, style: GDScript, clear_numbers: bool) -> void:
 	sheet.add_child(empty)
 	sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(sheet)
-	for kind in 42:
+	for kind in (43 if title.begins_with("tile_faces_casino") else 42):  # with its joker
 		var art: Art = style.new()
 		art.kind = kind
 		art.clear_numbers = clear_numbers

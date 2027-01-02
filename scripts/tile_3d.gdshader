@@ -22,6 +22,7 @@ uniform sampler2D flecks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool glitter = false;
 uniform sampler2D back_body : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool dark = false;  // light paint laid over black lacquer
+uniform bool soft = false;  // the back is cloth, which doesn't shine
 uniform bool jade = false;  // a band of jade let in all the way round
 
 varying vec3 local;
@@ -140,7 +141,7 @@ void fragment() {
 			polished = true;
 		} else if (back_kind == 5) {
 			ALBEDO = texture(back_body, grain).rgb;
-			polished = true;
+			polished = !soft;
 			if (n.y < -0.6) {
 				vec4 paint = texture(picture, clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99));
 				ALBEDO = mix(ALBEDO, paint.rgb, paint.a);

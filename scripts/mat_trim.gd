@@ -17,6 +17,7 @@ const STITCHES := {"None": "", "Simple": "simple", "Slanted": "slanted", "Double
 static var style := ""
 static var stitching := "simple"
 static var shade := Color.BLACK  # the stitches' shadow
+static var threads := []  # colors to take turns; empty for just the one
 
 var _points := PackedVector3Array()
 var _colors := PackedColorArray()
@@ -380,6 +381,8 @@ func _seam(place: Transform2D, length: float, thread: Color) -> void:
 	step = (to - from) / count
 	for i in count:
 		var middle := Vector2(from + (i + 0.5) * step, -seam)
+		if not threads.is_empty():
+			thread = threads[i % threads.size()]
 		match stitching:
 			"simple": _sewn(place, middle, Vector2(10.5, 0), 2.7, thread)
 			"slanted": _sewn(place, middle, Vector2(10.5, -1.8), 3.1, thread)

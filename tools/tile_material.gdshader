@@ -129,6 +129,27 @@ void fragment() {
 		c = mix(vec3(0.995, 0.985, 0.980), vec3(0.985, 0.950, 0.952), smoothstep(0.35, 0.75, layers(UV, vec2(3.0, 2.0))));
 	} else if (kind == 12) {  // the same glass with a drop of rose stirred in
 		c = mix(vec3(1.0, 0.900, 0.915), vec3(0.990, 0.800, 0.840), smoothstep(0.30, 0.78, layers(UV, vec2(3.0, 2.0))));
+	} else if (kind == 13) {  // midnight: deep blue with a breath of violet, and a few far stars
+		c = mix(vec3(0.055, 0.062, 0.205), vec3(0.120, 0.085, 0.290), layers(UV, vec2(3.0, 2.0)));
+		vec2 stars = UV * 110.0;
+		float star = step(0.9955, hash(floor(stars))) * smoothstep(0.45, 0.1, distance(fract(stars), vec2(0.5)));
+		c = mix(c, vec3(0.70, 0.74, 0.95), star * 0.6);
+	} else if (kind == 14) {  // casino felt: short hairs lying every which way
+		float fuzz = 0.0;
+		for (int i = 0; i < 4; i++) {
+			vec2 way = vec2[](vec2(9.0, 70.0), vec2(70.0, 9.0), vec2(40.0, 52.0), vec2(52.0, 36.0))[i];
+			fuzz += layers(UV + float(i) * 0.17, way) * 0.25;
+		}
+		c = vec3(0.055, 0.370, 0.235) * (0.62 + 0.76 * fuzz);
+	} else if (kind == 15) {  // the linen finish of a playing card: fine threads pressed in both ways
+		vec2 cross_way = vec2(UV.x + UV.y, UV.x - UV.y) * 40.0;
+		vec2 dent = abs(fract(cross_way) - 0.5) * 2.0;  // 1 on the lines
+		vec2 lines = smoothstep(vec2(0.50), vec2(0.95), dent);
+		vec2 next = smoothstep(vec2(0.50), vec2(0.95), abs(fract(cross_way - 0.16) - 0.5) * 2.0);
+		c = vec3(0.990, 0.975, 0.935);
+		c *= 1.0 - 0.085 * max(lines.x, lines.y);
+		c += 0.05 * max(next.x, next.y) * (1.0 - max(lines.x, lines.y));
+		c *= 0.985 + 0.03 * layers(UV, vec2(3.0, 2.0));
 	} else {  // rosewood
 		c = mix(vec3(0.42, 0.17, 0.11), vec3(0.22, 0.07, 0.05), grain(UV, 9.0));
 		c *= 0.88 + 0.22 * fine;

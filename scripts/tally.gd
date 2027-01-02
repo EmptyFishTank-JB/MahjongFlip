@@ -39,7 +39,7 @@ static func picture() -> Texture2D:
 
 
 func _draw() -> void:
-	var clear := faces == "lacquer"  # light paint on nothing, for black buttons
+	var clear := faces in preload("res://scripts/looks.gd").ONLY_BODY  # light paint on nothing, for dark buttons
 	if (material == null) != clear or self_modulate == Color.WHITE and not clear:
 		material = null if clear else _ink
 		self_modulate = Color.WHITE if clear else Color(1.0 / PAPER.r, 1.0 / PAPER.g, 1.0 / PAPER.b)

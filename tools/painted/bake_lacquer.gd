@@ -1,24 +1,35 @@
 extends SceneTree
-## Paints the black lacquer set, its back and its menu pictures, all with clear
-## backgrounds. Run without --headless, then --import:
+## Paints the sets with light paint on dark tiles, their backs and menu pictures, all
+## with clear backgrounds. Run without --headless, then --import:
 ##   godot_console --path . --script res://tools/painted/bake_lacquer.gd
+## Add lacquer or tarot after `--` for just one.
 
 const CELL := Vector2(95, 125)
 const PIXELS := Vector2i(256, 336)
 const WEAR := [0.0, 0.45, 0.85]
-const Faces := preload("lacquer_faces.gd")
-const Marks := preload("painted_marks.gd")
+## For each set: its art, its corner marks, how many faces, and its back's kind and file.
+const SETS := {
+	"lacquer": [preload("lacquer_faces.gd"), preload("painted_marks.gd"), 42, 42, "black_lacquer"],
+	"tarot": [preload("tarot_faces.gd"), preload("tarot_marks.gd"), 43, 43, "tarot"],
+}
+
+var _title := ""
 
 
 func _init() -> void:
 	await process_frame
-	for level in WEAR.size():
-		var image := await _sheet(range(42), Vector2i(8, 6), PIXELS, false, WEAR[level])
-		print("faces ", level, " ", error_string(image.save_png("res://assets/tile_faces_lacquer%s.png" % ("_worn%d" % level if level else ""))))
-	var back := await _sheet([42], Vector2i.ONE, Vector2i(380, 500), true, 0.0)
-	print("back ", error_string(back.save_png("res://assets/backs/black_lacquer.png")))
-	var few := range(16).map(func(i: int) -> int: return [0, 9, 18, 34][i / 4] + i % 4)
-	_save_tally(await _sheet(few, Vector2i(4, 4), PIXELS, true, 0.0))
+	var only := OS.get_cmdline_user_args()
+	for title: String in SETS:
+		if not only.is_empty() and title not in only:
+			continue
+		_title = title
+		for level in WEAR.size():
+			var image := await _sheet(range(SETS[title][2]), Vector2i(8, 6), PIXELS, false, WEAR[level])
+			print(title, " ", level, " ", error_string(image.save_png("res://assets/tile_faces_%s%s.png" % [title, "_worn%d" % level if level else ""])))
+		var back := await _sheet([SETS[title][3]], Vector2i.ONE, Vector2i(380, 500), true, 0.0)
+		print("back ", error_string(back.save_png("res://assets/backs/%s.png" % SETS[title][4])))
+		var few := range(16).map(func(i: int) -> int: return [0, 9, 18, 34][i / 4] + i % 4)
+		_save_tally(await _sheet(few, Vector2i(4, 4), PIXELS, true, 0.0))
 	quit()
 
 
@@ -40,11 +51,11 @@ func _sheet(kinds: Array, grid: Vector2i, pixels: Vector2i, bare: bool, wear: fl
 			frame.size = pixels * 2
 			frame.position = spot * Vector2(pixels * 2)
 			views[layer].add_child(frame)
-			var art: Node2D = Faces.new() if layer == 0 else Marks.new()
+			var art: Node2D = SETS[_title][layer].new()
 			art.kind = kinds[place]
 			if layer == 0:
 				art.bare = bare
-			else:
+			elif _title == "lacquer":
 				art.on_dark = true
 			art.position = Vector2(pixels)
 			art.scale = Vector2(pixels * 2) / CELL
@@ -81,4 +92,4 @@ func _save_tally(image: Image) -> void:
 		var grow := minf(154.0 / part.get_width(), 140.0 / part.get_height())
 		part.resize(int(part.get_width() * grow), int(part.get_height() * grow), Image.INTERPOLATE_LANCZOS)
 		small.blit_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(i % 4, i / 4) * 160 + (Vector2i(160, 160) - part.get_size()) / 2)
-	print("tally ", error_string(small.save_png("res://assets/table/tally_lacquer.png")))
+	print("tally ", error_string(small.save_png("res://assets/table/tally_%s.png" % _title)))

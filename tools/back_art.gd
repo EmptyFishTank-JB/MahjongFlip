@@ -25,6 +25,7 @@ func _draw() -> void:
 		"Mountains": _mountains()
 		"Jade": _jade()
 		"Night sky": _night_sky()
+		"Playing card": _playing_card()
 
 
 # --- Tools ---
@@ -450,3 +451,56 @@ func _night_sky() -> void:
 		_glow(at, 9, Color(1, 0.95, 0.8, 0.6))
 		for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
 			_brush(PackedVector2Array([at - way * 7, at, at + way * 7]), [0.0, 2.2, 0.0], Color("fff7da"))
+
+
+## The back of a playing card: the same either way up, like a real one.
+func _playing_card() -> void:
+	_fade(Color("b01c30"), Color("7a0f1e"))
+	_glow(Vector2(95, 125), 105, Color("e2485a", 0.5))
+	var cream := Color("f6ead0")
+	for line: Array in [[7.0, 3.4, cream], [13.0, 1.3, GOLD]]:
+		draw_rect(Rect2(Vector2.ONE * line[0], SIZE - Vector2.ONE * line[0] * 2), line[2], false, line[1])
+	for half in 2:
+		draw_set_transform(SIZE / 2, PI * half)
+		for row in 9:  # a trellis, with a small gem at each crossing
+			for col in 9:
+				var at := Vector2((col - 4) * 19.0, -(row * 12.9) - 0.01)
+				if (row + col) % 2 or absf(at.x) > 76 or at.y < -106:
+					continue
+				for side: float in [-1.0, 1.0]:
+					var line := PackedVector2Array()
+					for k in 9:
+						var t := k / 8.0
+						line.append(at + Vector2(side * 19.0 * t, -12.9 * t + sin(t * TAU) * 2.0))
+					if absf(line[-1].x) < 78 and line[-1].y > -106:
+						draw_polyline(line, Color(GOLD, 0.85), 1.1)
+				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3, 0), at + Vector2(0, 4), at + Vector2(-3, 0)]), cream)
+		draw_set_transform(Vector2.ZERO)
+	var middle := SIZE / 2
+	for k in 24:
+		var way := Vector2.from_angle(TAU * k / 24)
+		draw_circle(middle + way * 47, 7.0, GOLD)
+		draw_circle(middle + way * 47, 5.2, Color("8a1424"))
+		draw_circle(middle + way * 47, 1.8, cream)
+	draw_circle(middle, 46, GOLD)
+	draw_circle(middle, 43.5, Color("8f1526"))
+	draw_arc(middle, 39, 0, TAU, 90, cream, 1.0)
+	for k in 8:
+		var way := Vector2.from_angle(TAU * k / 8 + PI / 8)
+		_brush(_flow([middle + way * 9, middle + way * 22 + way.orthogonal() * 5, middle + way * 36]), [0.6, 2.6, 0.6], GOLD)
+		draw_circle(middle + way * 33 + way.orthogonal() * 6, 1.6, GOLD)
+	for k in 4:
+		var turn := k * PI / 2
+		var at := middle + Vector2(0, -25).rotated(turn)
+		var line := PackedVector2Array()
+		for i in 50:
+			var t := TAU * i / 50.0
+			var p := Vector2(16.0 * pow(sin(t), 3.0), -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))) / 17.0
+			if k % 2:
+				p = Vector2(p.x * 0.92, -p.y * 0.92)
+			line.append(at + (p * 9.5).rotated(turn))
+		if k % 2:  # a spade's foot
+			draw_colored_polygon(PackedVector2Array([at, at + Vector2(-4, 11).rotated(turn), at + Vector2(4, 11).rotated(turn)]), cream)
+		draw_colored_polygon(line, cream)
+	draw_circle(middle, 7.5, GOLD)
+	draw_circle(middle, 4.8, cream)

@@ -1156,7 +1156,7 @@ func _style_as_tile(button: Button, ink: Color) -> void:
 	for state: String in states:
 		var sink := SINK if state == "pressed" else 0.0
 		var box := StyleBoxTexture.new()
-		box.texture = load("res://assets/table/button_%s%s.png" % ["dark_" if dark else "", Looks.file_name(_back())])
+		box.texture = load("res://assets/table/%s.png" % Looks.button_file(_faces(), _back()))
 		box.texture_margin_left = 24
 		box.texture_margin_right = 24
 		box.texture_margin_top = 24

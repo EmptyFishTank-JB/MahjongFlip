@@ -102,6 +102,7 @@ func setup(kinds: Array[int], face_up: Array[bool], claimed_by: Array[int], spot
 		var gold := cloth.lerp(Color("5a3312"), 0.8) if pale else cloth.lerp(Color("d9a94e"), 0.72)
 		var thread := cloth.lerp(Color("fbf3df"), 0.7)
 		Trim.shade = cloth.darkened(0.5)
+		Trim.threads = Looks.THREADS.get(fabric, [])
 		_trim.mesh = Trim.build(Layout.MAT, EDGE, Tile.UNIT, gold, thread)
 	for tile: Tile in tiles.values():
 		tile.queue_free()

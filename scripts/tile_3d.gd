@@ -12,7 +12,7 @@ const SIZE := Vector3(Layout.TILE.x, THICKNESS, Layout.TILE.y) * UNIT
 const EDGE := 8.0  # layout units; the face is only flat inside this rounded edge
 const LIFT := 0.35  # how far a picked tile rises
 const FLIP_SECONDS := 0.32
-const LOGO := 42  # the kind after the last real one: the studio's own tile
+const LOGO := 99  # the studio's own tile. 42 is kept for the joker, which some sets have a face for already
 const LOGO_FACE := preload("res://assets/logo_tile.png")
 
 static var _mesh: ArrayMesh

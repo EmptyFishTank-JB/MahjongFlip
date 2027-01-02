@@ -9,7 +9,7 @@ const Ladies := preload("silk_ladies.gd")
 const Scene := preload("silk_landscape.gd")
 const Extras := preload("mat_extras.gd")
 const Hills := preload("mat_hills.gd")
-const GoldMat := preload("lacquer_mat.gd")
+const GOLD_MATS := {"cranes": [preload("lacquer_mat.gd"), Color("7c1722")], "tarot": [preload("tarot_mat.gd"), Color("191c56")]}
 const Cloud := preload("cloud_bank.gd")
 
 
@@ -41,9 +41,10 @@ func _init() -> void:
 			[_extra.bind("garden"), Vector2(122, 172), one],
 			[_lady.bind(0), Vector2(-7, 76), one * 0.5], [_lady.bind(1), Vector2(252, 74), Vector2(-1, 1) * 0.5],
 			[_cloud.bind(262.0, 21), Vector2(123, 200), one]], Color("eee3c9"), "paper", 1.0, 0.18, side)
-	for title: String in ["cranes", "cranes_wide"]:
-		if only.is_empty() or title in only:
-			await _gold(title, GoldMat, Color("7c1722"), side if title.ends_with("_wide") else SIZE)
+	for title: String in GOLD_MATS:
+		for ending: String in ["", "_wide"]:
+			if only.is_empty() or title + ending in only:
+				await _gold(title + ending, GOLD_MATS[title][0], GOLD_MATS[title][1], side if ending else SIZE)
 	quit()
 
 
@@ -114,7 +115,7 @@ func _gold(title: String, made: GDScript, color: Color, size: Vector2) -> void:
 		root.add_child(view)
 		views.append(view)
 	var art: Node2D = made.new()
-	art.kind = 43
+	art.kind = 99  # no tile's
 	art.room = size
 	art.scale = Vector2(pixels * 2) / size
 	views[0].add_child(art)
