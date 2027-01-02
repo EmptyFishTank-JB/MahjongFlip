@@ -36,7 +36,7 @@ vec3 wood(vec2 uv, vec3 dark, vec3 light, float planks) {
 void fragment() {
 	if (kind == 0) {
 		COLOR = vec4(wood(UV, vec3(0.085, 0.045, 0.026), vec3(0.27, 0.15, 0.085), 4.0), 1.0);
-	} else if (kind == 1) {  // grey: the background colour is multiplied in
+	} else if (kind == 1) {  // gray: the background color is multiplied in
 		float fuzz = noise(UV * 256.0, vec2(256)) * 0.5 + noise(UV * 128.0 + 9.0, vec2(128)) * 0.3 + noise(UV * vec2(300, 60), vec2(300, 60)) * 0.2;
 		COLOR = vec4(vec3(0.66 + fuzz * 0.34), 1.0);
 	} else {  // 192 px square: rounded wooden rim 16 px wide around an empty well

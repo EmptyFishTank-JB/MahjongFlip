@@ -1,6 +1,6 @@
 extends "silk_landscape.gd"
 ## The black lacquer set: gold laid on thick or sprinkled as dust, with white and red.
-## Half-clear colour comes out as dust; see lacquer.gdshader. Everything stays within
+## Half-clear color comes out as dust; see lacquer.gdshader. Everything stays within
 ## 41 x 54 of the middle.
 
 const Shapes := preload("painted_faces.gd")
@@ -224,17 +224,18 @@ func _stalk(tall: float, red: bool) -> void:
 
 
 ## A crane on the wing in front of the rising sun.
-func _crane(at: Vector2, big: float) -> void:
-	draw_set_transform(at, 0.0, Vector2.ONE * big)
+## `lift` lowers the wings, `way` -1 flies to the right.
+func _crane(at: Vector2, big: float, turn := 0.0, way_on := 1.0, lift := 0.0) -> void:
+	draw_set_transform(at, turn, Vector2(way_on, 1.0) * big)
 	if kind == 9:
 		draw_circle(Vector2(5, -9), 25.5, RED)
 		_dust(Vector2(5, -9), 25.5, 0.0, 1.0, DARK_RED)
-	_drift(Vector2(-4, 34), 78, 15, 0.7)
-	_drift(Vector2(10, 24), 60, 8, 0.5)
+		_drift(Vector2(-4, 34), 78, 15, 0.7)
+		_drift(Vector2(10, 24), 60, 8, 0.5)
 	# the far wing, then the near one: long flight feathers under two rows of short ones
 	for wing: Array in [[Vector2(3, 1), Vector2(26, -25), -0.62, 0.86], [Vector2(-5, 3), Vector2(-24, -31), 0.0, 1.0]]:
 		var root: Vector2 = wing[0]
-		var tip: Vector2 = wing[1]
+		var tip: Vector2 = wing[1] + Vector2(signf(wing[1].x) * lift * 0.45, lift)
 		var elbow := root.lerp(tip, 0.5) + Vector2(0, -7)
 		var arm := _flow([root, elbow, tip], false, 12)
 		var hang := 1.0 if tip.x > 0.0 else -1.0
@@ -254,8 +255,8 @@ func _crane(at: Vector2, big: float) -> void:
 	_shape([Vector2(-14, 2), Vector2(-5, -3), Vector2(6, 1), Vector2(13, 8), Vector2(4, 12), Vector2(-8, 9)], WHITE, Color("e3d6bd"))
 	_g([Vector2(-14, 2.4), Vector2(-7, 9.6), Vector2(4, 12.4), Vector2(12, 8.6)], 0.8, BLACK)
 	var neck := [Vector2(-11, 4), Vector2(-19, 5), Vector2(-25, 0), Vector2(-32, -2)]
-	_g(_moved(neck, Vector2(0, 0.6)), 5.0, BLACK)
-	_strip(neck, [5.6, 3.4, 2.7, 3.2], WHITE)
+	_stroke(_flow(_moved(neck, Vector2(0, 0.5)), false, 14), [6.4, 4.5, 3.8, 4.2], BLACK)
+	_stroke(_flow(neck, false, 14), [5.6, 3.4, 2.7, 3.2], WHITE)
 	_oval(Vector2(-32.6, -2.4), Vector2(3.0, 2.3), 0.15, WHITE)
 	_oval(Vector2(-32.6, -4.0), Vector2(2.3, 1.15), 0.12, PALE)
 	_oval(Vector2(-32.6, -4.1), Vector2(2.0, 0.95), 0.12, RED)
@@ -504,24 +505,27 @@ func _back_picture() -> void:
 		var x := -44.0 - _luck.randf() * 9.0
 		while x < 40.0:
 			var r := _luck.randf_range(5.0, 13.5)
-			var flat := _luck.randf_range(0.55, 0.95)
-			var at := Vector2(clampf(x + r, -41 + r, 41 - r), y + _luck.randf_range(-3.0, 3.5) + r * 0.3)
-			var hump := []
-			for k in 15:
-				hump.append(at + Vector2.from_angle(PI + PI * k / 14.0) * Vector2(1.0, flat) * r)
-			_shape(hump + [at + Vector2(r, 9), at + Vector2(-r, 9)], BLACK, BLACK, false)
-			_mesh(14, 5, func(u: float, t: float) -> Vector2: return at + Vector2.from_angle(PI + PI * u) * Vector2(1.0, flat) * r * (1.0 - t * 0.9), func(_u: float, t: float, _p: Vector2) -> Color: return Color(BRIGHT, 0.55 * (1.0 - t)))
-			var foam := _luck.randf() < 0.22
-			var rings := _luck.randi_range(2, 4)
-			for ring in rings:
-				var arc := []
-				var from := _luck.randf_range(0.0, 0.12) if ring else 0.0
-				for k in 7:
-					arc.append(at + Vector2.from_angle(PI * (1.0 + lerpf(from, 1.0 - from, k / 6.0))) * Vector2(1.0, flat) * r * (1.0 - ring * 0.8 / rings))
-				_g(arc, 1.4 - ring * 0.28, WHITE if foam and ring == 0 else BRIGHT)
-			if foam:
-				for k in 7:
-					draw_circle(at + Vector2.from_angle(PI * _luck.randf_range(1.15, 1.85)) * Vector2(1.0, flat) * r * _luck.randf_range(1.05, 1.35), _luck.randf_range(0.4, 0.9), WHITE)
+			_swell(Vector2(clampf(x + r, -41 + r, 41 - r), y + _luck.randf_range(-3.0, 3.5) + r * 0.3), r, _luck.randf_range(0.55, 0.95))
 			x += r * _luck.randf_range(1.3, 1.9)
 		y += _luck.randf_range(7.0, 9.5)
 	_crane(Vector2(-4, -20), 0.74)
+
+
+## One swell of the sea, as rings of gold over black.
+func _swell(at: Vector2, r: float, flat: float) -> void:
+	var hump := []
+	for k in 15:
+		hump.append(at + Vector2.from_angle(PI + PI * k / 14.0) * Vector2(1.0, flat) * r)
+	_shape(hump + [at + Vector2(r * 0.7, 4.5), at + Vector2(-r * 0.7, 4.5)], BLACK, BLACK, false)
+	_mesh(14, 5, func(u: float, t: float) -> Vector2: return at + Vector2.from_angle(PI + PI * u) * Vector2(1.0, flat) * r * (1.0 - t * 0.9), func(_u: float, t: float, _p: Vector2) -> Color: return Color(BRIGHT, 0.55 * (1.0 - t)))
+	var foam := _luck.randf() < 0.22
+	var rings := _luck.randi_range(2, 4)
+	for ring in rings:
+		var arc := []
+		var from := _luck.randf_range(0.0, 0.12) if ring else 0.0
+		for k in 7:
+			arc.append(at + Vector2.from_angle(PI * (1.0 + lerpf(from, 1.0 - from, k / 6.0))) * Vector2(1.0, flat) * r * (1.0 - ring * 0.8 / rings))
+		_g(arc, 1.4 - ring * 0.28, WHITE if foam and ring == 0 else BRIGHT)
+	if foam:
+		for k in 7:
+			draw_circle(at + Vector2.from_angle(PI * _luck.randf_range(1.15, 1.85)) * Vector2(1.0, flat) * r * _luck.randf_range(1.05, 1.35), _luck.randf_range(0.4, 0.9), WHITE)

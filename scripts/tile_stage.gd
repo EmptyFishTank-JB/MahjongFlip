@@ -1,6 +1,6 @@
 extends SubViewportContainer
 ## A small 3D scene seen from above at a slight tilt, so tiles show their front
-## edge. The camera has no perspective, which keeps the maths between screen and
+## edge. The camera has no perspective, which keeps the math between screen and
 ## table simple. Table positions are in layout units (see tile_3d.gd).
 
 const UNIT := 0.01

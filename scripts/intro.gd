@@ -10,7 +10,7 @@ const Stage := preload("res://scripts/tile_stage.gd")
 const Layout := preload("res://scripts/tile_layout.gd")
 const Top := preload("res://scripts/table_top.gd")
 const Table := preload("res://scripts/table.gd")
-const DARK := Color(0.06, 0.12, 0.11)  # the app's splash colour
+const DARK := Color(0.06, 0.12, 0.11)  # the app's splash color
 const TURN := 0.07  # slightly askew
 const FLIP := 0.5
 

@@ -50,7 +50,7 @@ func launch(from: Vector2, to: Vector2, radius: float, wait := 0.0, kind := -1) 
 	var second: Color = COLORS[(COLORS.find(color) + _chance.randi_range(2, 5)) % COLORS.size()]
 	var shell := {from = from, to = to, start = wait, radius = radius, kind = kind, color = color, sparks = [], bend = _chance.randf_range(-22, 22), life = 1.25}
 	match kind:
-		PEONY:  # a round ball, with another colour inside
+		PEONY:  # a round ball, with another color inside
 			_ball(shell, 64, 1.0, color, 0.9, 0.09)
 			_ball(shell, 26, 0.5, second, 0.75, 0.07)
 		WILLOW:  # long gold streaks that droop

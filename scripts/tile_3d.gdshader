@@ -14,8 +14,8 @@ uniform bool veined = false;  // marble: every tile is cut from a different plac
 uniform bool varied = false;  // the same, but always along the grain
 instance uniform vec4 cut = vec4(0.0);  // where from (x, y), which way round, how dark
 uniform vec3 back : source_color = vec3(0.10, 0.50, 0.38);
-// 0 plain colour, 1 same as the body, 2 a material, 3 a picture under clear resin,
-// 4 a picture painted on ivory or bone, 5 gold painted on black lacquer
+// 0 plain color, 1 same as the body, 2 a material, 3 a picture under clear resin,
+// 4 a picture painted on ivory or bone, 5 gold painted on black lacquer, 6 frosted glass
 uniform int back_kind = 0;
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D flecks : source_color, filter_linear_mipmap, repeat_enable;
@@ -45,6 +45,30 @@ float cloud(vec2 p) {
 	return sin(p.x * 5.1 + 2.0 * sin(p.y * 3.7 + 1.0)) * 0.5 + sin(p.y * 9.3 + p.x * 4.0 + 1.6 * sin(p.x * 11.0)) * 0.3;
 }
 
+float grit(vec2 p) {
+	return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// Glass rubbed dull: light soaks in and glows, strongest near the edges.
+vec3 frosted(vec3 n) {
+	vec2 in_from = size * 0.5 - abs(local.xz);
+	float rim = exp(-min(in_from.x, in_from.y) * 9.0);
+	float deep = clamp((SEAM - local.y) / (SEAM - BOTTOM), 0.0, 1.0);
+	vec3 pale = mix(back, vec3(1.0), 0.66);
+	vec3 glass;
+	if (n.y < -0.6) {
+		float slant = local.x * 0.8 + local.z * 0.6;
+		float sheen = smoothstep(-0.50, -0.22, slant) * (1.0 - smoothstep(-0.16, 0.06, slant));  // a window, blurred by the frost
+		glass = mix(back * vec3(0.96, 0.86, 0.90), pale, clamp(0.10 + 0.85 * rim + 0.34 * sheen, 0.0, 1.0));
+	} else {
+		glass = mix(vec3(1.0, 0.93, 0.95), back, 0.12 + 0.75 * smoothstep(0.0, 0.8, deep));  // ivory shines through by the seam
+		glass = mix(glass, pale, 0.55 * smoothstep(0.82, 1.0, deep));
+	}
+	float edge = smoothstep(0.995, 0.8, abs(n.y)) * smoothstep(0.1, 0.6, abs(n.y));
+	glass = mix(glass, vec3(1.0, 0.95, 0.97), 0.55 * edge);
+	return glass * (0.985 + 0.03 * grit((local.xz + local.y) * 130.0));
+}
+
 // Looks into the resin to the picture stuck on the back of the ivory.
 vec3 resin(vec3 n) {
 	// Rounded edges would show slivers of the picture twice, so they bend it less.
@@ -57,7 +81,7 @@ vec3 resin(vec3 n) {
 		if (top && abs(hit.x) < inside.x && abs(hit.y) < inside.y) {
 			seen = texture(picture, vec2(-hit.x, hit.y) / size + 0.5).rgb;  // the tile turns over sideways
 		} else {
-			// past the edge, the wall only catches the picture's colours
+			// past the edge, the wall only catches the picture's colors
 			vec2 near = clamp(hit, -inside * 0.9, inside * 0.9);
 			seen = mix(textureLod(picture, vec2(-near.x, near.y) / size + 0.5, 5.5).rgb, seen, 0.4);
 		}
@@ -111,6 +135,9 @@ void fragment() {
 				vec2 uv = clamp(vec2(-local.x, local.z) / size + 0.5, 0.01, 0.99);  // the tile turns over sideways
 				ALBEDO *= min(texture(picture, uv).rgb / IVORY, vec3(1.0));
 			}
+		} else if (back_kind == 6) {
+			ALBEDO = frosted(n);
+			polished = true;
 		} else if (back_kind == 5) {
 			ALBEDO = texture(back_body, grain).rgb;
 			polished = true;

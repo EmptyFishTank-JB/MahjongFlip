@@ -110,7 +110,7 @@ func bake(title: String, style: GDScript, clear_numbers: bool) -> void:
 	wet = Carved.WET if style in [AntiqueArt, ButterscotchArt] else 0.0
 	var sheet := SubViewport.new()
 	sheet.size = CELL * GRID * SMOOTH
-	var empty := ColorRect.new()  # no dark cells to bleed into their neighbours
+	var empty := ColorRect.new()  # no dark cells to bleed into their neighbors
 	empty.color = Art.IVORY
 	empty.size = sheet.size
 	sheet.add_child(empty)

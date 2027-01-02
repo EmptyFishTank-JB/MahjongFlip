@@ -72,7 +72,7 @@ func _dress_mat() -> void:
 	var pictured := fabric in Looks.PICTURE_MATS
 	foam.roughness = 1.0
 	foam.metallic_specular = 0.0
-	# In 3D the light dims the mat, so start brighter to end up at the chosen colour.
+	# In 3D the light dims the mat, so start brighter to end up at the chosen color.
 	foam.albedo_color = foam_color if Stage.flat else Color(foam_color.r * 1.35, foam_color.g * 1.35, foam_color.b * 1.35)
 	foam.albedo_texture = load("res://assets/table/mat_%s%s.png" % [fabric, "_wide" if pictured and turned else ""]) if fabric != "" else null
 	foam.uv1_triplanar = fabric != ""  # the mat has no texture coordinates of its own

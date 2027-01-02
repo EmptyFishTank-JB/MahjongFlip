@@ -6,7 +6,7 @@ const MAT := Vector2(1700, 2100)
 const TILE := Vector2(95, 125)
 const GAP := 6.0  # target space between tiles
 const MAX_STEPS := 1500
-const NEIGHBOUR_REFRESH := 10
+const NEIGHBOR_REFRESH := 10
 
 
 ## Returns one Vector3 per tile: x, y (from the mat's top left) and rotation.
@@ -20,7 +20,7 @@ static func generate(count: int, rng: RandomNumberGenerator) -> Array[Vector3]:
 	var reach := half.length() * 2.0 + 60.0
 	var pairs: Array[Vector2i] = []
 	for step in MAX_STEPS:
-		if step % NEIGHBOUR_REFRESH == 0:
+		if step % NEIGHBOR_REFRESH == 0:
 			pairs.clear()
 			for a in count:
 				for b in range(a + 1, count):
@@ -39,8 +39,8 @@ static func generate(count: int, rng: RandomNumberGenerator) -> Array[Vector3]:
 			var extent := Vector2(c * half.x + s * half.y, s * half.x + c * half.y)
 			pos[i] = pos[i].clamp(extent, MAT - extent)
 		# Overlap within the gap is invisible, so stop well inside it. Only trust
-		# this on a step whose neighbour list was just rebuilt.
-		if step % NEIGHBOUR_REFRESH == 0 and worst < GAP * 0.3:
+		# this on a step whose neighbor list was just rebuilt.
+		if step % NEIGHBOR_REFRESH == 0 and worst < GAP * 0.3:
 			break
 	var out: Array[Vector3] = []
 	for i in count:

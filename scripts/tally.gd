@@ -6,7 +6,7 @@ extends Control
 const SUITS := ["dots", "bamboo", "characters", "flowers", "knots"]  # the pictures' rows, then the spirals
 const RED := Color("b3261e")
 const CENTER := 58.0  # from the button's end
-const REACH := 38.0  # the most a decoration takes either side of its centre
+const REACH := 38.0  # the most a decoration takes either side of its center
 const PAPER := Color("f8f3e4")  # the pictures' background
 
 static var suit := randi() % SUITS.size()

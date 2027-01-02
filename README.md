@@ -14,14 +14,14 @@ device. Built with Godot 4.8 for Android.
   that were already face-up stay up.
 - The turn always passes. There are no extra turns.
 - Solo play counts turns and keeps your 10 best results.
-- Tiles can be shown in 3D or flat. Board and background colours and sound are in Settings.
+- Tiles can be shown in 3D or flat. Board and background colors and sound are in Settings.
 - The end screen shows stats for each player, such as wrong matches, flips and time
   between matches.
 - Three music tracks, which fade from one to the next, or loop one.
-- Twenty tile backs, from plain colours to koi, a dragon and glitter under clear resin
+- Twenty tile backs, from plain colors to koi, a dragon and glitter under clear resin
 - Tiles of ivory, bone, maple, cherry or marble (each marble tile has its own veins)
 - Eight highlights for picked tiles and nine effects for a match, or none. Fireworks end a game with a whole show
-- Mats in seven colours, seven materials, eight borders and five stitches
+- Mats in seven colors, seven materials, eight borders and five stitches
 - Six sets of tile faces, all etched, to browse in a list: traditional, traditional with
   clear numbers, simple, classic, animals and dim sum. Each comes new, lightly worn or heavily worn
 - Lucky Chinese coins on the table all year
@@ -93,6 +93,6 @@ Tile characters use a subset of [Yuji Boku](https://github.com/Kinutafontfactory
 under the SIL Open Font License (`assets/fonts/OFL.txt`). The menu's lettering (`assets/table/letters_*.ttf`) uses the same
 brush font and the clear font below.
 The clear corner numbers and season labels are drawn with a subset of
-[LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) under the same licence
+[LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) under the same license
 (`assets/fonts/OFL-clear-numbers.txt`). The classic set's numbers and letters are drawn
 with Godot's built-in font, Open Sans.

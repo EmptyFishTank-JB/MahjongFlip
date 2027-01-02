@@ -2,7 +2,7 @@ extends SceneTree
 ## Draws the app icon from the game's own tiles. Run without --headless:
 ##   godot_console --path . --script res://tools/bake_icon.gd -- <idea> <folder>
 ## Ideas: pair, square (pair with a square frame), flip, resin. Writes back.png and front.png (432, for Android's
-## moving icons), plain.png (one colour), launcher.png (192) and full.png (512, for the
+## moving icons), plain.png (one color), launcher.png (192) and full.png (512, for the
 ## Play Store). The game's own are in assets/icon, made with `square`.
 
 const Tile := preload("res://scripts/tile_3d.gd")
@@ -33,7 +33,7 @@ func _init() -> void:
 	var launcher := full.duplicate()
 	launcher.resize(192, 192, Image.INTERPOLATE_LANCZOS)
 	launcher.save_png(args[1] + "/launcher.png")
-	var plain := front.duplicate()  # one colour, for phones that tint their icons
+	var plain := front.duplicate()  # one color, for phones that tint their icons
 	for y in 432:
 		for x in 432:
 			var c: Color = front.get_pixel(x, y)
@@ -61,7 +61,7 @@ func _picture(what: Node, see_through: bool) -> Image:
 	return image
 
 
-## A glowing colour with a faint ring or square frame of square spirals.
+## A glowing color with a faint ring or square frame of square spirals.
 func _backdrop(idea: String, framed: bool) -> Node:
 	var art := Node2D.new()
 	art.scale = Vector2.ONE * 4

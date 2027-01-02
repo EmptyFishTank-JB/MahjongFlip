@@ -229,7 +229,7 @@ func _dragon() -> void:
 		draw_line(line[i] + side * wide * 0.52, line[i] + side * wide * 0.96, Color("fff0bd"), 1.8, true)
 	for tip: Vector2 in [Vector2(60, 220), Vector2(56, 232), Vector2(64, 242)]:
 		_brush(_flow([Vector2(88, 230), Vector2(76, 229).lerp(tip, 0.2), tip]), [4, 5, 0.3], Color("f08a2c"))
-	# the head looks left, towards a pearl
+	# the head looks left, toward a pearl
 	for hair: Array in [[Vector2(134, 34), 0.0], [Vector2(146, 46), 3.0], [Vector2(148, 60), 6.0], [Vector2(140, 26), -3.0]]:
 		_brush(_flow([Vector2(100, 58), Vector2(120, 50 + hair[1]), hair[0]]), [7, 6, 0.3], Color("f08a2c"))
 	for horn: Array in [[Vector2(98, 48), Vector2(114, 32), Vector2(126, 12)], [Vector2(90, 46), Vector2(98, 28), Vector2(104, 8)]]:

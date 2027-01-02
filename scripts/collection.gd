@@ -203,7 +203,7 @@ func _draw() -> void:
 		box.set_border_width_all(3)
 		box.set_corner_radius_all(16)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
-	else:  # a dark lining with a trim in the player's colour, inside the rim
+	else:  # a dark lining with a trim in the player's color, inside the rim
 		box.bg_color = Color("17110d")
 		box.border_color = Color(color, 0.85)
 		box.set_border_width_all(5)

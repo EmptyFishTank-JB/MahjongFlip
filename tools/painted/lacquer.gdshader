@@ -50,11 +50,11 @@ void fragment() {
 	vec2 grid = at / 0.62;
 	vec2 id = floor(grid);
 	vec2 off = vec2(hash(id + 3.0), hash(id + 17.0)) * 0.5 + 0.25;
-	float speck = smoothstep(0.52, 0.30, distance(fract(grid), off) / (0.55 + 0.75 * hash(id + 41.0))) * step(hash(id + 9.0), amount * 1.15);
+	float speck = smoothstep(0.52, 0.30, distance(fract(grid), off) / (0.55 + 0.75 * hash(id + 41.0))) * step(hash(id + 9.0), amount * 1.15) * step(0.004, amount);  // none where bare
 	float solid = smoothstep(0.80, 0.97, amount);
 	float gold = smoothstep(0.12, 0.3, color.g - color.b) ;
 	color = mix(color, color * mix(0.74, 1.22, cloud(at / 5.0)), mix(0.35, 1.0, gold));
-	color = mix(color, vec3(1.0, 0.94, 0.72), gold * step(0.90, hash(id + 77.0)) * 0.5);  // brighter grains
+	color = mix(color, vec3(1.0, 0.94, 0.72), gold * step(0.90, hash(id + 77.0)) * 0.5 * smoothstep(0.5, 0.2, distance(fract(grid), off)));  // brighter grains
 	color *= mix(1.0, 0.80 + 0.5 * hash(id + 5.0), (1.0 - solid));
 	vec4 sign = texture(marks, UV);
 	color = mix(color, sign.rgb / max(sign.a, 0.01), step(0.02, sign.a));

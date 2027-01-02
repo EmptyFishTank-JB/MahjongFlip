@@ -10,8 +10,9 @@ const LINE := 4.6
 const BORDERS := {
 	"None": "", "Mirrored pairs": "pairs", "Corner knots": "knots", "Clouds": "clouds", "Sea waves": "waves",
 	"Bamboo": "bamboo", "Lucky coins": "coins", "Lattice": "lattice", "Greek key": "key",
+	"Plum blossoms": "plum", "Rope": "rope", "Vine": "vine", "Stars": "stars", "Card suits": "suits", "Checkers": "checkers",
 }
-const STITCHES := {"None": "", "Simple": "simple", "Slanted": "slanted", "Double": "double", "Cross": "cross", "Braid": "braid"}
+const STITCHES := {"None": "", "Simple": "simple", "Slanted": "slanted", "Double": "double", "Cross": "cross", "Braid": "braid", "Zigzag": "zigzag", "Chain": "chain", "Feather": "feather", "Blanket": "blanket", "Herringbone": "herringbone"}
 
 static var style := ""
 static var stitching := "simple"
@@ -77,6 +78,12 @@ func _side(place: Transform2D, length: float, gold: Color) -> void:
 		"bamboo": _bamboo(place, length, gold)
 		"coins": _coins(place, length, gold)
 		"lattice": _lattice(place, length, gold)
+		"plum": _plum(place, length, gold)
+		"rope": _rope(place, length, gold)
+		"vine": _vine(place, length, gold)
+		"stars": _stars(place, length, gold)
+		"suits": _suits(place, length, gold)
+		"checkers": _checkers(place, length, gold)
 		_: _pairs(place, length, gold)
 
 
@@ -162,6 +169,133 @@ func _lattice(place: Transform2D, length: float, gold: Color) -> void:
 		_curve(place, [Vector2(i * each, -55), Vector2(i * each, -19)], 3.4, gold)
 	_square(place, Vector2(-37, -37), 17.0, gold, 3.8)
 	_curve(place, [Vector2(-54, -37), Vector2(-37, -54), Vector2(-20, -37), Vector2(-37, -20), Vector2(-54, -37)], 3.4, gold)
+
+
+## Blossoms of two sizes along a bending twig.
+func _plum(place: Transform2D, length: float, gold: Color) -> void:
+	var count := roundi(length / 78.0)
+	var each := length / count
+	var twig := []
+	for k in count * 8 + 1:
+		twig.append(Vector2(k * each / 8.0, -37.0 + 6.0 * sin(k * PI / 8.0)))
+	_curve(place, twig, 3.0, gold)
+	_curve(place, [Vector2(-22, -37), Vector2(0, -37)], 3.0, gold)
+	_curve(place, [Vector2(-37, -22), Vector2(-37, 0)], 3.0, gold)
+	for i in count:
+		_blossom(place, Vector2((i + 0.5) * each, -37.0 + (6.0 if i % 2 == 0 else -6.0)), 13.0 if i % 2 == 0 else 9.5, i * 0.7, gold)
+		if i > 0:
+			_leaf(place, Vector2(i * each - 7, -37), Vector2(i * each + 7, -49 if i % 2 else -25), 3.6, gold)
+	_blossom(place, Vector2(-37, -37), 16.0, 0.3, gold)
+
+
+func _blossom(place: Transform2D, at: Vector2, big: float, turn: float, gold: Color) -> void:
+	for k in 5:
+		var line := []
+		var middle := at + Vector2.from_angle(turn + TAU * k / 5) * big * 0.62
+		for j in 11:
+			line.append(middle + Vector2.from_angle(turn + TAU * k / 5 - PI * 0.68 + PI * 1.36 * j / 10.0) * big * 0.42)
+		_curve(place, line, 3.0, gold)
+	_disc(place, at, big * 0.2, gold)
+
+
+## Two cords twisted together, knotted at the corners.
+func _rope(place: Transform2D, length: float, gold: Color) -> void:
+	var count := roundi(length / 24.0)
+	var each := length / count
+	for i in range(-1, count + 1):
+		var line := []
+		for k in 9:
+			var t := k / 8.0
+			line.append(Vector2((i + t * 1.35) * each, -37.0 + 12.0 * cos(PI * t)))
+		_curve(place, line, 5.4, gold)
+	_ring(place, Vector2(-37, -37), 15.0, 5.0, gold)
+	_ring(place, Vector2(-37, -37), 6.0, 4.0, gold)
+
+
+## A stem that winds from side to side, curling where it turns.
+func _vine(place: Transform2D, length: float, gold: Color) -> void:
+	var count := roundi(length / 120.0) * 2
+	var each := length / count
+	var stem := []
+	for k in count * 10 + 1:
+		stem.append(Vector2(k * each / 10.0, -37.0 + 9.0 * sin(k * PI / 10.0)))
+	_curve(place, stem, 3.4, gold)
+	for i in count:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var root := Vector2((i + 0.5) * each, -37.0 + side * 9.0)
+		var curl := []
+		for k in 15:
+			var t := k / 14.0
+			curl.append(root + Vector2(4.0, -side * 9.0) + Vector2.from_angle(side * (PI * 0.6 - t * TAU * 0.95)) * lerpf(9.5, 2.5, t))
+		_curve(place, curl, 2.8, gold)
+		for lean: float in [-1.0, 1.0]:
+			_leaf(place, root + Vector2(lean * 6, 0), root + Vector2(lean * 21, side * 7.0), 4.4, gold)
+	_ring(place, Vector2(-37, -37), 7.0, 3.4, gold)
+	for k in 4:
+		_leaf(place, Vector2(-37, -37) + Vector2.from_angle(PI / 4 + k * PI / 2) * 9.0, Vector2(-37, -37) + Vector2.from_angle(PI / 4 + k * PI / 2) * 23.0, 5.0, gold)
+
+
+## Stars big and small with dots between, like a night sky in a row.
+func _stars(place: Transform2D, length: float, gold: Color) -> void:
+	var count := roundi(length / 62.0)
+	var each := length / count
+	for i in count:
+		_star(place, Vector2((i + 0.5) * each, -37), 16.0 if i % 2 == 0 else 10.0, gold)
+		if i > 0:
+			for dot: Vector2 in [Vector2(-7, 8), Vector2(0, -9), Vector2(8, 5)]:
+				_disc(place, Vector2(i * each, -37) + dot, 2.2, gold)
+	_star(place, Vector2(-37, -37), 19.0, gold)
+
+
+func _star(place: Transform2D, at: Vector2, big: float, gold: Color) -> void:
+	var rim := []
+	for k in 10:
+		rim.append(at + Vector2.from_angle(-PI / 2 + k * PI / 5) * big * (1.0 if k % 2 == 0 else 0.45))
+	for k in 10:
+		_triangle(place, at, rim[k], rim[(k + 1) % 10], gold, 0.4)
+
+
+## Spades, hearts, clubs and diamonds in turn.
+func _suits(place: Transform2D, length: float, gold: Color) -> void:
+	var count := roundi(length / 52.0 / 4.0) * 4
+	var each := length / count
+	for i in count:
+		_suit(place, Vector2((i + 0.5) * each, -37), i % 4, 12.0, gold)
+		if i > 0:
+			_disc(place, Vector2(i * each, -37), 2.4, gold)
+	_square(place, Vector2(-37, -37), 17.0, gold, 3.4)
+	_suit(place, Vector2(-37, -37), 3, 11.0, gold)
+
+
+func _suit(place: Transform2D, at: Vector2, which: int, r: float, gold: Color) -> void:
+	if which == 3:
+		_triangle(place, at + Vector2(0, -r * 1.15), at + Vector2(r * 0.85, 0), at + Vector2(0, r * 1.15), gold, 0.4)
+		_triangle(place, at + Vector2(0, -r * 1.15), at + Vector2(0, r * 1.15), at + Vector2(-r * 0.85, 0), gold, 0.4)
+		return
+	if which == 2:
+		for lobe: Vector2 in [Vector2(0, -0.55), Vector2(-0.55, 0.2), Vector2(0.55, 0.2)]:
+			_disc(place, at + lobe * r, r * 0.48, gold)
+	else:
+		var up := 1.0 if which == 0 else -1.0
+		for side: float in [-1.0, 1.0]:
+			_disc(place, at + Vector2(side * 0.46, 0.25 * up) * r, r * 0.5, gold)
+		_triangle(place, at + Vector2(-0.93 * r, 0.1 * up * r), at + Vector2(0, -1.1 * up * r), at + Vector2(0.93 * r, 0.1 * up * r), gold, 0.4)
+		_triangle(place, at + Vector2(-0.5 * r, 0.0), at + Vector2(0.5 * r, 0.0), at + Vector2(0, 0.6 * up * r), gold, 0.4)
+	if which != 1:
+		_triangle(place, at + Vector2(0, 0.0), at + Vector2(r * 0.38, r * 1.05), at + Vector2(-r * 0.38, r * 1.05), gold, 0.4)
+
+
+func _checkers(place: Transform2D, length: float, gold: Color) -> void:
+	var count := roundi(length / 24.0) * 2 + 1
+	var each := length / count
+	for i in count:
+		for row in 3:
+			if (i + row) % 2 == 0:
+				var at := Vector2(i * each, -55.0 + row * 12.0)
+				_triangle(place, at, at + Vector2(each, 0), at + Vector2(each, 12), gold, 0.4)
+				_triangle(place, at, at + Vector2(each, 12), at + Vector2(0, 12), gold, 0.4)
+	_square(place, Vector2(-37, -37), 16.0, gold, 3.8)
+	_star(place, Vector2(-37, -37), 12.0, gold)
 
 
 func _pairs(place: Transform2D, length: float, gold: Color) -> void:
@@ -258,6 +392,21 @@ func _seam(place: Transform2D, length: float, thread: Color) -> void:
 			"braid":
 				_sewn(place, middle + Vector2(-step / 4, -2.2), Vector2(7.5, 4.0), 2.7, thread)
 				_sewn(place, middle + Vector2(step / 4, 2.2), Vector2(7.5, -4.0), 2.7, thread, 0.14)
+			"zigzag": _sewn(place, middle, Vector2(step * 0.46, 5.5 if i % 2 else -5.5), 2.3, thread, 0.07 * (i % 2))
+			"chain":
+				for side: float in [-1.0, 1.0]:
+					_sewn(place, middle + Vector2(-2.0, side * 3.4), Vector2(step * 0.34, side * 1.6), 2.0, thread)
+				_sewn(place, middle + Vector2(step * 0.38, 0), Vector2(1.4, 4.2), 1.9, thread, 0.14)
+			"feather":
+				_sewn(place, middle, Vector2(step * 0.44, 0), 2.1, thread)
+				_sewn(place, middle + Vector2(-2, -4.6), Vector2(4.4, 3.6), 1.9, thread, 0.14)
+				_sewn(place, middle + Vector2(-2, 4.6), Vector2(4.4, -3.6), 1.9, thread, 0.14)
+			"blanket":
+				_sewn(place, middle + Vector2(0, -5.0), Vector2(step * 0.47, 0), 2.2, thread)
+				_sewn(place, middle + Vector2(0, 1.0), Vector2(0.01, 6.0), 2.2, thread, 0.14)
+			"herringbone":
+				_sewn(place, middle + Vector2(-step * 0.1, 0), Vector2(step * 0.52, 6.0), 2.0, thread, 0.14 * (i % 2))
+				_sewn(place, middle + Vector2(step * 0.4, 0), Vector2(step * 0.52, -6.0), 2.0, thread, 0.28)
 
 
 ## One rounded stitch, with a shadow and a shine.

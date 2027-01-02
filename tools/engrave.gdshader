@@ -8,7 +8,7 @@ uniform vec2 step_size;  // one finished pixel
 uniform float wear = 0.0;  // paint rubbed off by years of play, 0 to 1
 uniform float cut = 1.0;  // how deep it's cut: 0 is only painted on
 uniform float keep_red = 0.0;  // how much less red paint wears, so it can still be seen
-uniform float wet = 0.0;  // how uneven the paint is, like thin watercolour, 0 to 1
+uniform float wet = 0.0;  // how uneven the paint is, like thin watercolor, 0 to 1
 
 float grain(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -59,7 +59,7 @@ void fragment() {
 		color = mix(color, ivory * 0.94, here * (0.10 + 0.16 * noise(p / 22.0)) * wear * (1.0 - keep_red * red));  // faded
 		color = mix(color, ivory * 0.95, here * worn(p) * 0.93 * (1.0 - keep_red * red));
 	}
-	vec2 light = vec2(-0.7, -0.7);  // towards it
+	vec2 light = vec2(-0.7, -0.7);  // toward it
 	float wall = bare(UV, light, 7.0);  // the near wall throws its shadow across the groove
 	float far_wall = bare(UV, -light, 3.5);  // and the far one catches the light
 	color *= 1.0 - here * (0.66 * wall + 0.01) * cut;

@@ -9,7 +9,7 @@ const GROOVE := Color("e6e1d3")  # the bare tile inside an engraved shape
 const BIG_FIVE := "伍"
 const DRAGON_LETTERS := ["C", "F", "P"]
 const LABELS := ["SPR", "SUM", "AUT", "WIN"]
-## Dots, 2 to 9: groups of [colour, radius, columns, centres]. Dots in a group are joined.
+## Dots, 2 to 9: groups of [color, radius, columns, centers]. Dots in a group are joined.
 const COINS := [
 	[],
 	[[BLACK, 21, [Vector2(0, -28)]], [LEAF, 21, [Vector2(0, 22)]]],

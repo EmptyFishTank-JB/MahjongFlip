@@ -9,6 +9,7 @@ const Ladies := preload("silk_ladies.gd")
 const Scene := preload("silk_landscape.gd")
 const Extras := preload("mat_extras.gd")
 const Hills := preload("mat_hills.gd")
+const GoldMat := preload("lacquer_mat.gd")
 const Cloud := preload("cloud_bank.gd")
 
 
@@ -40,6 +41,9 @@ func _init() -> void:
 			[_extra.bind("garden"), Vector2(122, 172), one],
 			[_lady.bind(0), Vector2(-7, 76), one * 0.5], [_lady.bind(1), Vector2(252, 74), Vector2(-1, 1) * 0.5],
 			[_cloud.bind(262.0, 21), Vector2(123, 200), one]], Color("eee3c9"), "paper", 1.0, 0.18, side)
+	for title: String in ["cranes", "cranes_wide"]:
+		if only.is_empty() or title in only:
+			await _gold(title, GoldMat, Color("7c1722"), side if title.ends_with("_wide") else SIZE)
 	quit()
 
 
@@ -77,7 +81,7 @@ func _cloud(wide: float, salt: int) -> Node2D:
 	return art
 
 
-## `faint` is how far it fades towards the cloth, so the tiles stand out.
+## `faint` is how far it fades toward the cloth, so the tiles stand out.
 func _bake(title: String, made: Array, color: Color, kind: String, wet: float, faint: float, size := SIZE) -> void:
 	var pixels := PIXELS if size == SIZE else Vector2i(PIXELS.y, PIXELS.x)
 	var cloth := await ground(size, pixels * 2, color, kind)
@@ -88,6 +92,49 @@ func _bake(title: String, made: Array, color: Color, kind: String, wet: float, f
 	image.blend_rect(haze, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
 	image.convert(Image.FORMAT_RGB8)
 	image.resize(pixels.x, pixels.y, Image.INTERPOLATE_LANCZOS)
-	if size != SIZE:
+	_keep(title, image, size != SIZE)
+
+
+func _keep(title: String, image: Image, sideways: bool) -> void:
+	if sideways:
 		image.rotate_90(COUNTERCLOCKWISE)  # as it lies on the mat before that is turned
 	print(title, " ", error_string(image.save_png("res://assets/table/mat_%s.png" % title)))
+
+
+## Gold and lacquer colors on dark silk; `made` is a script with a `room` to fill.
+func _gold(title: String, made: GDScript, color: Color, size: Vector2) -> void:
+	var pixels := PIXELS if size == SIZE else Vector2i(PIXELS.y, PIXELS.x)
+	var cloth := await ground(size, pixels, color, "silk")
+	var views: Array[SubViewport] = []
+	for layer in 2:
+		var view := SubViewport.new()
+		view.size = pixels * (2 - layer)
+		view.transparent_bg = layer == 0
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(view)
+		views.append(view)
+	var art: Node2D = made.new()
+	art.kind = 43
+	art.room = size
+	art.scale = Vector2(pixels * 2) / size
+	views[0].add_child(art)
+	var back := TextureRect.new()
+	back.texture = cloth
+	views[1].add_child(back)
+	var clear := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	var page := ColorRect.new()
+	page.size = pixels
+	page.material = ShaderMaterial.new()
+	page.material.shader = load("res://tools/painted/lacquer.gdshader").duplicate()
+	page.material.shader.code = page.material.shader.code.replace("render_mode blend_disabled;", "")
+	for setting: Array in [["art", views[0].get_texture()], ["marks", ImageTexture.create_from_image(clear)], ["size", size], ["cell", size * 3.0], ["keep", size * 3.0], ["corners", false]]:
+		page.material.set_shader_parameter(setting[0], setting[1])
+	views[1].add_child(page)
+	for frame in 5:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := views[1].get_texture().get_image()
+	for view in views:
+		view.queue_free()
+	image.convert(Image.FORMAT_RGB8)
+	_keep(title, image, size != SIZE)

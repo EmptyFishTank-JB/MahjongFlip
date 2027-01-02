@@ -1,6 +1,6 @@
 extends "res://tools/tile_art.gd"
 ## The base for the hand-carved sets: lines cut by hand, never quite straight or even,
-## with thin washes of colour. bake_faces.gd adds the uneven, watery pigment.
+## with thin washes of color. bake_faces.gd adds the uneven, watery pigment.
 
 const WET := 0.55  # how uneven the paint is, for engrave.gdshader
 
@@ -80,7 +80,7 @@ func _ribbon(line: PackedVector2Array, wide: float, color: Color, loop := false,
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
 
 
-## Bare tile over whatever is behind, tinted with a thin wash if a colour is given.
+## Bare tile over whatever is behind, tinted with a thin wash if a color is given.
 func _fill(where: Variant, color := IVORY, strength := 0.0, smooth := true) -> void:
 	var points: PackedVector2Array = _at(where) if where is String else where
 	var shape := _smooth(points, true).slice(0, -1) if smooth else points

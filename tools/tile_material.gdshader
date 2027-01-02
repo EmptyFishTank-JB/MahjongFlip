@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Seamless materials for the tiles themselves, in full colour.
+// Seamless materials for the tiles themselves, in full color.
 uniform int kind = 0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -78,10 +78,10 @@ void fragment() {
 		float vein = (1.0 - smoothstep(0.0, 6.0, abs(course) / slope)) * (0.5 + 0.7 * cloud);
 		float thin = 1.0 - smoothstep(0.0, 0.02, abs(layers(UV.yx + 0.7, vec2(3.0)) - 0.46));
 		c = mix(vec3(0.96, 0.96, 0.95), vec3(0.87, 0.88, 0.89), cloud) - 0.15 * vein - 0.10 * thin;
-	} else if (kind == 4) {  // bamboo: straight fibres and one joint
+	} else if (kind == 4) {  // bamboo: straight fibers and one joint
 		float strip = floor(UV.x * 7.0);
-		float fibre = noise(UV * vec2(90.0, 3.0), vec2(90.0, 3.0));
-		c = mix(vec3(0.86, 0.69, 0.40), vec3(0.72, 0.52, 0.26), fibre * 0.75 + 0.25 * hash(vec2(strip, 1.0)));
+		float fiber = noise(UV * vec2(90.0, 3.0), vec2(90.0, 3.0));
+		c = mix(vec3(0.86, 0.69, 0.40), vec3(0.72, 0.52, 0.26), fiber * 0.75 + 0.25 * hash(vec2(strip, 1.0)));
 		c *= 1.0 - 0.18 * smoothstep(0.44, 0.49, abs(fract(UV.x * 7.0) - 0.5));
 		float joint = abs(UV.y - 0.30 - 0.01 * hash(vec2(strip, 4.0)));
 		c *= 1.0 - 0.30 * (1.0 - smoothstep(0.004, 0.016, joint));
@@ -96,7 +96,7 @@ void fragment() {
 		float swirl = layers(UV + 0.10 * layers(UV.yx, vec2(3.0)), vec2(3.0));
 		c = mix(vec3(0.955, 0.745, 0.44), vec3(0.885, 0.625, 0.29), smoothstep(0.30, 0.75, swirl));
 		c = mix(c, vec3(0.975, 0.82, 0.56), 0.4 * smoothstep(0.55, 0.75, layers(UV.yx + 0.5, vec2(4.0))));
-	} else if (kind == 8) {  // rice paper: long pale fibres and flecks of gold leaf
+	} else if (kind == 8) {  // rice paper: long pale fibers and flecks of gold leaf
 		c = mix(vec3(0.968, 0.940, 0.870), vec3(0.925, 0.880, 0.780), layers(UV, vec2(4.0)));
 		float hair = smoothstep(0.80, 0.94, noise(UV * vec2(70.0, 9.0), vec2(70.0, 9.0))) + smoothstep(0.82, 0.95, noise(UV * vec2(8.0, 64.0) + 3.0, vec2(8.0, 64.0)));
 		c *= 1.0 - 0.07 * hair;
@@ -125,6 +125,10 @@ void fragment() {
 		vec2 grains = UV * 128.0;
 		float grain = step(0.9965, hash(floor(grains))) * smoothstep(0.5, 0.2, distance(fract(grains), vec2(0.5)));
 		c = mix(c, vec3(0.62, 0.43, 0.17), grain * 0.55);
+	} else if (kind == 11) {  // milk glass: nearly white, with the faintest clouds of pink
+		c = mix(vec3(0.995, 0.985, 0.980), vec3(0.985, 0.950, 0.952), smoothstep(0.35, 0.75, layers(UV, vec2(3.0, 2.0))));
+	} else if (kind == 12) {  // the same glass with a drop of rose stirred in
+		c = mix(vec3(1.0, 0.900, 0.915), vec3(0.990, 0.800, 0.840), smoothstep(0.30, 0.78, layers(UV, vec2(3.0, 2.0))));
 	} else {  // rosewood
 		c = mix(vec3(0.42, 0.17, 0.11), vec3(0.22, 0.07, 0.05), grain(UV, 9.0));
 		c *= 0.88 + 0.22 * fine;

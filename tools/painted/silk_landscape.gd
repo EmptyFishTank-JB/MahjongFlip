@@ -106,7 +106,7 @@ func _sideways() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## A mesh of coloured points; `spot` and `paint` take how far across and down.
+## A mesh of colored points; `spot` and `paint` take how far across and down.
 func _mesh(columns: int, rows: int, spot: Callable, paint: Callable) -> void:
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
@@ -164,7 +164,7 @@ func _crag(peak: Vector2, left: float, right: float, base: float, high: Color, l
 		_run(func(t: float) -> Vector2: return spot.call(fold_at.call(i, t), t), _luck.randf_range(0.02, 0.32), _luck.randf_range(0.6, 0.98), 0.75, fade)
 	if not ink_layer:
 		return
-	for i in int(tall * (left + right) / 15.0):  # long "hemp fibre" strokes beside the folds
+	for i in int(tall * (left + right) / 15.0):  # long "hemp fiber" strokes beside the folds
 		var t := _luck.randf_range(0.05, 0.9)
 		var f := _luck.randi() % folds
 		var off := absf(_luck.randfn(0.0, 0.35)) / folds

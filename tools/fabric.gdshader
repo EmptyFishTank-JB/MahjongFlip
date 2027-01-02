@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Seamless mat materials in grey, tinted by the mat's colour in the game.
+// Seamless mat materials in gray, tinted by the mat's color in the game.
 uniform int kind = 0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }

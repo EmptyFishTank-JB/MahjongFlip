@@ -1,7 +1,7 @@
 extends Node2D
-## Loose brush painting: wet colour, thin springy ink and big half-dry strokes. Everything
+## Loose brush painting: wet color, thin springy ink and big half-dry strokes. Everything
 ## is drawn twice, once with `ink_layer` off and once on, and wet_paint.gdshader lays the
-## two on paper the way paint dries. Colour covers the ink of whatever is behind it.
+## two on paper the way paint dries. Color covers the ink of whatever is behind it.
 
 const LINE := Color("2a2022")
 const SKIN := Color("fbeadb")
@@ -12,9 +12,9 @@ const BLUSH := Color("e88f86")
 const GOLD := Color("e9b949")
 
 var ink_layer := false
-var steady := false  # big pictures: colour and ink stay together, and detail is finer
+var steady := false  # big pictures: color and ink stay together, and detail is finer
 var _quiver := RandomNumberGenerator.new()  # the hand's shake, so ink doesn't disturb _luck
-var veil := false  # mist: even faint colour dims the ink behind it
+var veil := false  # mist: even faint color dims the ink behind it
 var _light := Color.WHITE
 var _deep := Color.WHITE
 var _pale := Color.WHITE
@@ -27,7 +27,7 @@ func _init() -> void:
 	_n.frequency = 0.05
 
 
-## Starts the luck afresh for whatever stands here, the same for its colour and its ink.
+## Starts the luck afresh for whatever stands here, the same for its color and its ink.
 func _settle(at: Vector2) -> void:
 	if steady:
 		_luck.seed = int(at.x * 131.0) * 1009 + int(at.y * 97.0)
@@ -105,7 +105,7 @@ func _tone(color: Color) -> Color:
 	return Color(1, 1, 1, color.a if color.a > 0.8 or veil else 0.0) if ink_layer else color
 
 
-## Wet petals, darker towards the heart, each a single touch of the brush.
+## Wet petals, darker toward the heart, each a single touch of the brush.
 func _flower(at: Vector2, big: float, turn: float, petal: Color, heart: Color) -> void:
 	for i in 5:
 		var way := Vector2.from_angle(turn + TAU * i / 5 + _luck.randf_range(-0.15, 0.15))
@@ -292,7 +292,7 @@ func _spot(at: Vector2, size: Vector2, color: Color) -> void:
 		draw_colored_polygon(points, color)
 
 
-## An almond eye. `outer` is -1 or 1, the side towards the ear; `open` 0.5 is drowsy, 1 is awake.
+## An almond eye. `outer` is -1 or 1, the side toward the ear; `open` 0.5 is drowsy, 1 is awake.
 func _kind_eye(e: Vector2, w: float, outer: float, open: float, look: Vector2, shade: Color) -> void:
 	var tall := w * 0.52 * open
 	_glow(e + Vector2(outer * w * 0.35, -w * 0.25), w * 1.15, Color(shade, 0.42))
@@ -349,7 +349,7 @@ func _combed(at: Vector2, size: Vector2, turn: float) -> void:
 		_fine(line, [0.5, 0.3, 0.05], HAIR)
 
 
-## A sheet of cloth between two edges, coloured point by point.
+## A sheet of cloth between two edges, colored point by point.
 func _cloth(left: Array, right: Array, paint: Callable, rows := 90, across := 40) -> void:
 	var a := _flow(left, false, 20)
 	var b := _flow(right, false, 20)

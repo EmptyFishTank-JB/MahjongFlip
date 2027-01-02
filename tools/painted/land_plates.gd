@@ -29,7 +29,7 @@ func _peaks() -> void:
 		_geese(Vector2(_luck.randf_range(-6, 20), _luck.randf_range(-28, -20)), _luck.randi_range(2, 4), 0.8)
 
 
-## A tree in leaf or blossom: a crooked trunk under loose dabs of colour.
+## A tree in leaf or blossom: a crooked trunk under loose dabs of color.
 func _tree(foot: Vector2, big: float, colors: Array, bare := false) -> void:
 	var lean := _luck.randf_range(-3, 3) * big
 	var trunk := [foot, foot + Vector2(lean, -8 * big), foot + Vector2(lean * 0.3, -16 * big)]

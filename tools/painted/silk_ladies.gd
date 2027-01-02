@@ -82,7 +82,7 @@ func _head_at(where: Vector2, turn: float, style: int, downcast := false) -> voi
 	var neck := Vector2(91, 80)
 	draw_set_transform(neck + where - neck.rotated(turn), turn)
 	_hair_behind(style)
-	# face, three quarters towards the flower
+	# face, three quarters toward the flower
 	var stretch: Vector2 = [Vector2(1.0, 1.0), Vector2(1.07, 0.94), Vector2(0.95, 1.07), Vector2(1.03, 0.98)][which]
 	var face := [Vector2(85, 49), Vector2(94, 44), Vector2(103, 48), Vector2(105.4, 57), Vector2(103.6, 66), Vector2(98.6, 73.6), Vector2(95.4, 74.2), Vector2(89, 70), Vector2(85, 61)].map(func(p: Vector2) -> Vector2: return Vector2(95, 57) + (p - Vector2(95, 57)) * stretch)
 	if which == 2:  # a softer, rounder chin

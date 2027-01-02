@@ -393,7 +393,7 @@ func check_shop() -> void:
 	check(Rect2(Vector2.ZERO, app.size).encloses(app._card.get_global_rect()), "shop fits the screen")
 	buy.pressed.emit()
 	check(play.buying == 1 and not app.Ads.removed, "buying asks Google, and gives nothing yet")
-	for why: Array in [["cancelled", "Pay once"], ["pending", "still being processed"], ["offline", "Couldn't reach"], ["error", "couldn't finish"]]:
+	for why: Array in [["canceled", "Pay once"], ["pending", "still being processed"], ["offline", "Couldn't reach"], ["error", "couldn't finish"]]:
 		play.failed.emit(why[0])
 		check(why[1] in app._overlay_text.text and not app.Ads.removed, "not bought: " + why[0])
 	app._overlay_buttons.get_child(1).pressed.emit()
@@ -539,10 +539,10 @@ func check_looks() -> void:
 	check(app._back() == "Green" and app.Board.fabric == "" and app.Trim.style == "" and app.Trim.stitching == "simple", "the looks come back around")
 	app._show_mat()
 	await process_frame
-	app._overlay_rows.get_child(0).get_child(4).pressed.emit()  # fourth mat colour
-	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.Looks.MATS.Navy, "mat colour is saved and used")
+	app._overlay_rows.get_child(0).get_child(4).pressed.emit()  # fourth mat color
+	check(app._stat("look", "board", "") == "Navy" and app._board.foam_color == app.Looks.MATS.Navy, "mat color is saved and used")
 	app._overlay_rows.get_child(2).get_child(1).pressed.emit()
-	check(app.Trim.style == "key", "the arrows go back too")
+	check(app.Trim.style == app.Trim.BORDERS.values()[-1], "the arrows go back too")
 	if "flat" in OS.get_cmdline_user_args():  # the rest of the game wears a fancy look
 		app._set_stat("look", "back", "Koi pond")
 		app._set_stat("look", "fabric", "brocade")
@@ -644,7 +644,7 @@ func check_looks_page(page: String, rows: int, lists: Array) -> void:
 			seen[name_label.text] = true
 			check(name_label.get_minimum_size().x <= name_label.size.x + 1.0, name_label.text + " fits its row")
 			var back: String = app._back()
-			check((app.Tile._look.back_kind == 3) == (back in app.Looks.PICTURED) and (app.Tile._look.back_kind < 2 or app.Tile._look.picture != null) and app.Tile._look.back_body != null, "tile back: " + back)
+			check((app.Tile._look.back_kind == 3) == (back in app.Looks.PICTURED) and (app.Tile._look.back_kind in [0, 1, 6] or app.Tile._look.picture != null) and app.Tile._look.back_body != null, "tile back: " + back)
 			app._overlay_rows.get_child(list[0]).get_child(3).pressed.emit()
 			await process_frame
 			var mat: StandardMaterial3D = app._preview._mat.material_override

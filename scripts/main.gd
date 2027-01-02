@@ -24,7 +24,7 @@ const Intro := preload("res://scripts/intro.gd")
 const HOLIDAYS := {"Automatic": "auto", "Off": "", "Christmas": "christmas", "Halloween": "halloween"}
 const GOLD := Color("d9a94e")
 const CHINESE_NAME := preload("res://assets/table/name.png")
-const MISS_SECONDS := 1.8  # how long everyone gets to memorise a miss
+const MISS_SECONDS := 1.8  # how long everyone gets to memorize a miss
 const MATCH_SECONDS := 0.8
 const FLIP_BACK_SECONDS := 0.5  # until missed tiles lie still again
 const BACKGROUND_COLORS := {
@@ -546,10 +546,10 @@ func _show_settings() -> void:
 	_overlay.color.a = DIMMED_SETTINGS
 	_add_choice("View", "look", "flat", {"3D": false, "Flat": true}, false)
 	_add_choice("Table", "look", "table", {"Plain": "", "Wood": "wood", "Felt": "felt"}, "wood")
-	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"}, "")
+	_add_choice("Season", "look", "season", {"None": "", "Spring": "spring", "Summer": "summer", "Fall": "autumn", "Winter": "winter"}, "")
 	_add_stepper("Holidays", "holiday", HOLIDAYS.keys(), HOLIDAYS.values(), _known(HOLIDAYS, _stat("look", "holiday", "auto"), "auto"), _show_settings)
 	_add_choice("Collections", "look", "collections_right", {"Left": false, "Right": true}, false)
-	if _stat("look", "table", "wood") != "wood":  # wood has its own colour
+	if _stat("look", "table", "wood") != "wood":  # wood has its own color
 		_add_swatches("Background", "background", BACKGROUND_COLORS, "Forest")
 
 
@@ -935,7 +935,7 @@ func _refresh() -> void:
 
 func _refresh_chips() -> void:
 	for chip in _chips.get_children():
-		_chips.remove_child(chip)  # at once, so it no longer counts towards the width
+		_chips.remove_child(chip)  # at once, so it no longer counts toward the width
 		chip.queue_free()
 	if rules.player_count == 1:
 		var best := _best_solo()

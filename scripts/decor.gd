@@ -36,7 +36,7 @@ const FRAMES := 12.0  # a second, plenty for twinkling
 static var holiday := ""
 
 var figures: Array = []  # name, middle, half its width
-var _glows: Array = []  # place, radius, colour
+var _glows: Array = []  # place, radius, color
 var _webs := false
 var _time := 0.0
 var _halo: GradientTexture2D

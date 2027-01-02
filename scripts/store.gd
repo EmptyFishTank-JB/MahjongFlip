@@ -4,7 +4,7 @@ extends RefCounted
 
 signal checked(owned: bool)  # Google's own answer, which also covers refunds
 signal priced
-signal failed(why: String)  # "offline", "pending", "cancelled" or "error"
+signal failed(why: String)  # "offline", "pending", "canceled" or "error"
 
 var price := ""  # in the player's own money, such as "$2.99"; empty until Google answers
 var _plugin: Object

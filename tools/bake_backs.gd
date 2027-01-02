@@ -4,7 +4,7 @@ extends SceneTree
 
 const Looks := preload("res://scripts/looks.gd")
 const Art := preload("res://tools/back_art.gd")
-const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch", "rice_paper", "old_ivory", "lacquer"]  # the painted backs are made by painted/bake_painted.gd
+const MATERIALS := ["bone", "maple", "cherry", "marble", "bamboo", "rosewood", "aged_bone", "butterscotch", "rice_paper", "old_ivory", "lacquer", "milk_glass", "pink_milk_glass"]  # the painted backs are made by painted/bake_painted.gd
 
 
 func _init() -> void:
@@ -15,7 +15,7 @@ func _init() -> void:
 			continue
 		var art := Art.new()
 		art.back = back
-		art.scale = Vector2.ONE * 4  # shrunk afterwards, for smooth edges
+		art.scale = Vector2.ONE * 4  # shrunk afterward, for smooth edges
 		await _save(art, Vector2i(Art.SIZE * 4), Vector2i(Art.SIZE * 2), back, back == "flecks")
 	for kind in MATERIALS.size():
 		if not only.is_empty() and MATERIALS[kind] not in only:

@@ -38,7 +38,7 @@ static func tile_name(kind: int) -> String:
 		"East Wind", "South Wind", "West Wind", "North Wind",
 		"Red Dragon", "Green Dragon", "White Dragon",
 		"Plum Flower", "Orchid Flower", "Chrysanthemum Flower", "Bamboo Flower",
-		"Spring Season", "Summer Season", "Autumn Season", "Winter Season",
+		"Spring Season", "Summer Season", "Fall Season", "Winter Season",
 	][kind - 27]
 
 

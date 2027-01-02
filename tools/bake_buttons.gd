@@ -1,5 +1,5 @@
 extends SceneTree
-## Photographs a long blank 3D tile in every back colour, for the menu's buttons.
+## Photographs a long blank 3D tile in every back color, for the menu's buttons.
 ## Run without --headless, then --import:
 ##   godot_console --path . --script res://tools/bake_buttons.gd
 

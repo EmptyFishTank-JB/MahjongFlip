@@ -61,7 +61,7 @@ func _draw_special(_which: int) -> void:
 
 # --- Shapes, drawn 1 unit big around (0, 0) after _at() ---
 # Anything big enough is shaded like something round: lit from the top left, darker
-# towards its edge. Godot's own edge smoothing is always 1 unit wide, which swamps
+# toward its edge. Godot's own edge smoothing is always 1 unit wide, which swamps
 # pictures drawn this small, so none is used: the bake shrinks everything instead.
 
 const LAYERS := 6

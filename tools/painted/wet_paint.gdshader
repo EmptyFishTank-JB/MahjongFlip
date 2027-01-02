@@ -8,7 +8,7 @@ uniform float salt = 0.0;
 uniform vec4 keep = vec4(-1e4, -1e4, 1e4, 1e4);  // beyond this the paint runs out, with a wet edge
 uniform vec2 cell = vec2(0.0);  // for sheets of tile faces: every cell has its own soft edge and clear corners
 uniform bool corners = true;
-uniform float wet = 1.0;  // how unevenly the colour dries
+uniform float wet = 1.0;  // how unevenly the color dries
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + salt) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -20,7 +20,7 @@ vec4 soak(vec2 at, float reach) {  // the wash, spread by the water
 	for (int i = 0; i < 16; i++) {
 		float a = float(i) * 2.4;
 		vec4 c = texture(wash, (at + vec2(cos(a), sin(a)) * reach * sqrt(float(i) / 15.0)) / size);
-		sum += c;  // the view's colours already come multiplied by how much they cover
+		sum += c;  // the view's colors already come multiplied by how much they cover
 	}
 	return sum / 16.0;
 }

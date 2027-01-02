@@ -31,7 +31,7 @@ const MARK_EDGE := 39.0
 const FLOWER_NAME := 32.2  # the flowers' Chinese characters are bigger, to be readable
 ## How tall each font's numbers and capitals are, as a part of their size.
 const HEIGHTS := {"brush": [0.671, 0.693], "clear": [0.736, 0.736], "one": 0.895}
-## Dots, 1 to 9: x, y, radius, colour.
+## Dots, 1 to 9: x, y, radius, color.
 const DOTS := [
 	[],
 	[[0, -11, 21, GREEN], [0, 35, 21, BLUE]],
@@ -43,7 +43,7 @@ const DOTS := [
 	[[-17, -21, 11.5, BLUE], [17, -21, 11.5, BLUE], [-17, 2.5, 11.5, BLUE], [17, 2.5, 11.5, BLUE], [-17, 26, 11.5, BLUE], [17, 26, 11.5, BLUE], [-17, 49.5, 11.5, BLUE], [17, 49.5, 11.5, BLUE]],
 	[[-28, -17, 13, GREEN], [0, -17, 13, GREEN], [28, -17, 13, GREEN], [-28, 13, 13, RED], [0, 13, 13, RED], [28, 13, 13, RED], [-28, 43, 13, BLUE], [0, 43, 13, BLUE], [28, 43, 13, BLUE]],
 ]
-## Bamboo, 1 to 9: x, y, length, colour, lean. The 1 is a bird.
+## Bamboo, 1 to 9: x, y, length, color, lean. The 1 is a bird.
 const STALKS := [
 	[],
 	[[0, -11, 40, GREEN, 0], [0, 36, 40, GREEN, 0]],
@@ -280,7 +280,7 @@ func _ellipse(center: Vector2, radii: Vector2, lean: float, color: Color) -> voi
 	draw_colored_polygon(shape, color)
 
 
-## A pointed leaf or petal from `base` to `tip`, with an optional centre line.
+## A pointed leaf or petal from `base` to `tip`, with an optional center line.
 func _leaf(base: Vector2, tip: Vector2, wide: float, color: Color, vein := Color.TRANSPARENT) -> void:
 	var side := (tip - base).orthogonal().normalized() * wide
 	var shape := PackedVector2Array()

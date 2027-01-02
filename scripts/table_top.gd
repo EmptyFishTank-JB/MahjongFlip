@@ -12,7 +12,7 @@ const GROOVE := Vector2(7, 6)  # half its width, and its depth
 const NOSE := 24.0  # how round the front edge is
 const SLAB := 84.0  # how thick the top is
 const APRON := Vector2(26, 300)  # how far back the board under it sits, and how far down it goes
-const LIGHT := Vector2(0.47, 0.88)  # towards the front and up
+const LIGHT := Vector2(0.47, 0.88)  # toward the front and up
 const BRIGHTEST := 1.7
 const ACROSS := 16  # pieces from side to side, for the darker corners
 

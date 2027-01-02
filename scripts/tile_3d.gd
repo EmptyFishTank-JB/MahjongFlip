@@ -70,7 +70,7 @@ func _light_up() -> void:
 	_glow.mesh = _mesh if plain else _glow_sheet
 	_glow.material_override = _glow_material if plain else null
 	_glow.scale = Vector3(1.2, 0.12, 1.15) if plain else Vector3.ONE
-	_glow.position.y = -SIZE.y / 2.0 + (0.0 if plain else 0.24)  # over its neighbours
+	_glow.position.y = -SIZE.y / 2.0 + (0.0 if plain else 0.24)  # over its neighbors
 	_glow_sheet.material.set_shader_parameter("style", highlight)
 
 

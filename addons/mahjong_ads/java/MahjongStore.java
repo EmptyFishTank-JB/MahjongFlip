@@ -49,7 +49,7 @@ public class MahjongStore extends GodotPlugin {
 		Set<SignalInfo> signals = new HashSet<>();
 		signals.add(new SignalInfo("priced", String.class));  // the price in the player's own money
 		signals.add(new SignalInfo("checked", Boolean.class));  // Google's answer: bought or not
-		signals.add(new SignalInfo("failed", String.class));  // offline, cancelled, pending or error
+		signals.add(new SignalInfo("failed", String.class));  // offline, canceled, pending or error
 		return signals;
 	}
 
@@ -163,7 +163,7 @@ public class MahjongStore extends GodotPlugin {
 		} else if (code == BillingResponseCode.ITEM_ALREADY_OWNED) {
 			refresh();
 		} else {
-			emitSignal("failed", code == BillingResponseCode.USER_CANCELED ? "cancelled" : "error");
+			emitSignal("failed", code == BillingResponseCode.USER_CANCELED ? "canceled" : "error");
 		}
 	}
 

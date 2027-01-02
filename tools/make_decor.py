@@ -26,13 +26,13 @@ STEEP = math.pi / 2 - 0.4
 TAU = math.tau
 GLYPHS = "C:/Windows/Fonts/msjhbd.ttc"  # a bold Chinese font that comes with Windows
 RED, GREEN, GOLD = "c3161c", "14713a", "f0b429"
-lights = []  # glowing places in the piece being made: spot, radius, colour
+lights = []  # glowing places in the piece being made: spot, radius, color
 
 
 # --- Paint ---
 
 def rgb(code):
-    """A hex colour in the linear light Blender works in."""
+    """A hex color in the linear light Blender works in."""
     def lin(v):
         return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
     return tuple(lin(int(code[i:i + 2], 16) / 255) for i in (0, 2, 4)) + (1.0,)
@@ -120,10 +120,10 @@ class Paint:
         return self
 
     def shade(self, value):
-        grey = self.node("ShaderNodeCombineColor")
-        for slot in grey.inputs[:3]:
+        gray = self.node("ShaderNodeCombineColor")
+        for slot in gray.inputs[:3]:
             self.wire(slot, value)
-        return self.mix(1.0, grey.outputs[0], "MULTIPLY")
+        return self.mix(1.0, gray.outputs[0], "MULTIPLY")
 
     def grooves(self, dark):
         """Darker where a turned shape dips in."""
@@ -733,15 +733,15 @@ def hat():
 
 
 def stone():
-    grey = Paint("8b8f96", 0.9, bump=(16, 0.8), mottle=0.22)
-    grey.bump(grey.noise(70, 4), 0.35)
-    x, y, z = grey.xyz()
-    low = grey.math("SUBTRACT", 0.62, grey.math("MULTIPLY", z, 1.35))
-    damp = grey.math("ADD", low, grey.math("MULTIPLY", grey.math("SUBTRACT", grey.noise(6, 5), 0.5), 2.4))
-    grey.mix(grey.math("MULTIPLY", grey.math("SMOOTH_MIN", grey.math("MAXIMUM", damp, 0.0), 1.0, 0.1), 0.85), "46602a")
+    gray = Paint("8b8f96", 0.9, bump=(16, 0.8), mottle=0.22)
+    gray.bump(gray.noise(70, 4), 0.35)
+    x, y, z = gray.xyz()
+    low = gray.math("SUBTRACT", 0.62, gray.math("MULTIPLY", z, 1.35))
+    damp = gray.math("ADD", low, gray.math("MULTIPLY", gray.math("SUBTRACT", gray.noise(6, 5), 0.5), 2.4))
+    gray.mix(gray.math("MULTIPLY", gray.math("SMOOTH_MIN", gray.math("MAXIMUM", damp, 0.0), 1.0, 0.1), 0.85), "46602a")
     outline = [(-0.46, 0.1), (0.46, 0.1), (0.46, 0.94)] + [(0.46 * math.cos(math.pi * i / 24), 0.94 + 0.44 * math.sin(math.pi * i / 24)) for i in range(1, 24)] + [(-0.46, 0.94)]
     outline[8:10] = [(0.30, 1.19), (0.25, 1.24)]  # a chip out of the corner
-    body = slab(outline, 0.26, grey, round_by=0.0)
+    body = slab(outline, 0.26, gray, round_by=0.0)
     def tidy(mesh):
         clean = bmesh.new()
         clean.from_mesh(mesh)
@@ -780,12 +780,12 @@ def stone():
         left = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
         print("carved: %d faces, bounds %s" % (len(left.data.polygons), [round(v, 2) for v in left.dimensions]))
     for z0, half in ((0.62, 0.26), (0.50, 0.18)):
-        cut(box((0, -0.13, z0), (half * 2, 0.07, 0.030), grey, round_by=0))
+        cut(box((0, -0.13, z0), (half * 2, 0.07, 0.030), gray, round_by=0))
     crack = [(0.46, 0.80), (0.36, 0.74), (0.33, 0.66), (0.25, 0.60), (0.24, 0.50), (0.255, 0.50), (0.27, 0.585), (0.35, 0.64), (0.385, 0.72), (0.47, 0.765)]
-    cut(slab(crack, 0.08, grey, at=(0.0, -0.13, -0.08), round_by=0))
+    cut(slab(crack, 0.08, gray, at=(0.0, -0.13, -0.08), round_by=0))
     carve("RIP", 0.36, (0, -0.13, 0.90))
     bevel(body, 0.028, 3)
-    foot = box((0, 0, 0.075), (1.16, 0.52, 0.17), grey, round_by=0.035)
+    foot = box((0, 0, 0.075), (1.16, 0.52, 0.17), gray, round_by=0.035)
     random.seed(9)
     grass = [Paint(c, 0.6, wax=0.2) for c in ("4f7a2a", "6c9636", "3c6322")]
     for i in range(130):
@@ -968,7 +968,7 @@ def one_coin(paints, place):
         made = bpy.data.objects.new("words", words)
         bpy.context.scene.collection.objects.link(made)
         bpy.context.view_layer.update()
-        box_of = [Vector(c) for c in made.bound_box]  # centred by its ink, not by the line it sits on
+        box_of = [Vector(c) for c in made.bound_box]  # centered by its ink, not by the line it sits on
         middle = sum(box_of, Vector()) / 8
         made.matrix_world = place @ Matrix.Translation((x - middle.x, y - middle.y, 0.062))
 

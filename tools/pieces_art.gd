@@ -79,9 +79,9 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO)
 				draw_polyline(PackedVector2Array([Vector2(0, -16), Vector2(6 * side, -28), Vector2(12 * side, -34)]), Color("2a2436"), 2.0, true)
 			draw_line(Vector2(0, -18), Vector2(0, 22), Color("2a2436"), 6.0, true)
-		"paper":  # confetti: white here, coloured in the game
+		"paper":  # confetti: white here, colored in the game
 			draw_colored_polygon(PackedVector2Array([Vector2(-26, -8), Vector2(-4, -13), Vector2(26, -6), Vector2(24, 9), Vector2(-3, 3), Vector2(-28, 9)]), Color.WHITE)
-		"spark":  # a point of light, coloured in the game
+		"spark":  # a point of light, colored in the game
 			for i in 12:
 				draw_circle(Vector2.ZERO, 40 - i * 3, Color(1, 1, 1, 0.055))
 			draw_circle(Vector2.ZERO, 9, Color.WHITE)
